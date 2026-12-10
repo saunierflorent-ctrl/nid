@@ -312,6 +312,7 @@ nav div{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 .sw:disabled{opacity:.45}
 .pushl{display:flex;align-items:center;gap:10px;margin:-2px 0 6px;padding:8px 10px 8px 12px;border-radius:14px;background:#eaf1e8;font-size:13px;color:#24452f}.pushl span{flex:1}.pushl.err{background:#f8ebe2;color:#8a4a1c}
 
+.ktype{height:auto!important;display:block!important;padding:10px 12px!important;text-align:left;border-radius:16px!important;white-space:normal!important}.ktype b{display:block;font-size:15px}.ktype small{display:block;font-size:12px;font-weight:500;opacity:.8;margin-top:2px}
 .lgtop{display:flex;flex-direction:column;align-items:center;gap:10px;margin:4px 0 6px;text-align:center}
 .lgtop svg{border-radius:12px}
 .lgerr{color:#b0442f;font-weight:600;margin:0}
@@ -507,7 +508,14 @@ let pushing = false, pushTimer = null, lastSync = 'idle', ts = null;
   for (const k in cached) if (DAY_RE.test(k)) data[k] = norm(cached[k]);
   for (const k in queue) if (DAY_RE.test(k)) data[k] = norm(queue[k]); else delete queue[k];
 }
-const get = (k) => data[k] || { pd: null, dej: null, din: null, wake: null, bed: null, nw: [], naps: [] };
+const EMPTY = () => ({ pd: null, dej: null, din: null, wake: null, bed: null, nw: [], naps: [] });
+// Suivi « enfant » : l'enfant 1 garde ses journées dans l'onglet Suivi (historique) ;
+// un autre enfant passé au suivi enfant a ses journées en éléments « jour ».
+let ek = 'k1';
+const jid = (kd, k) => 'j' + kd + k.replace(/-/g, '');
+const jget = (k) => { const o = items[jid(ek, k)]; return o && !o.del ? norm(o) : null; };
+const get = (k) => (ek === 'k1' ? data[k] : jget(k)) || EMPTY();
+const hasDay = (k) => ek === 'k1' ? data[k] : jget(k);
 
 /* ---------- Jeton d'accès ---------- */
 {
@@ -539,7 +547,10 @@ function mergeServer(days) {
   renderAll();
 }
 function badToken() {
-  token = null; store.set('k', null);
+  // Clé refusée (téléphone retiré ou ancien lien) : on efface aussi les données gardées sur ce téléphone.
+  try { Object.keys(localStorage).filter((x) => x.indexOf('nid.') === 0).forEach((x) => localStorage.removeItem(x)); } catch (e) {}
+  token = null; data = {}; queue = {}; items = {}; iq = {}; since = 0; me = ''; evc = {};
+  renderAll();
   setSync('err', 'Connexion nécessaire');
   openLogin('Ce téléphone n\'est plus connecté. Reconnecte-toi avec ton adresse.');
 }
@@ -583,6 +594,7 @@ async function push() {
 function schedulePush() { clearTimeout(pushTimer); pushTimer = setTimeout(push, 700); }
 function save(k, patch) {
   if (k > todayK) return;
+  if (ek !== 'k1') { putItem(Object.assign({ id: jid(ek, k), t: 'jour', kid: ek, day: k }, norm(Object.assign({}, get(k), patch)))); return; }
   data[k] = norm(Object.assign({}, get(k), patch));
   queue[k] = data[k];
   store.set('queue', queue);
@@ -593,7 +605,7 @@ function save(k, patch) {
 }
 
 /* ---------- Calculs ---------- */
-function startKey() { const ks = Object.keys(data).sort(); return ks[0] || null; }
+function startKey() { const ks = ek === 'k1' ? Object.keys(data).sort() : alive('jour').filter((o) => o.kid === ek).map((o) => o.day).sort(); return ks[0] || null; }
 const dayScore = (k) => { const v = get(k); return MEALS.reduce((s, m) => s + (v[m.k] || 0), 0) / 9; };
 function weekStats(ws) {
   const s = startKey(); if (!s) return null;
@@ -664,7 +676,7 @@ function dayLabel(k) {
 function renderStrip() {
   let h = '';
   for (let i = 20; i >= 0; i--) {
-    const d = addDays(today, -i), k = key(d), v = data[k];
+    const d = addDays(today, -i), k = key(d), v = hasDay(k);
     const filled = v ? MEALS.filter((m) => v[m.k] != null).length + (v.wake ? 1 : 0) + (v.bed ? 1 : 0) : 0;
     const dot = filled ? (k === sel ? '#9fd0a8' : (filled >= 4 ? '#4f8f5b' : '#a9c9ad')) : 'transparent';
     h += '<button class="day' + (k === todayK ? ' today' : '') + '" type="button" data-k="' + k + '" aria-pressed="' + (k === sel) + '" aria-label="' + dayLabel(k) + '"><small>' + J3[d.getDay()] + '</small><b>' + d.getDate() + '</b><i style="background:' + dot + '"></i></button>';
@@ -698,9 +710,9 @@ function ringSVG(k) {
   const nwOn = isT ? (get(liveNightKey()).nw.find((o) => o.d == null)) : null;
   let l1 = '', l2 = '', l3 = '', l4 = '';
   if (napOn) { l1 = 'Sieste depuis'; l2 = since(napOn.t); }
-  else if (nwOn) { l1 = 'Réveillé la nuit depuis'; l2 = since(nwOn.t); }
+  else if (nwOn) { l1 = 'Réveillé' + EF() + ' la nuit depuis'; l2 = since(nwOn.t); }
   else if (isT && v.bed && mins(v.bed) >= 720 && nm >= mins(v.bed)) { l1 = 'Il dort depuis'; l2 = dur(nm - mins(v.bed)); }
-  else if (isT && v.wake && nm >= mins(v.wake)) { l1 = 'Réveillé depuis'; l2 = dur(nm - mins(v.wake)); }
+  else if (isT && v.wake && nm >= mins(v.wake)) { l1 = 'Réveillé' + EF() + ' depuis'; l2 = dur(nm - mins(v.wake)); }
   else if (isT) { l1 = 'Réveil'; l2 = 'pas noté'; }
   else { l1 = 'Repas du jour'; l2 = Math.round(dayScore(k) * 100) + ' %'; }
   if (prevN.d != null) l3 = 'Sommeil : ' + dur(prevN.d);
@@ -741,9 +753,9 @@ function renderNw() {
   const on = ongoing(a), done = a.filter((o) => o.d != null);
   const live = isT && nk === liveNightKey();
   let h = '<div class="ch" style="margin-bottom:2px"><h2>' + title + '</h2><span class="tot">' + (a.length ? a.length + ' · ' + durS(sumD(done)) : '') + '</span></div><div class="sub" style="font-size:12px;margin-bottom:10px">' + sub + '</div>';
-  h += a.length ? '<div class="items">' + a.map((o, i) => '<button class="item' + (o.d == null ? ' live' : '') + '" type="button" data-kind="nw" data-i="' + i + '"><span class="n">' + (i + 1) + '</span><span class="x"><b>' + hm(o.t) + '</b><small>' + (o.d == null ? 'réveillé en ce moment' : 'réveillé ' + durS(o.d) + ' · rendormi à ' + endT(o)) + '</small></span><span class="e">Modifier</span></button>').join('') + '</div>'
+  h += a.length ? '<div class="items">' + a.map((o, i) => '<button class="item' + (o.d == null ? ' live' : '') + '" type="button" data-kind="nw" data-i="' + i + '"><span class="n">' + (i + 1) + '</span><span class="x"><b>' + hm(o.t) + '</b><small>' + (o.d == null ? 'réveillé' + EF() + ' en ce moment' : 'réveillé' + EF() + ' ' + durS(o.d) + ' · rendormi' + EF() + ' à ' + endT(o)) + '</small></span><span class="e">Modifier</span></button>').join('') + '</div>'
     : '<div class="nonebox" style="margin-bottom:10px">Aucun réveil noté</div>';
-  h += '<div class="two' + (live ? '' : ' one') + '">' + (live ? (on >= 0 ? '<button class="lb stop" type="button" id="nw-live">Rendormi maintenant</button>' : '<button class="lb" type="button" id="nw-live">Réveillé maintenant</button>') : '')
+  h += '<div class="two' + (live ? '' : ' one') + '">' + (live ? (on >= 0 ? '<button class="lb stop" type="button" id="nw-live">Rendormi' + EF() + ' maintenant</button>' : '<button class="lb" type="button" id="nw-live">Réveillé' + EF() + ' maintenant</button>') : '')
     + '<button class="lb ghost" type="button" id="nw-add">+ ' + (live ? 'Après coup' : 'Ajouter un réveil') + '</button></div>';
   $('nwcard').innerHTML = h;
 }
@@ -779,14 +791,14 @@ function renderItem() {
   const nw = is.kind === 'nw', col = nw ? '#b0642a' : '#4a5aa8';
   const sub = nw ? 'nuit du ' + fmt(parse(is.k)) + ' au ' + fmt(parse(shiftK(is.k, 1))) : dayLabel(is.k);
   openSheet('<div class="grip"></div><div class="shh"><span style="background:' + (nw ? '#fdf1e6' : '#eceffa') + ';color:' + col + '">' + (nw ? SUN : MOON) + '</span><div><h3 id="sh-t">' + (nw ? 'Réveil nocturne' : 'Sieste') + '</h3><div class="sub" style="font-size:13px">' + sub + '</div></div></div>'
-    + '<div class="lab">' + (nw ? 'Il s\'est réveillé à' : 'Il s\'est endormi à') + '</div>'
+    + '<div class="lab">' + (nw ? PR() + ' s\'est réveillé' + EF() + ' à' : PR() + ' s\'est endormi' + EF() + ' à') + '</div>'
     + '<div class="tpick"><button type="button" id="it-m5" aria-label="5 minutes plus tôt">−5</button><div><b>' + hm(is.t) + '</b></div><button type="button" id="it-p5" aria-label="5 minutes plus tard">+5</button></div>'
     + '<label class="other">Choisir une autre heure<input type="time" id="it-t" value="' + is.t + '" aria-label="Choisir l\'heure"></label>'
     + '<div class="lab">Pendant</div>'
     + '<div class="durs">' + DURS[is.kind].map((d) => '<button type="button" data-d="' + d + '" aria-pressed="' + (!is.other && is.d === d) + '"' + (!is.other && is.d === d ? ' style="background:' + col + '"' : '') + '>' + (d < 60 ? d + ' min' : dur(d).replace(' h 00', ' h')) + '</button>').join('')
     + '<button type="button" data-d="o" aria-pressed="' + is.other + '"' + (is.other ? ' style="background:' + col + '"' : '') + '>Autre</button></div>'
     + (is.other ? '<input class="field" id="it-d" type="number" inputmode="numeric" min="1" max="600" value="' + (is.d || '') + '" placeholder="Durée en minutes" aria-label="Durée en minutes">' : '')
-    + '<div class="sub" style="font-size:13px">' + (nw ? 'Rendormi vers ' : 'Réveillé vers ') + hm(toTm(mins(is.t) + (is.d || 0))) + '</div>'
+    + '<div class="sub" style="font-size:13px">' + (nw ? 'Rendormi' + EF() + ' vers ' : 'Réveillé' + EF() + ' vers ') + hm(toTm(mins(is.t) + (is.d || 0))) + '</div>'
     + '<button class="btn" type="button" id="it-ok">Enregistrer</button>'
     + (is.i >= 0 ? '<button class="btn text" type="button" id="it-del" style="color:#b0442f">' + (nw ? 'Supprimer ce réveil' : 'Supprimer cette sieste') + '</button>' : '<button class="btn text" type="button" data-close>Annuler</button>'));
 }
@@ -900,8 +912,8 @@ function renderEvo() {
     });
     if (late.length >= 6 && other.length >= 6) {
       const la = avg(late), oa = avg(other);
-      if (oa - la >= 0.4) ins.push(['≈', '#fde3cf', '#8a4a17', 'Couché après ' + hhmm(thr) + ', il mange moins au petit-déj', 'Petit-déj ' + dec(la) + ' / 3 le lendemain de ces ' + late.length + ' soirs, contre ' + dec(oa) + ' les autres jours.' + (late.length < 10 ? ' Tendance à confirmer.' : '')]);
-      else if (la - oa >= 0.4) ins.push(['≈', '#fde3cf', '#8a4a17', 'Couché après ' + hhmm(thr) + ', il mange plutôt mieux au petit-déj', 'Petit-déj ' + dec(la) + ' / 3 le lendemain de ces ' + late.length + ' soirs, contre ' + dec(oa) + ' les autres jours.' + (late.length < 10 ? ' Tendance à confirmer.' : '')]);
+      if (oa - la >= 0.4) ins.push(['≈', '#fde3cf', '#8a4a17', 'Couché' + EF() + ' après ' + hhmm(thr) + ', ' + pr() + ' mange moins au petit-déj', 'Petit-déj ' + dec(la) + ' / 3 le lendemain de ces ' + late.length + ' soirs, contre ' + dec(oa) + ' les autres jours.' + (late.length < 10 ? ' Tendance à confirmer.' : '')]);
+      else if (la - oa >= 0.4) ins.push(['≈', '#fde3cf', '#8a4a17', 'Couché' + EF() + ' après ' + hhmm(thr) + ', ' + pr() + ' mange plutôt mieux au petit-déj', 'Petit-déj ' + dec(la) + ' / 3 le lendemain de ces ' + late.length + ' soirs, contre ' + dec(oa) + ' les autres jours.' + (late.length < 10 ? ' Tendance à confirmer.' : '')]);
     }
   }
   $('insights').innerHTML = ins.length ? ins.map((x) => '<div class="ins"><span style="background:' + x[1] + ';color:' + x[2] + '">' + x[0] + '</span><div><b>' + x[3] + '</b><small>' + x[4] + '</small></div></div>').join('')
@@ -993,7 +1005,15 @@ function mergeItems(arr, now) {
 }
 // Prénoms et nom de l'agenda : chargés avec les données (élément « fam »), jamais écrits dans le code.
 const fam = () => Object.assign({ k1: 'Enfant', k2: 'Bébé', k2l: 'Bébé', p1: 'Parent 1', p2: 'Parent 2', cal: 'Agenda partagé', fem: 0 }, items.fam && !items.fam.del ? items.fam : {});
-const PR = () => fam().fem ? 'Elle' : 'Il', EF = () => fam().fem ? 'e' : '';
+// Enfants : deux places. Chacun a un type (« enfant » : repas et sommeil ; « bebe » : tétées et dodos).
+const kidObj = (id) => {
+  const f = fam(), base = id === 'k1' ? { id: 'k1', t: 'kid', type: 'enfant', fem: f.k1fem || 0 } : { id: 'cocci', t: 'kid', type: 'bebe', fem: f.fem };
+  return Object.assign(base, items[id] && !items[id].del ? items[id] : {});
+};
+const kType = (id) => kidObj(id).type === 'enfant' ? 'enfant' : 'bebe';
+const kidName = (id) => (kidObj(id).name || '').trim() || (id === 'k1' ? fam().k1 : fam().k2);
+const PR = (id) => kidObj(id || kid).fem ? 'Elle' : 'Il', EF = (id) => kidObj(id || kid).fem ? 'e' : '';
+const pr = (id) => PR(id).toLowerCase();
 const WHO = { get F() { return fam().p1; }, get M() { return fam().p2; }, B: 'Les deux' };
 const clock = (ms) => { const d = new Date(ms); return d.getHours() + ':' + pad(d.getMinutes()); };
 const minOf = (ms) => { const d = new Date(ms); return d.getHours() * 60 + d.getMinutes(); };
@@ -1004,11 +1024,15 @@ const atTime = (base, t) => { const d = new Date(base); const p = t.split(':').m
 function pickIn(b) { b.parentElement.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); }
 
 /* ===================== Bébé ===================== */
-const cocci = () => (items.cocci && !items.cocci.del ? items.cocci : { id: 'cocci', t: 'kid' });
-const cname = () => (cocci().name || '').trim() || fam().k2;
-const cLong = () => (cocci().name || '').trim() || fam().k2l;
-const feeds = () => alive('feed').sort((a, b) => a.s - b.s);
-const sleeps = () => alive('sleep').sort((a, b) => a.s - b.s);
+const cocci = () => kidObj('cocci');
+const cname = () => kidName('cocci');
+const bname = () => kidName(bkid);
+const cLong = () => (kidObj('cocci').name || '').trim() || fam().k2l;
+const bLong = () => bkid === 'cocci' ? cLong() : kidName(bkid);
+let bkid = 'cocci';
+const bk = () => kidObj(bkid);
+const feeds = () => alive('feed').filter((x) => (x.kid || 'cocci') === bkid).sort((a, b) => a.s - b.s);
+const sleeps = () => alive('sleep').filter((x) => (x.kid || 'cocci') === bkid).sort((a, b) => a.s - b.s);
 const runningFeed = () => feeds().filter((f) => f.e == null).pop();
 const curSleep = () => sleeps().filter((x) => x.e == null).pop();
 const SIDE = { G: 'sein gauche', D: 'sein droit', GD: 'les deux seins', B: 'biberon' };
@@ -1027,7 +1051,7 @@ function nextSide() {
 }
 const LADY = '<svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="22" fill="#fbe3e0"/><circle cx="22" cy="25" r="13" fill="#c8483f"/><path d="M11 20 A13 13 0 0 1 33 20 Z" fill="#1f2a24"/><path d="M22 20 V38" stroke="#1f2a24" stroke-width="1.6"/><circle cx="16" cy="27" r="2.4" fill="#1f2a24"/><circle cx="28" cy="27" r="2.4" fill="#1f2a24"/><circle cx="18" cy="33" r="1.8" fill="#1f2a24"/><circle cx="26" cy="33" r="1.8" fill="#1f2a24"/></svg>';
 function ageTxt() {
-  const b = cocci().born; if (!b) return '';
+  const b = bk().born; if (!b) return '';
   const days = Math.round((today.getTime() - dayStart(b)) / 864e5);
   if (days < 1) return 'né' + EF() + ' aujourd\'hui';
   if (days < 14) return days + ' jour' + (days > 1 ? 's' : '');
@@ -1085,7 +1109,7 @@ function cRingSVG() {
 }
 function cHeader(extra) {
   const h = new Date().getHours();
-  return '<header class="top"><button class="round" type="button" data-c="kid" aria-label="Fiche de ' + esc(cLong()) + '" style="width:44px;height:44px;border:0;padding:0;background:none">' + LADY + '</button><div class="who"><h1>' + (extra || (h >= 18 || h < 4 ? 'Bonsoir !' : 'Bonjour !')) + '</h1><div class="sub">' + esc(cLong()) + (ageTxt() ? ' · ' + ageTxt() : '') + '</div></div></header>';
+  return '<header class="top"><button class="round" type="button" data-c="kid" aria-label="Fiche de ' + esc(bLong()) + '" style="width:44px;height:44px;border:0;padding:0;background:none">' + LADY + '</button><div class="who"><h1>' + (extra || (h >= 18 || h < 4 ? 'Bonsoir !' : 'Bonjour !')) + '</h1><div class="sub">' + esc(bLong()) + (ageTxt() ? ' · ' + ageTxt() : '') + '</div></div></header>';
 }
 function renderCToday() {
   const now = Date.now(), w0 = now - 864e5, fs = feeds(), rf = runningFeed(), cs = curSleep();
@@ -1122,13 +1146,14 @@ function renderCToday() {
   h += '<div class="two" style="margin-bottom:10px">' + (cs ? '<button class="lb stop" type="button" data-c="wake" style="background:#2f3a78!important">' + PR() + ' est réveillé' + EF() + '</button>' : '<button class="lb n" type="button" data-c="sleep">' + PR() + ' dort</button>') + '<button class="lb ghost" type="button" data-c="addsleep">+ Après coup</button></div>';
   h += s24.length ? '<div class="lab" style="margin:2px 0 4px;color:var(--mut);font-size:12px">Dernières 24 h</div>' + s24.slice().reverse().map((x) => '<button class="srow" type="button" data-c="editsleep" data-id="' + esc(x.id) + '"><span>' + clock(x.s) + ' → ' + (x.e == null ? '…' : clock(x.e)) + '</span><b' + (x.e == null ? ' style="color:#4a5aa8"' : '') + '>' + (x.e == null ? 'en cours' : durM((x.e - x.s) / 60000)) + '</b></button>').join('') : '';
   h += '</section>';
+  { const b = bk().born; if (b && (Date.now() - b) / 864e5 >= 150) h += '<button class="linkrow" type="button" data-c="kfiche" data-id="' + bkid + '"><span><b>' + esc(bname()) + ' mange des repas ?</b><small>Passer au suivi Enfant : repas, coucher, siestes</small></span><em>Changer ›</em></button>'; }
   $('c-today').innerHTML = h;
 }
 /* --- chrono de tétée --- */
 let runTimer = null;
 function startFeed(side) {
   const now = Date.now();
-  const f = { id: uid('f'), t: 'feed', s: now, e: null, side: side, run: { cur: side, since: now, aG: 0, aD: 0, p: 0 }, by: me || '' };
+  const f = { id: uid('f'), t: 'feed', kid: bkid, s: now, e: null, side: side, run: { cur: side, since: now, aG: 0, aD: 0, p: 0 }, by: me || '' };
   putItem(f); openRun();
 }
 function openRun() { $('run').hidden = false; renderRun(); clearInterval(runTimer); runTimer = setInterval(renderRun, 1000); }
@@ -1138,7 +1163,7 @@ function renderRun() {
   if (!f) { if (!$('run').hidden) closeRun(); return; }
   const r = f.run || { cur: 'G' }, a0 = runAcc(f), a = { G: Math.floor(a0.G / 1000) * 1000, D: Math.floor(a0.D / 1000) * 1000 }, mmss = (ms) => { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + pad(s % 60); };
   const conf = $('runbox').dataset.conf === '1';
-  $('runbox').innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between"><button class="round" type="button" data-r="min" aria-label="Réduire" style="background:#232a4d;border:0;color:#e9ebf7"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><span style="font-size:14px;font-weight:600;color:#b4bbe0">' + esc(cname()) + ' · commencée à ' + clock(f.s) + '</span><span style="width:44px"></span></div>'
+  $('runbox').innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between"><button class="round" type="button" data-r="min" aria-label="Réduire" style="background:#232a4d;border:0;color:#e9ebf7"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><span style="font-size:14px;font-weight:600;color:#b4bbe0">' + esc(bname()) + ' · commencée à ' + clock(f.s) + '</span><span style="width:44px"></span></div>'
     + '<div class="rt"><h2>' + (r.p ? 'En pause' : 'Tétée en cours') + '</h2><span class="big">' + mmss(a.G + a.D) + '</span><span style="font-size:15px;font-weight:600;color:#b4bbe0">au total</span></div>'
     + '<div class="sides">' + ['G', 'D'].map((x) => '<button class="side" type="button" data-r="side" data-side="' + x + '" aria-pressed="' + (r.cur === x) + '"><small>' + (r.cur === x ? (r.p ? 'EN PAUSE' : 'EN COURS') : 'toucher pour changer') + '</small><b>' + (x === 'G' ? 'Gauche' : 'Droit') + '</b><span>' + mmss(a[x]) + '</span></button>').join('') + '</div>'
     + '<p>Changer de sein en un toucher : chaque côté garde son temps. Le chrono continue si on ferme l\'app.</p>'
@@ -1216,7 +1241,7 @@ SH.feed = (a, b) => {
     if (!$('fd-dn').hidden) sh.d = Math.max(1, Math.min(120, Math.round(Number($('fd-dn').value) || sh.d)));
     if (!$('fd-mln').hidden) sh.ml = Math.max(5, Math.min(400, Math.round(Number($('fd-mln').value) || sh.ml)));
     const old = sh.id ? items[sh.id] : null, s = resolveStart(!old);
-    const o = Object.assign({}, old || { id: uid('f'), t: 'feed', by: me || '' }, { s: s, side: sh.mode });
+    const o = Object.assign({}, old || { id: uid('f'), t: 'feed', kid: bkid, by: me || '' }, { s: s, side: sh.mode });
     delete o.run;
     if (sh.mode === 'B') { o.ml = sh.ml; o.milk = sh.milk; o.mg = 0; o.md = 0; o.e = s; }
     else { o.ml = 0; o.mg = sh.mode === 'G' ? sh.d : sh.mode === 'GD' ? Math.ceil(sh.d / 2) : 0; o.md = sh.mode === 'D' ? sh.d : sh.mode === 'GD' ? Math.floor(sh.d / 2) : 0; o.e = s + sh.d * 60000; if (sh.mode === 'GD') o.last = 'D'; }
@@ -1230,18 +1255,18 @@ SH.sleep = (a, b) => {
   if (a === 'save') {
     if (!$('sl-dn').hidden) sh.d = Math.max(1, Math.min(900, Math.round(Number($('sl-dn').value) || 60)));
     const old = sh.id ? items[sh.id] : null, s = resolveStart(!old);
-    const o = Object.assign({}, old || { id: uid('z'), t: 'sleep', by: me || '' }, { s: s, e: sh.d == null ? null : s + sh.d * 60000 });
+    const o = Object.assign({}, old || { id: uid('z'), t: 'sleep', kid: bkid, by: me || '' }, { s: s, e: sh.d == null ? null : s + sh.d * 60000 });
     if (o.e == null) { const cs = curSleep(); if (cs && cs.id !== o.id) putItem(Object.assign({}, cs, { e: Math.max(cs.s + 60000, s) })); }
     closeSheet(); putItem(o);
   }
 };
 /* --- avant la naissance --- */
 function renderPre() {
-  const k = cocci(), tasks = alive('task'), av = tasks.filter((t) => t.ph === 'A'), done = av.filter((t) => t.done).length;
+  const k = bk(), tasks = alive('task'), av = tasks.filter((t) => t.ph === 'A'), done = av.filter((t) => t.done).length;
   const next = av.filter((t) => !t.done).sort(taskSort).slice(0, 3);
   let dueTxt = 'Date à saisir', dueSub = 'Saisir la date : compte à rebours';
   if (k.due) { const d = parse(k.due), w = Math.ceil((d - today) / 864e5 / 7); dueTxt = d.getDate() + ' ' + MOIS[d.getMonth()] + ' ' + d.getFullYear(); dueSub = w > 0 ? 'dans ' + w + ' semaine' + (w > 1 ? 's' : '') + ' · modifier' : 'Modifier la date'; }
-  let h = '<header class="top">' + LADY + '<div class="who"><h1>' + esc(cLong()) + '</h1><div class="sub">En attendant' + (k.due ? ' le ' + fmt(parse(k.due)) : '') + '</div></div></header>';
+  let h = '<header class="top">' + LADY + '<div class="who"><h1>' + esc(bLong()) + '</h1><div class="sub">En attendant' + (k.due ? ' le ' + fmt(parse(k.due)) : '') + '</div></div></header>';
   h += '<div class="redcard"><small>Terme prévu</small><b>' + dueTxt + '</b><label>' + dueSub + '<input type="date" id="c-due" value="' + (k.due || '') + '" aria-label="Date du terme"></label></div>';
   h += '<section class="card"><div class="ch" style="margin-bottom:0"><h2>À faire avant</h2><span class="tot" style="color:var(--green)">' + done + ' / ' + av.length + '</span></div><div class="prog"><i style="width:' + (av.length ? Math.round(done / av.length * 100) : 0) + '%"></i></div>'
     + next.map(taskRow).join('') + '<button class="btn text" type="button" data-c="todo" style="color:var(--green);font-weight:700">Voir les ' + tasks.length + ' tâches</button></section>';
@@ -1249,32 +1274,44 @@ function renderPre() {
   $('c-pre').innerHTML = h;
 }
 function openKid(born) {
-  const k = cocci(), b = k.born || Date.now();
+  const k = bk(), b = k.born || Date.now();
   sh = { kind: 'kid' };
-  openSheet('<div class="grip"></div><h3 id="sh-t">' + (k.born ? 'Fiche de ' + esc(cLong()) : 'La naissance') + '</h3>'
+  openSheet('<div class="grip"></div><h3 id="sh-t">' + (k.born ? 'Fiche de ' + esc(bLong()) : 'La naissance') + '</h3>'
     + '<label class="lab" for="kd-n">Prénom</label><input class="field" id="kd-n" value="' + esc(k.name || '') + '" placeholder="Pour l\'instant : ' + esc(fam().k2l) + '" autocomplete="off">'
     + '<div class="two"><div style="display:flex;flex-direction:column;gap:8px"><label class="lab" for="kd-d">Date</label><input class="field" type="date" id="kd-d" value="' + key(new Date(b)) + '"></div><div style="display:flex;flex-direction:column;gap:8px"><label class="lab" for="kd-t">Heure</label><input class="field" type="time" id="kd-t" value="' + toTm(minOf(b)) + '"></div></div>'
     + '<div class="two"><div style="display:flex;flex-direction:column;gap:8px"><label class="lab" for="kd-w">Poids (g)</label><input class="field" type="number" inputmode="numeric" id="kd-w" value="' + (k.w || '') + '"></div><div style="display:flex;flex-direction:column;gap:8px"><label class="lab" for="kd-h">Taille (cm)</label><input class="field" type="number" inputmode="decimal" id="kd-h" value="' + (k.h || '') + '"></div></div>'
     + '<button class="btn" type="button" data-a="save">' + (k.born ? 'Enregistrer' : 'Commencer le suivi') + '</button>'
     + (k.born ? '<button class="btn text" type="button" data-a="unborn">Revenir à « en attendant »</button>' : '<button class="btn text" type="button" data-close>Annuler</button>'));
 }
-function openKidPre() {
-  const k = cocci();
-  sh = { kind: 'kidpre' };
-  openSheet('<div class="grip"></div><h3 id="sh-t">' + 'Fiche · ' + esc(cLong()) + '</h3>'
-    + '<label class="lab" for="kp-n">Prénom</label><input class="field" id="kp-n" value="' + esc(k.name || '') + '" placeholder="Pour l\'instant : ' + esc(fam().k2l) + '" autocomplete="off">'
-    + '<label class="lab" for="kp-d">Terme prévu</label><input class="field" type="date" id="kp-d" value="' + esc(k.due || '') + '">'
-    + '<button class="btn" type="button" data-a="save">Enregistrer</button><button class="btn text" type="button" data-close>Annuler</button>');
+const TYPES_K = { bebe: 'Tétées, dodos', enfant: 'Repas, sommeil, réveils, siestes' };
+function openFiche(id) {
+  const k = kidObj(id);
+  sh = { kind: 'kfiche', id: id, type: kType(id) };
+  const pre = id === 'cocci' && !k.born;
+  openSheet('<div class="grip"></div><h3 id="sh-t">Fiche · ' + esc(id === 'cocci' ? cLong() : kidName(id)) + '</h3>'
+    + '<label class="lab" for="kf-n">Prénom</label><input class="field" id="kf-n" value="' + esc(k.name || (id === 'k1' ? fam().k1 : '')) + '" placeholder="' + esc(id === 'k1' ? fam().k1 : 'Pour l\'instant : ' + fam().k2l) + '" autocomplete="off">'
+    + '<div class="lab">Type de suivi</div><div class="two" id="kf-t">' + ['bebe', 'enfant'].map((t) => '<button class="chip ktype" type="button" data-a="type" data-v="' + t + '" aria-pressed="' + (sh.type === t) + '"><b>' + (t === 'bebe' ? 'Bébé' : 'Enfant') + '</b><small>' + TYPES_K[t] + '</small></button>').join('') + '</div>'
+    + '<p class="note" id="kf-note" style="margin:0">' + ficheNote() + '</p>'
+    + (pre ? '<label class="lab" for="kf-d">Terme prévu</label><input class="field" type="date" id="kf-d" value="' + esc(k.due || '') + '">' : '')
+    + '<button class="btn" type="button" data-a="save">Enregistrer</button><button class="btn ghost" type="button" data-a="open">Ouvrir son suivi</button><button class="btn text" type="button" data-close>Annuler</button>');
 }
-SH.kidpre = (a) => {
+function ficheNote() {
+  const cur = kType(sh.id);
+  if (sh.type === cur) return sh.type === 'bebe' ? 'Quand ' + pr(sh.id) + ' mangera des repas, passe au suivi Enfant.' : 'Suivi des repas, du coucher, des réveils et des siestes.';
+  return sh.type === 'enfant' ? 'Passage au suivi Enfant : l\'historique des tétées et dodos est gardé, le suivi des repas commence aujourd\'hui.' : 'Retour au suivi Bébé : le suivi des repas est gardé et réapparaîtra si tu reviens au suivi Enfant.';
+}
+SH.kfiche = (a, b) => {
+  if (a === 'type') { sh.type = b.dataset.v; document.querySelectorAll('#kf-t .chip').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); $('kf-note').textContent = ficheNote(); return; }
+  if (a === 'open') { const id = sh.id; closeSheet(); tab = 'kids'; kid = id; store.set('kid', kid); sub = 'today'; renderAll(); window.scrollTo(0, 0); return; }
   if (a !== 'save') return;
-  const d = $('kp-d').value;
-  if (d && !DAY_RE.test(d)) { $('kp-d').focus(); return; }
-  const k = Object.assign({}, cocci(), { name: $('kp-n').value.trim().slice(0, 40), due: d || '' });
+  const d = $('kf-d') ? $('kf-d').value : null;
+  if (d && !DAY_RE.test(d)) { $('kf-d').focus(); return; }
+  const k = Object.assign({}, kidObj(sh.id), { name: $('kf-n').value.trim().slice(0, 40), type: sh.type });
+  if (d !== null) k.due = d || '';
   closeSheet(); putItem(k);
 };
 SH.kid = (a) => {
-  const k = Object.assign({}, cocci());
+  const k = Object.assign({}, bk());
   if (a === 'unborn') { k.born = null; closeSheet(); putItem(k); return; }
   if (a === 'save') {
     const d = $('kd-d').value, t = tm($('kd-t').value) || '12:00';
@@ -1296,7 +1333,7 @@ function cDay(k) {
   sleeps().forEach((x) => { if (x.e != null && x.s >= d0 + 19 * 3600000 && x.s < d0 + 31 * 3600000) longest = Math.max(longest, (x.e - x.s) / 60000); });
   return { k: k, n: fs.length, feeds: fs, sl: sl, segs: segs, longest: longest };
 }
-const bornK = () => cocci().born ? key(new Date(cocci().born)) : todayK;
+const bornK = () => bk().born ? key(new Date(bk().born)) : todayK;
 function friseRow(c, label, small) {
   const pct = (m) => (m / 1440 * 100).toFixed(2) + '%';
   let tr = c.segs.map((s) => '<span class="s' + (s.on ? ' now' : '') + '" style="left:' + pct(s.a) + ';width:' + pct(s.b - s.a) + '"></span>').join('');
@@ -1547,7 +1584,7 @@ let calWeek = monday(today), calSel = todayK, calLoading = false;
 const settings = () => Object.assign({ weekly: 1, eve: 1, tasks: 0, emails: '', emailF: '', emailM: '' }, items.rem && !items.rem.del ? items.rem : {});
 function kidTag(title, desc) {
   const t = ((title || '') + ' ' + (desc || '')).toLowerCase(), nm = (cocci().name || '').trim().toLowerCase();
-  const f = fam(), k1 = f.k1.toLowerCase(), k2 = f.k2.toLowerCase();
+  const f = fam(), k1 = kidName('k1').toLowerCase(), k2 = f.k2.toLowerCase();
   if (k1 && t.indexOf(k1) >= 0) return 'M';
   if ((k2 && t.indexOf(k2) >= 0) || (nm && t.indexOf(nm) >= 0)) return 'C';
   return '';
@@ -1569,14 +1606,14 @@ function renderCal() {
   h += '<div class="wnav" style="margin-bottom:10px"><button class="round" type="button" data-c="cprev" aria-label="Semaine précédente"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div><b style="font-size:16px">Semaine du ' + ws.getDate() + (ws.getMonth() !== addDays(ws, 6).getMonth() ? ' ' + MO3[ws.getMonth()] : '') + ' au ' + fmt(addDays(ws, 6)) + '</b></div><button class="round" type="button" data-c="cnext" aria-label="Semaine suivante"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>';
   h += '<div class="wk7">' + Array.from({ length: 7 }, (_, i) => { const d = addDays(ws, i), k = key(d), has = evAll.some((e) => e.day === k); return '<button type="button" data-c="cday" data-k="' + k + '" class="' + (k === todayK ? 'today' : '') + '" aria-pressed="' + (k === calSel) + '"><small>' + J3[d.getDay()].charAt(0) + '</small><b>' + d.getDate() + '</b><i style="background:' + (has ? (k === calSel ? '#fff' : '#c8483f') : 'transparent') + '"></i></button>'; }).join('') + '</div>';
   const nm = evs.filter((e) => kidTag(e.title, e.desc) === 'M').length, nc = evs.filter((e) => kidTag(e.title, e.desc) === 'C').length;
-  h += '<div class="greenb"><small>' + (curW ? 'D\'ICI DIMANCHE' : 'CETTE SEMAINE') + '</small><b>' + (evs.length ? evs.length + ' événement' + (evs.length > 1 ? 's' : '') + (nm || nc ? ', dont ' + [nm ? nm + ' pour ' + esc(fam().k1) : '', nc ? nc + ' pour ' + esc(cname()) : ''].filter(Boolean).join(' et ') : '') : 'Rien de prévu dans ' + esc(fam().cal)) + '</b></div>';
+  h += '<div class="greenb"><small>' + (curW ? 'D\'ICI DIMANCHE' : 'CETTE SEMAINE') + '</small><b>' + (evs.length ? evs.length + ' événement' + (evs.length > 1 ? 's' : '') + (nm || nc ? ', dont ' + [nm ? nm + ' pour ' + esc(kidName('k1')) : '', nc ? nc + ' pour ' + esc(bname()) : ''].filter(Boolean).join(' et ') : '') : 'Rien de prévu dans ' + esc(fam().cal)) + '</b></div>';
   if (evs.length) {
     let cur = '';
     h += '<section class="card" style="padding:6px 14px 8px">';
     evs.forEach((e) => {
       if (e.day !== cur) { cur = e.day; const d = parse(e.day); h += '<h3 class="evd">' + JOURS[d.getDay()].charAt(0).toUpperCase() + JOURS[d.getDay()].slice(1) + ' ' + d.getDate() + (e.day === todayK ? ' · aujourd\'hui' : '') + '</h3>'; }
       const tg = kidTag(e.title, e.desc), col = tg === 'M' ? '#1f4d3a' : tg === 'C' ? '#c8483f' : '#4a5aa8';
-      h += '<div class="evr"><b>' + (e.all ? 'journée' : clock(e.s)) + '</b><i style="background:' + col + '"></i><span><b>' + esc(e.title || '(sans titre)') + '</b>' + (tg || e.where ? '<small>' + [tg === 'M' ? esc(fam().k1) : tg === 'C' ? esc(cname()) : '', esc(e.where || '')].filter(Boolean).join(' · ') + '</small>' : '') + (e.pending ? '<small style="color:#8a4a1c">envoi vers ' + esc(fam().cal) + '…</small>' : tg && pushOn() && e.day > todayK ? '<span class="bell">Notification la veille à 20:00</span>' : '') + '</span></div>';
+      h += '<div class="evr"><b>' + (e.all ? 'journée' : clock(e.s)) + '</b><i style="background:' + col + '"></i><span><b>' + esc(e.title || '(sans titre)') + '</b>' + (tg || e.where ? '<small>' + [tg === 'M' ? esc(kidName('k1')) : tg === 'C' ? esc(bname()) : '', esc(e.where || '')].filter(Boolean).join(' · ') + '</small>' : '') + (e.pending ? '<small style="color:#8a4a1c">envoi vers ' + esc(fam().cal) + '…</small>' : tg && pushOn() && e.day > todayK ? '<span class="bell">Notification la veille à 20:00</span>' : '') + '</span></div>';
     });
     h += '</section>';
   }
@@ -1591,7 +1628,7 @@ const pushOn = () => !!(pushSt && pushSt.on && pushCan() && Notification.permiss
 function pushSub() {
   if (!pushCan()) return 'Notification à 20:00. Sur iPhone, ouvre Le Nid depuis son icône de l\'écran d\'accueil (iOS 16.4 ou plus) pour l\'activer.';
   if (Notification.permission === 'denied') return 'Notifications bloquées : Réglages de l\'iPhone › Notifications › Le Nid.';
-  return 'Notification à 20:00 sur ce téléphone, pour les événements qui citent ' + esc(fam().k1) + ' ou ' + esc(cname());
+  return 'Notification à 20:00 sur ce téléphone, pour les événements qui citent ' + esc(kidName('k1')) + ' ou ' + esc(bname());
 }
 async function postPush(p) {
   const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ k: token, push: p }) });
@@ -1655,9 +1692,11 @@ function renderSet() {
     + (pushOn() ? '<div class="pushl"><span>' + esc(pushMsg || 'Activé sur ce téléphone') + '</span><button type="button" data-c="pushtest"' + (pushBusy ? ' disabled' : '') + '>Tester</button></div>' : pushMsg ? '<div class="pushl err"><span>' + esc(pushMsg) + '</span></div>' : '')
     + [['weekly', 'Résumé de la semaine', 'E-mail le dimanche à 19:00 : la semaine qui vient et les tâches à échéance'], ['tasks', 'Tâches à échéance', 'E-mail 3 jours avant, pour la liste À faire']].map((x) => '<div class="tog"><span><b>' + x[1] + '</b><small>' + x[2] + '</small></span><button class="sw" type="button" data-c="rem" data-k="' + x[0] + '" aria-pressed="' + !!s[x[0]] + '" aria-label="' + x[1] + '"><i></i></button></div>').join('')
     + '<p class="note" style="margin:6px 0 0">Les e-mails partent à chaque personne qui a mis son adresse dans « Ce téléphone ». Destinataires : ' + esc(mailTo(s)) + '.</p></section>';
+  const kSub = (id) => { const o = kidObj(id), t = 'Suivi ' + (kType(id) === 'bebe' ? 'bébé' : 'enfant'); if (id === 'cocci' && !o.born) return t + ' · terme ' + (o.due ? 'prévu le ' + fmt(parse(o.due)) : 'à renseigner'); return t + (o.born ? ' · né' + EF(id) + ' le ' + fmt(new Date(o.born)) : ''); };
   h += '<section class="card"><h2 style="margin-bottom:2px">Enfants</h2>'
-    + srow(k.born ? 'kid' : 'kidpre', esc(cLong()), k.born ? 'Né' + EF() + ' le ' + fmt(new Date(k.born)) + (k.w ? ' · ' + k.w + ' g' : '') : 'Prénom, terme ' + (k.due ? 'prévu le ' + fmt(parse(k.due)) : 'à renseigner'))
-    + (k.born ? '' : srow('born', 'C\'est la naissance !', 'Date, heure, prénom, poids, taille'))
+    + srow('kfiche', esc(kidName('k1')), kSub('k1'), ' data-id="k1"')
+    + srow('kfiche', esc(cLong()), kSub('cocci'), ' data-id="cocci"')
+    + (!k.born ? srow('born', 'C\'est la naissance !', 'Date, heure, prénom, poids, taille') : srow('kid', 'Naissance de ' + esc(cname()), fmt(new Date(k.born)) + (k.w ? ' · ' + k.w + ' g' : '') + (k.h ? ' · ' + k.h + ' cm' : '')))
     + '</section>';
   h += '<section class="card"><h2 style="margin-bottom:2px">Listes de courses</h2>'
     + lists().map((l) => { const n = alive('shop').filter((x) => x.list === l.id && !x.done).length; return srow('sledit', esc(l.name), n + ' article' + (n > 1 ? 's' : '') + ' à acheter', ' data-id="' + esc(l.id) + '"'); }).join('')
@@ -1696,7 +1735,7 @@ function openEvent() {
     + '<div class="two"><div style="display:flex;flex-direction:column;gap:8px"><label class="lab" for="ev-d">Jour</label><input class="field" type="date" id="ev-d" value="' + calSel + '"></div><div style="display:flex;flex-direction:column;gap:8px"><label class="lab" for="ev-h">Heure</label><input class="field" type="time" id="ev-h" value="09:00"></div></div>'
     + '<label class="chk"><input type="checkbox" id="ev-a">Toute la journée</label>'
     + '<div class="lab">Durée</div><div class="chips">' + [[30, '30 min'], [60, '1 h'], [90, '1 h 30'], [120, '2 h'], [180, '3 h']].map((x) => '<button class="chip" type="button" data-a="min" data-v="' + x[0] + '" aria-pressed="' + (x[0] === 60) + '">' + x[1] + '</button>').join('') + '</div>'
-    + '<div class="lab">Pour</div><div class="chips"><button class="chip" type="button" data-a="kid" data-v="" aria-pressed="true">Famille</button><button class="chip" type="button" data-a="kid" data-v="' + esc(fam().k1) + '" aria-pressed="false">' + esc(fam().k1) + '</button><button class="chip" type="button" data-a="kid" data-v="' + esc(cname()) + '" aria-pressed="false">' + esc(cname()) + '</button></div>'
+    + '<div class="lab">Pour</div><div class="chips"><button class="chip" type="button" data-a="kid" data-v="" aria-pressed="true">Famille</button><button class="chip" type="button" data-a="kid" data-v="' + esc(kidName('k1')) + '" aria-pressed="false">' + esc(kidName('k1')) + '</button><button class="chip" type="button" data-a="kid" data-v="' + esc(bname()) + '" aria-pressed="false">' + esc(bname()) + '</button></div>'
     + '<button class="btn" type="button" data-a="save">Ajouter à ' + esc(fam().cal) + '</button><button class="btn text" type="button" data-close>Annuler</button>');
 }
 SH.ev = (a, b) => {
@@ -1720,14 +1759,14 @@ function askMe() {
 function onC(e) {
   const b = e.target.closest('[data-c]'); if (!b) return;
   const c = b.dataset.c, id = b.dataset.id;
-  if (c === 'kid') openKid();
-  else if (c === 'born') openKid(true);
+  if (c === 'kid') { if (tab === 'set') bkid = 'cocci'; openKid(); }
+  else if (c === 'born') { if (tab === 'set') bkid = 'cocci'; openKid(true); }
   else if (c === 'todo') setTab('todo');
   else if (c === 'start') startFeed(b.dataset.side);
   else if (c === 'run') openRun();
   else if (c === 'addfeed') openFeed(null, b.dataset.mode);
   else if (c === 'editfeed') openFeed(id);
-  else if (c === 'sleep') { const now = Date.now(); putItem({ id: uid('z'), t: 'sleep', s: now, e: null, by: me || '' }); }
+  else if (c === 'sleep') { const now = Date.now(); putItem({ id: uid('z'), t: 'sleep', kid: bkid, s: now, e: null, by: me || '' }); }
   else if (c === 'wake') { const cs = curSleep(); if (cs) putItem(Object.assign({}, cs, { e: Math.max(cs.s + 60000, Date.now()) })); }
   else if (c === 'addsleep') openSleep(null);
   else if (c === 'editsleep') openSleep(id);
@@ -1757,8 +1796,8 @@ function onC(e) {
   else if (c === 'gotoset') setTab('set');
   else if (c === 'setme') { me = b.dataset.v; store.set('me', me); renderSet(); }
   else if (c === 'sledit') openList(id);
-  else if (c === 'kidpre') openKidPre();
   else if (c === 'share') openShare();
+  else if (c === 'kfiche') openFiche(id);
   else if (c === 'devs') openDevices();
   else if (c === 'logout') openLogout();
   else if (c === 'syncnow') { lastSync = 'idle'; push(); pull(); }
@@ -1780,20 +1819,21 @@ $('v-shop').addEventListener('pointerdown', (e) => { if (e.target.closest('#s-su
 $('v-shop').addEventListener('submit', (e) => { e.preventDefault(); const inp = $('s-add'); const p = parseArticle(inp.value || ''); if (p.name) { addArticle(p.name, p.qty); const el = $('s-add'); if (el) el.focus(); } });
 $('v-set').addEventListener('change', (e) => { if (e.target.id === 'rem-me' && me) { const v = e.target.value.trim().slice(0, 120); if (v && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { e.target.setCustomValidity('Adresse e-mail invalide'); e.target.reportValidity(); return; } e.target.setCustomValidity(''); const s = settings(); putItem(Object.assign({}, s, { id: 'rem', t: 'set', ['email' + me]: v })); } });
 $('v-set').addEventListener('change', (e) => { if (e.target.id === 'rem-m') { const s = settings(); putItem(Object.assign({}, s, { id: 'rem', t: 'set', emails: e.target.value.trim().slice(0, 300) })); } });
-$('c-pre').addEventListener('change', (e) => { if (e.target.id === 'c-due' && DAY_RE.test(e.target.value)) putItem(Object.assign({}, cocci(), { due: e.target.value })); });
+$('c-pre').addEventListener('change', (e) => { if (e.target.id === 'c-due' && DAY_RE.test(e.target.value)) putItem(Object.assign({}, bk(), { due: e.target.value })); });
 $('runbox').addEventListener('click', (e) => { const b = e.target.closest('[data-r]'); if (b) runAction(b.dataset.r, b); });
 
 /* ---------- Rendu global ---------- */
 const VIEWS = ['v-today', 'v-week', 'v-evo', 'c-pre', 'c-today', 'c-week', 'c-evo', 'v-shop', 'v-cal', 'v-todo', 'v-set'];
 function showViews() {
-  const born = !!cocci().born;
-  const vis = tab !== 'kids' ? 'v-' + tab : kid === 'k1' ? 'v-' + sub : (!born ? 'c-pre' : 'c-' + sub);
+  ek = kType(kid) === 'enfant' ? kid : 'k1'; bkid = kType(kid) === 'bebe' ? kid : (kType('cocci') === 'bebe' ? 'cocci' : 'k1');
+  const born = !!bk().born || bkid === 'k1';
+  const vis = tab !== 'kids' ? 'v-' + tab : kType(kid) === 'enfant' ? 'v-' + sub : (!born ? 'c-pre' : 'c-' + sub);
   VIEWS.forEach((id) => { $(id).hidden = id !== vis; });
   $('kidsbar').hidden = tab !== 'kids';
-  $('subt').hidden = kid === 'cocci' && !born;
+  $('subt').hidden = kType(kid) === 'bebe' && !born;
   $('subt').className = 'subt' + (kid === 'cocci' ? ' c' : '');
   $('k-k1').setAttribute('aria-pressed', String(kid === 'k1'));
-  $('k-k1name').textContent = fam().k1; $('k1av').textContent = fam().k1.charAt(0);
+  $('k-k1name').textContent = kidName('k1'); $('k1av').textContent = kidName(ek).charAt(0);
   $('k-cocci').setAttribute('aria-pressed', String(kid === 'cocci'));
   $('k-cname').textContent = cname();
   $('subt').querySelectorAll('button').forEach((x) => x.setAttribute('aria-selected', String(x.dataset.s === sub)));
@@ -1802,17 +1842,17 @@ function showViews() {
 }
 function renderAll() {
   showViews();
-  if (tab === 'kids' && kid === 'k1') {
+  if (tab === 'kids' && kType(kid) === 'enfant') {
     if (sub === 'today') {
       const h = new Date().getHours();
       $('hello').textContent = h >= 18 || h < 4 ? 'Bonsoir !' : 'Bonjour !';
       const sd = parse(sel), short = J3[sd.getDay()].toLowerCase() + '. ' + fmt(sd);
-      $('sub').textContent = fam().k1 + ' · ' + (sel === todayK ? 'aujourd\'hui, ' : sel === shiftK(todayK, -1) ? 'hier, ' : '') + short;
+      $('sub').textContent = kidName(ek) + ' · ' + (sel === todayK ? 'aujourd\'hui, ' : sel === shiftK(todayK, -1) ? 'hier, ' : '') + short;
       renderStrip(); $('ring').innerHTML = ringSVG(sel); renderQuick(); renderNw(); renderNaps(); renderMeals();
     } else if (sub === 'week') renderWeek();
     else renderEvo();
   } else if (tab === 'kids') {
-    if (!cocci().born) renderPre();
+    if (!bk().born && bkid === 'cocci') renderPre();
     else if (sub === 'today') renderCToday();
     else if (sub === 'week') renderCWeek();
     else renderCEvo();
@@ -1826,7 +1866,7 @@ function renderAll() {
 function setTab(t) { tab = t; renderAll(); window.scrollTo(0, 0); }
 function setKid(k) { kid = k; store.set('kid', k); renderAll(); window.scrollTo(0, 0); }
 function setSub(s) { sub = s; renderAll(); window.scrollTo(0, 0); }
-function go(v) { tab = 'kids'; kid = 'k1'; store.set('kid', kid); setSub(v); }
+function go(v) { tab = 'kids'; setSub(v); }
 
 /* ---------- Feuilles ---------- */
 function openSheet(html) { $('sheetbox').innerHTML = html; $('sheet').hidden = false; }

@@ -1,6 +1,6 @@
 // Garde l'app disponible hors connexion. Réseau d'abord : une mise à jour
 // des fichiers est visible dès la prochaine ouverture avec du réseau.
-const CACHE = 'nid-v6';
+const CACHE = 'nid-v7';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
