@@ -311,6 +311,14 @@ nav div{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 .sw[aria-pressed=true]{background:var(--green);justify-content:flex-end}
 .sw:disabled{opacity:.45}
 .pushl{display:flex;align-items:center;gap:10px;margin:-2px 0 6px;padding:8px 10px 8px 12px;border-radius:14px;background:#eaf1e8;font-size:13px;color:#24452f}.pushl span{flex:1}.pushl.err{background:#f8ebe2;color:#8a4a1c}
+
+.lgtop{display:flex;flex-direction:column;align-items:center;gap:10px;margin:4px 0 6px;text-align:center}
+.lgtop svg{border-radius:12px}
+.lgerr{color:#b0442f;font-weight:600;margin:0}
+.lgcode{font-size:26px!important;letter-spacing:.4em;text-align:center;font-variant-numeric:tabular-nums}
+.acct{display:flex;align-items:center;gap:12px}.acct>span{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}.acct b{font-size:16px}.acct small{font-size:12px;color:var(--mut);overflow-wrap:anywhere}
+.acct button,.devr button{flex:none;height:34px;border-radius:17px;border:1px solid var(--line);background:#fff;color:#b0442f;font:inherit;font-size:13px;font-weight:700;padding:0 14px}
+.devr{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.devr>span{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}.devr small{font-size:12px;color:var(--mut);line-height:1.4;overflow-wrap:anywhere}
 .pushl button{height:32px;border-radius:16px;border:1px solid #b7cdb7;background:#fff;color:var(--green);font:inherit;font-size:13px;font-weight:700;padding:0 14px}
 .greenb{background:var(--green);border-radius:22px;padding:14px;color:#f7f3ea;margin-bottom:12px}
 .greenb small{display:block;font-size:12px;font-weight:700;color:#cfe3cf}
@@ -504,10 +512,10 @@ const get = (k) => data[k] || { pd: null, dej: null, din: null, wake: null, bed:
 /* ---------- Jeton d'accès ---------- */
 {
   const m = /(?:^|[#&])k=([A-Za-z0-9_-]{8,64})/.exec(location.hash);
-  if (m) store.set('k', m[1]);
+  if (m) { store.set('k', m[1]); try { history.replaceState(null, '', location.pathname); } catch (e) {} }
   token = store.get('k', null);
 }
-const shareLink = () => location.origin + location.pathname + '#k=' + token;
+const shareLink = () => location.origin + location.pathname;
 const configured = () => /^https:\/\/script\.google(usercontent)?\.com\//.test(API);
 
 /* ---------- Synchronisation ---------- */
@@ -531,8 +539,9 @@ function mergeServer(days) {
   renderAll();
 }
 function badToken() {
-  setSync('err', 'Code d\'accès refusé');
-  openSetup('Le code d\'accès n\'est pas reconnu. Demande le lien de partage à la personne qui a installé l\'app.');
+  token = null; store.set('k', null);
+  setSync('err', 'Connexion nécessaire');
+  openLogin('Ce téléphone n\'est plus connecté. Reconnecte-toi avec ton adresse.');
 }
 async function pull() {
   if (!configured() || !token || !navigator.onLine) { showSync(); return; }
@@ -1634,7 +1643,11 @@ const srow = (c, title, sub, extra) => '<button class="srow" type="button" data-
 function renderSet() {
   const s = settings(), k = cocci();
   let h = '<div class="hdr2"><div><h1>Réglages</h1><div class="sub">Pour toute la famille, sauf mention « ce téléphone »</div></div></div>';
-  h += '<section class="card"><h2 style="margin-bottom:8px">Ce téléphone</h2><div class="lab" style="margin-bottom:8px">Utilisé par</div><div class="two" style="margin-bottom:4px"><button class="chip" type="button" data-c="setme" data-v="F" aria-pressed="' + (me === 'F') + '" style="height:42px;justify-content:center">' + esc(fam().p1) + '</button><button class="chip" type="button" data-c="setme" data-v="M" aria-pressed="' + (me === 'M') + '" style="height:42px;justify-content:center">' + esc(fam().p2) + '</button></div><p class="note" style="margin:6px 0 0">Sert à savoir qui a ajouté un article ou coché une tâche.</p>'
+  const acct = store.get('acct', null);
+  h += '<section class="card"><h2 style="margin-bottom:8px">Ce téléphone</h2>'
+    + (acct ? '<div class="acct"><span><b>' + esc(acct.who === 'M' ? fam().p2 : fam().p1) + '</b><small>Connecté avec ' + esc(acct.email) + '</small></span><button type="button" data-c="logout">Se déconnecter</button></div>'
+      : '<div class="lab" style="margin-bottom:8px">Utilisé par</div><div class="two" style="margin-bottom:4px"><button class="chip" type="button" data-c="setme" data-v="F" aria-pressed="' + (me === 'F') + '" style="height:42px;justify-content:center">' + esc(fam().p1) + '</button><button class="chip" type="button" data-c="setme" data-v="M" aria-pressed="' + (me === 'M') + '" style="height:42px;justify-content:center">' + esc(fam().p2) + '</button></div><p class="note" style="margin:6px 0 0">Sert à savoir qui a ajouté un article ou coché une tâche.</p>')
+    + ''
     + (me ? '<label class="lab" for="rem-me" style="display:block;margin:14px 0 8px">E-mail de ' + esc(me === 'F' ? fam().p1 : fam().p2) + ' pour les rappels</label><input class="field" id="rem-me" type="email" value="' + esc(s['email' + me] || '') + '" placeholder="' + (me === 'F' ? 'Vide : le Gmail qui possède le script' : 'Vide : pas d\'e-mail pour ' + esc(fam().p2)) + '" autocomplete="email">' : '')
     + '</section>';
   h += '<section class="card"><h2 style="margin-bottom:2px">Rappels</h2><p class="note" style="margin:2px 0 4px">La notification se règle téléphone par téléphone. Les e-mails sont communs à vous deux.</p>'
@@ -1650,8 +1663,8 @@ function renderSet() {
     + lists().map((l) => { const n = alive('shop').filter((x) => x.list === l.id && !x.done).length; return srow('sledit', esc(l.name), n + ' article' + (n > 1 ? 's' : '') + ' à acheter', ' data-id="' + esc(l.id) + '"'); }).join('')
     + srow('slnew', '+ Nouvelle liste', '') + '</section>';
   h += '<section class="card"><h2 style="margin-bottom:2px">Partage et accès</h2>'
-    + srow('share', 'Partager l\'app avec un proche', 'Envoie le lien d\'accès, à installer sur son écran d\'accueil')
-    + srow('code', 'Code d\'accès', 'À changer si le lien a trop circulé')
+    + srow('devs', 'Appareils connectés', 'Voir et retirer les téléphones qui ont accès')
+    + srow('share', 'Installer sur un autre téléphone', 'Seules vos deux adresses e-mail peuvent se connecter')
     + srow('syncnow', 'Synchroniser maintenant', 'Envoie et récupère les dernières modifications')
     + '</section>';
   h += '<p class="note" style="text-align:center">Le Nid · version du 10 déc. 2026</p>';
@@ -1746,7 +1759,8 @@ function onC(e) {
   else if (c === 'sledit') openList(id);
   else if (c === 'kidpre') openKidPre();
   else if (c === 'share') openShare();
-  else if (c === 'code') openSetup('Colle le nouveau lien de partage ou le nouveau code d\'accès.');
+  else if (c === 'devs') openDevices();
+  else if (c === 'logout') openLogout();
   else if (c === 'syncnow') { lastSync = 'idle'; push(); pull(); }
   else if (c === 'pushtog') pushToggle();
   else if (c === 'pushtest') pushTest();
@@ -1819,18 +1833,106 @@ function openSheet(html) { $('sheetbox').innerHTML = html; $('sheet').hidden = f
 function closeSheet() { $('sheet').hidden = true; ts = null; is = null; sh = null; }
 function openShare() {
   if (!token) { openSetup(); return; }
-  openSheet('<div class="grip"></div><h3 id="sh-t">Partager le suivi</h3><p>Envoie ce lien à la personne. Elle l\'ouvre, puis l\'ajoute à son écran d\'accueil.</p>'
+  openSheet('<div class="grip"></div><h3 id="sh-t">Installer l\'app sur un autre téléphone</h3><p>Envoie cette adresse. Pour se connecter, il faudra une adresse e-mail autorisée : le lien seul ne donne accès à rien.</p>'
     + '<span class="code" id="lnk"></span>'
     + '<ol><li>iPhone : ouvrir dans Safari, Partager, puis « Sur l\'écran d\'accueil ».</li><li>Android : ouvrir dans Chrome, menu ⋮, puis « Installer l\'application ».</li></ol>'
-    + (navigator.share ? '<button class="btn" type="button" id="doshare">Envoyer le lien…</button>' : '')
-    + '<button class="btn ' + (navigator.share ? 'ghost' : '') + '" type="button" id="docopy">Copier le lien</button><button class="btn text" type="button" data-close>Fermer</button>');
+    + (navigator.share ? '<button class="btn" type="button" id="doshare">Envoyer l\'adresse…</button>' : '')
+    + '<button class="btn ' + (navigator.share ? 'ghost' : '') + '" type="button" id="docopy">Copier l\'adresse</button><button class="btn text" type="button" data-close>Fermer</button>');
   $('lnk').textContent = shareLink();
 }
-function openSetup(msg) {
-  openSheet('<div class="grip"></div><h3 id="sh-t">Code d\'accès</h3><p>' + (msg || 'Ouvre le lien de partage reçu, ou colle ici le code d\'accès.') + '</p>'
-    + '<input class="field" id="codein" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Code d\'accès" aria-label="Code d\'accès">'
-    + '<button class="btn" type="button" id="codeok">Valider</button>' + (token ? '<button class="btn text" type="button" data-close>Fermer</button>' : ''));
+/* ---------- Connexion : code reçu par e-mail ---------- */
+const devName = () => { const u = navigator.userAgent; return /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android' : /Mac/.test(u) ? 'Mac' : /Windows/.test(u) ? 'PC Windows' : 'Appareil'; };
+async function authPost(b) {
+  const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(b) });
+  return r.json();
 }
+function openLogin(msg, step) {
+  if (!(sh && sh.kind === 'login')) sh = { kind: 'login', email: (store.get('acct', {}) || {}).email || '', step: 'mail' };
+  if (step) Object.assign(sh, step);
+  if (msg) sh.msg = msg;
+  msg = sh.msg;
+  const st = sh.step || 'mail';
+  let h = '<div class="grip"></div><div class="lgtop">' + document.querySelector('.brand svg').outerHTML.replace('width="22" height="22"', 'width="44" height="44"') + '<h3 id="sh-t">' + (st === 'mail' ? 'Connexion à Le Nid' : 'Ton code') + '</h3></div>';
+  if (st === 'mail') {
+    h += '<p>' + esc(msg || 'Entre ton adresse e-mail. Si elle est autorisée, tu reçois un code à 6 chiffres.') + '</p>'
+      + '<label class="lab" for="lg-e">Adresse e-mail</label><input class="field" id="lg-e" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" value="' + esc(sh.email) + '" placeholder="prenom.nom@gmail.com">'
+      + (sh.err ? '<p class="lgerr">' + esc(sh.err) + '</p>' : '')
+      + '<button class="btn" type="button" data-a="send"' + (sh.busy ? ' disabled' : '') + '>' + (sh.busy ? 'Envoi…' : 'Recevoir un code') + '</button>';
+  } else {
+    h += '<p>Si <b>' + esc(sh.email) + '</b> est autorisée, un code vient d\'y être envoyé. Il est valable 10 minutes.</p>'
+      + '<label class="lab" for="lg-c">Code à 6 chiffres</label><input class="field lgcode" id="lg-c" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••">'
+      + (sh.err ? '<p class="lgerr">' + esc(sh.err) + '</p>' : '')
+      + '<button class="btn" type="button" data-a="verify"' + (sh.busy ? ' disabled' : '') + '>' + (sh.busy ? 'Vérification…' : 'Se connecter') + '</button>'
+      + '<button class="btn text" type="button" data-a="back">Changer d\'adresse ou renvoyer un code</button>';
+  }
+  h += (token ? '<button class="btn text" type="button" data-close>Fermer</button>' : '<p class="note" style="text-align:center">Accès réservé à la famille.</p>');
+  openSheet(h);
+  const f = $(st === 'mail' ? 'lg-e' : 'lg-c'); if (f && !sh.busy) setTimeout(() => { try { f.focus(); } catch (e) {} }, 50);
+}
+const openSetup = (msg) => openLogin(msg);
+SH.login = async (a) => {
+  if (sh.busy) return;
+  if (a === 'back') { openLogin(null, { step: 'mail', err: '' }); return; }
+  if (!navigator.onLine) { sh.err = 'Il faut du réseau pour se connecter.'; openLogin(); return; }
+  if (a === 'send') {
+    const email = ($('lg-e').value || '').trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { sh.err = 'Adresse e-mail invalide.'; openLogin(); return; }
+    sh.email = email; sh.busy = 1; sh.err = ''; openLogin();
+    try { const j = await authPost({ auth: 'send', email: email }); sh.busy = 0; if (j.ok) openLogin(null, { step: 'code', err: '' }); else { sh.err = j.error === 'trop' ? 'Trop de codes demandés. Réessaie dans une heure.' : 'Échec de l\'envoi, réessaie.'; openLogin(); } }
+    catch (e) { sh.busy = 0; sh.err = 'Connexion impossible, réessaie.'; openLogin(); }
+  }
+  if (a === 'verify') {
+    const code = ($('lg-c').value || '').replace(/\D/g, '');
+    if (code.length !== 6) { sh.err = 'Le code a 6 chiffres.'; openLogin(); return; }
+    sh.busy = 1; sh.err = ''; openLogin();
+    try {
+      const j = await authPost({ auth: 'verify', email: sh.email, code: code, dev: devName() });
+      sh.busy = 0;
+      if (!j.ok) { sh.err = j.error === 'faux' ? 'Code incorrect' + (j.left ? ' (' + j.left + ' essai' + (j.left > 1 ? 's' : '') + ' restant' + (j.left > 1 ? 's' : '') + ')' : '') + '.' : 'Code expiré ou trop d\'essais. Demande un nouveau code.'; if (j.error !== 'faux') sh.step = 'mail'; openLogin(); return; }
+      token = j.key; store.set('k', token); store.set('acct', { email: sh.email, who: j.who });
+      me = j.who; store.set('me', me);
+      closeSheet(); lastSync = 'idle'; push(); pull(); renderAll();
+    } catch (e) { sh.busy = 0; sh.err = 'Connexion impossible, réessaie.'; openLogin(); }
+  }
+};
+$('sheetbox').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || !sh || sh.kind !== 'login') return;
+  e.preventDefault(); SH.login(sh.step === 'code' ? 'verify' : 'send');
+});
+
+/* ---------- Appareils connectés ---------- */
+async function openDevices() {
+  sh = { kind: 'devs', list: null, err: '' };
+  renderDevices();
+  try { const j = await postDevices({}); if (sh && sh.kind === 'devs') { sh.list = j.devices || []; renderDevices(); } }
+  catch (e) { if (sh && sh.kind === 'devs') { sh.err = 'Pas de réseau.'; renderDevices(); } }
+}
+async function postDevices(p) {
+  const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ k: token, devices: p }) });
+  const j = await r.json(); if (!j.ok && j.error === 'code') { badToken(); throw new Error('code'); } return j;
+}
+function renderDevices() {
+  const L = sh.list, who = (w) => w === 'F' ? fam().p1 : w === 'M' ? fam().p2 : w;
+  openSheet('<div class="grip"></div><h3 id="sh-t">Appareils connectés</h3><p>Chaque téléphone connecté a sa propre clé. Retire ceux que vous n\'utilisez plus, ou un téléphone perdu.</p>'
+    + (sh.err ? '<p class="lgerr">' + esc(sh.err) + '</p>' : !L ? '<p class="note">Chargement…</p>' : L.map((d) => '<div class="devr"><span><b>' + esc(d.name) + (d.me ? ' · ce téléphone' : '') + '</b><small>' + esc(who(d.who)) + ' · ' + esc(d.email) + '<br>Connecté le ' + fmt(new Date(d.at)) + (d.last ? ' · vu le ' + fmt(parse(d.last)) : '') + '</small></span><button type="button" data-a="rev" data-id="' + esc(d.id) + '"' + (d.me ? ' data-me="1"' : '') + '>Retirer</button></div>').join(''))
+    + '<button class="btn text" type="button" data-close>Fermer</button>');
+}
+SH.devs = async (a, b) => {
+  if (a !== 'rev') return;
+  if (b.dataset.me) { closeSheet(); openLogout(); return; }
+  b.disabled = true; b.textContent = '…';
+  try { const j = await postDevices({ revoke: b.dataset.id }); sh.list = j.devices || []; renderDevices(); } catch (e) {}
+};
+function openLogout() {
+  sh = { kind: 'logout' };
+  openSheet('<div class="grip"></div><h3 id="sh-t">Se déconnecter de ce téléphone ?</h3><p>Les données enregistrées sur ce téléphone sont effacées. Pour revenir, il faudra un nouveau code reçu par e-mail.</p><button class="btn" type="button" data-a="go" style="background:#b0442f">Se déconnecter</button><button class="btn text" type="button" data-close>Annuler</button>');
+}
+SH.logout = async (a) => {
+  if (a !== 'go') return;
+  try { const j = await postDevices({}); const mine = (j.devices || []).find((d) => d.me); if (mine) await postDevices({ revoke: mine.id }); } catch (e) {}
+  try { Object.keys(localStorage).filter((x) => x.indexOf('nid.') === 0).forEach((x) => localStorage.removeItem(x)); } catch (e) {}
+  location.replace(location.pathname);
+};
 $('sheet').addEventListener('click', async (e) => {
   const t = e.target;
   if (t === $('sheet') && token) { closeSheet(); return; }
@@ -1841,12 +1943,6 @@ $('sheet').addEventListener('click', async (e) => {
     const b = t.closest('[data-a]');
     if (b && SH[sh.kind]) SH[sh.kind](b.dataset.a, b);
     return;
-  }
-  if (t.id === 'codeok') {
-    const raw = ($('codein').value || '').trim();
-    const m = /(?:k=)?([A-Za-z0-9_-]{8,64})$/.exec(raw);
-    if (!m) { $('codein').focus(); return; }
-    token = m[1]; store.set('k', token); closeSheet(); lastSync = 'idle'; push(); pull();
   }
   if (is) {
     const b = t.closest('button'); if (!b) return;
@@ -1921,7 +2017,7 @@ document.addEventListener('visibilitychange', () => {
 /* ---------- Démarrage ---------- */
 renderAll();
 if (!configured()) setSync('err', 'Configuration à terminer (URL du script)');
-else if (!token) { setSync('err', 'Code d\'accès manquant'); openSetup(); }
+else if (!token) { setSync('err', 'Connexion nécessaire'); openLogin(); }
 else { push(); pull(); if (!me) askMe(); }
 setInterval(() => { if (!document.hidden && $('sheet').hidden && $('run').hidden) renderAll(); }, 60000);
 if (runningFeed() && tab === 'kids') { kid = 'cocci'; }
