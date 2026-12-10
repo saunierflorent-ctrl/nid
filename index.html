@@ -1263,7 +1263,7 @@ SH.sleep = (a, b) => {
 };
 /* --- avant la naissance --- */
 function renderPre() {
-  const k = bk(), tasks = alive('task'), av = tasks.filter((t) => t.ph === 'A'), done = av.filter((t) => t.done).length;
+  const k = bk(), tasks = alive('task'), av = tasks.filter((t) => tlOf(t) === 'tl-A'), done = av.filter((t) => t.done).length;
   const next = av.filter((t) => !t.done).sort(taskSort).slice(0, 3);
   let dueTxt = 'Date à saisir', dueSub = 'Saisir la date : compte à rebours';
   if (k.due) { const d = parse(k.due), w = Math.ceil((d - today) / 864e5 / 7); dueTxt = d.getDate() + ' ' + MOIS[d.getMonth()] + ' ' + d.getFullYear(); dueSub = w > 0 ? 'dans ' + w + ' semaine' + (w > 1 ? 's' : '') + ' · modifier' : 'Modifier la date'; }
@@ -1388,8 +1388,16 @@ function renderCEvo() {
 
 /* ===================== À faire ===================== */
 const CATS = [['ch', 'Admin Suisse · Genève', '#1f4d3a'], ['fr', 'Admin France', '#2f3a78'], ['achat', 'À acheter', '#b0642a'], ['fp', 'Faire-part', '#9e352e'], ['mat', 'Maternité et jour J', '#4a5aa8'], ['maison', 'Maison', '#3f7f7a'], ['autre', 'Autres', '#5b6660']];
-const PH = { A: 'Avant', N: 'Naissance', P: 'Après' };
-let todoPh = 'all', todoWho = '';
+const DEF_TLISTS = [{ id: 'tl-A', name: 'Avant', ord: 1 }, { id: 'tl-N', name: 'Naissance', ord: 2 }, { id: 'tl-P', name: 'Après', ord: 3 }];
+function tlists() {
+  const m = {};
+  DEF_TLISTS.forEach((l) => { m[l.id] = l; });
+  Object.values(items).forEach((o) => { if (o && o.t === 'tlist') { if (o.del) delete m[o.id]; else m[o.id] = o; } });
+  return Object.values(m).sort((a, b) => (a.ord || 0) - (b.ord || 0));
+}
+const tlOf = (t) => t.tl || ('tl-' + (t.ph || 'A'));
+const tlPill = (id) => { const l = tlists().find((x) => x.id === id); if (!l) return ''; const c = /^tl-[ANP]$/.test(id) ? ' ph-' + id.slice(3) : ''; return '<span class="pill' + c + '"' + (c ? '' : ' style="background:#efece4;color:#3d4741"') + '>' + esc(l.name) + '</span>'; };
+let todoL = store.get('taskList', 'all'), todoWho = '';
 const taskSort = (a, b) => (a.due || '9999') < (b.due || '9999') ? -1 : (a.due || '9999') > (b.due || '9999') ? 1 : (a.id < b.id ? -1 : 1);
 function taskRow(t) {
   const meta = [];
@@ -1400,15 +1408,17 @@ function taskRow(t) {
   }
   return '<div class="trow' + (t.done ? ' done' : '') + '"><button class="cbx" type="button" data-c="tdone" data-id="' + esc(t.id) + '" aria-pressed="' + !!t.done + '" aria-label="' + (t.done ? 'Décocher' : 'Cocher') + ' : ' + esc(t.title) + '">' + (t.done ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '') + '</button>'
     + '<button class="tx" type="button" data-c="tedit" data-id="' + esc(t.id) + '"><b>' + esc(t.title) + '</b>' + (meta.length ? '<small>' + meta.join(' · ') + '</small>' : '') + '</button>'
-    + (t.who ? '<span class="pill" style="background:#f0ebe0;color:#3d4741">' + esc(t.who === 'B' ? 'F+M' : t.who) + '</span>' : '') + '<span class="pill ph-' + (t.ph || 'A') + '">' + (PH[t.ph] || 'Avant') + '</span></div>';
+    + (t.who ? '<span class="pill" style="background:#f0ebe0;color:#3d4741">' + esc(t.who === 'B' ? 'F+M' : t.who) + '</span>' : '') + tlPill(tlOf(t)) + '</div>';
 }
 function renderTodo() {
-  const all = alive('task'), cnt = { all: all.length, A: 0, N: 0, P: 0 };
-  all.forEach((t) => { cnt[t.ph || 'A']++; });
+  const all = alive('task'), tls = tlists(), cnt = { all: all.length };
+  if (todoL !== 'all' && !tls.some((l) => l.id === todoL)) todoL = 'all';
+  tls.forEach((l) => { cnt[l.id] = 0; });
+  all.forEach((t) => { const k = tlOf(t); if (k in cnt) cnt[k]++; });
   const done = all.filter((t) => t.done).length;
-  const vis = all.filter((t) => (todoPh === 'all' || (t.ph || 'A') === todoPh) && (!todoWho || (todoWho === 'none' ? !t.who : t.who === todoWho || t.who === 'B')));
+  const vis = all.filter((t) => (todoL === 'all' || tlOf(t) === todoL) && (!todoWho || (todoWho === 'none' ? !t.who : t.who === todoWho || t.who === 'B')));
   let h = '<div class="hdr2"><div><h1>À faire</h1><div class="sub">' + done + ' / ' + all.length + ' faites</div></div><button class="plusb" type="button" data-c="tnew" aria-label="Ajouter une tâche"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>';
-  h += '<div class="chips" style="margin-bottom:8px">' + [['all', 'Tout'], ['A', 'Avant'], ['N', 'Naissance'], ['P', 'Après']].map((x) => '<button class="chip" type="button" data-c="tph" data-v="' + x[0] + '" aria-pressed="' + (todoPh === x[0]) + '">' + x[1] + ' · ' + cnt[x[0]] + '</button>').join('') + '</div>';
+  h += '<div class="chips" style="margin-bottom:8px">' + [['all', 'Tout']].concat(tls.map((l) => [l.id, esc(l.name)])).map((x) => '<button class="chip" type="button" data-c="tph" data-v="' + esc(x[0]) + '" aria-pressed="' + (todoL === x[0]) + '">' + x[1] + ' · ' + cnt[x[0]] + '</button>').join('') + '</div>';
   h += '<div class="chips" style="margin-bottom:12px">' + [['F', esc(fam().p1)], ['M', esc(fam().p2)], ['none', 'Pas attribuées']].map((x) => '<button class="chip s" type="button" data-c="twho" data-v="' + x[0] + '" aria-pressed="' + (todoWho === x[0]) + '">' + x[1] + '</button>').join('') + '</div>';
   if (!all.length) h += '<div class="nonebox">La liste arrive à la première synchronisation.</div>';
   CATS.forEach((c) => {
@@ -1425,12 +1435,12 @@ function toggleTask(id) {
   putItem(Object.assign({}, t, t.done ? { done: 0, doneBy: '', doneAt: 0 } : { done: 1, doneBy: me || '', doneAt: Date.now() }));
 }
 function openTask(id) {
-  const t = id ? items[id] : { cat: 'autre', ph: 'A', who: '', due: '', note: '', rem: 0, title: '' };
-  sh = { kind: 'task', id: id || null, ph: t.ph || 'A', who: t.who || '' };
+  const tls = tlists(), t = id ? items[id] : { cat: 'autre', tl: todoL !== 'all' ? todoL : (tls[0] || {}).id, who: '', due: '', note: '', rem: 0, title: '' };
+  sh = { kind: 'task', id: id || null, tl: tlOf(t), who: t.who || '' };
   openSheet('<div class="grip"></div><h3 id="sh-t">' + (id ? 'Modifier la tâche' : 'Nouvelle tâche') + '</h3>'
     + '<label class="lab" for="tk-t">Tâche</label><input class="field" id="tk-t" value="' + esc(t.title) + '" autocomplete="off">'
     + '<label class="lab" for="tk-c">Catégorie</label><select class="field" id="tk-c">' + CATS.map((c) => '<option value="' + c[0] + '"' + (c[0] === (t.cat || 'autre') ? ' selected' : '') + '>' + c[1] + '</option>').join('') + '</select>'
-    + '<div class="lab">Moment</div><div class="chips">' + [['A', 'Avant'], ['N', 'À la naissance'], ['P', 'Après']].map((x) => '<button class="chip" type="button" data-a="ph" data-v="' + x[0] + '" aria-pressed="' + (sh.ph === x[0]) + '">' + x[1] + '</button>').join('') + '</div>'
+    + '<div class="lab">Liste</div><div class="chips">' + tls.map((l) => '<button class="chip" type="button" data-a="tl" data-v="' + esc(l.id) + '" aria-pressed="' + (sh.tl === l.id) + '">' + esc(l.name) + '</button>').join('') + '</div>'
     + '<div class="lab">Qui s\'en occupe</div><div class="chips">' + [['F', esc(fam().p1)], ['M', esc(fam().p2)], ['B', 'Les deux'], ['', 'Personne']].map((x) => '<button class="chip" type="button" data-a="who" data-v="' + x[0] + '" aria-pressed="' + (sh.who === x[0]) + '">' + x[1] + '</button>').join('') + '</div>'
     + '<label class="lab" for="tk-d">Échéance (facultatif)</label><input class="field" type="date" id="tk-d" value="' + (t.due || '') + '">'
     + '<label class="lab" for="tk-n">Note ou lien</label><textarea class="field" id="tk-n" rows="2">' + esc(t.note) + '</textarea>'
@@ -1439,14 +1449,14 @@ function openTask(id) {
     + (id ? '<button class="btn text" type="button" data-a="del" style="color:#b0442f">Supprimer la tâche</button>' : '<button class="btn text" type="button" data-close>Annuler</button>'));
 }
 SH.task = (a, b) => {
-  if (a === 'ph' || a === 'who') { pickIn(b); sh[a] = b.dataset.v; return; }
+  if (a === 'tl' || a === 'who') { pickIn(b); sh[a] = b.dataset.v; return; }
   if (a === 'del') { const id = sh.id; closeSheet(); delItem(id); return; }
   if (a === 'save') {
     const title = $('tk-t').value.trim().slice(0, 200);
     if (!title) { $('tk-t').focus(); return; }
     const due = DAY_RE.test($('tk-d').value) ? $('tk-d').value : '';
     const old = sh.id ? items[sh.id] : { id: uid('t'), t: 'task', done: 0 };
-    const o = Object.assign({}, old, { title: title, cat: $('tk-c').value, ph: sh.ph, who: sh.who, due: due, note: $('tk-n').value.trim().slice(0, 400), rem: $('tk-r').checked && due ? 1 : 0 });
+    const o = Object.assign({}, old, { title: title, cat: $('tk-c').value, tl: sh.tl, ph: /^tl-[ANP]$/.test(sh.tl) ? sh.tl.slice(3) : (old.ph || ''), who: sh.who, due: due, note: $('tk-n').value.trim().slice(0, 400), rem: $('tk-r').checked && due ? 1 : 0 });
     closeSheet(); putItem(o);
   }
 };
@@ -1580,6 +1590,23 @@ SH.list = (a) => {
   }
 };
 
+function openTList(id) {
+  const l = id ? tlists().find((x) => x.id === id) : null;
+  sh = { kind: 'tlist', id: id || null };
+  const n = id ? alive('task').filter((t) => tlOf(t) === id).length : 0;
+  openSheet('<div class="grip"></div><h3 id="sh-t">' + (id ? 'Modifier la liste' : 'Nouvelle liste de tâches') + '</h3><label class="lab" for="tl-n">Nom</label><input class="field" id="tl-n" value="' + esc(l ? l.name : '') + '" placeholder="ex. Maison, Vacances" autocomplete="off">'
+    + '<button class="btn" type="button" data-a="save">Enregistrer</button>'
+    + (id && tlists().length > 1 ? (n ? '<p class="note" style="text-align:center">Pour supprimer cette liste, déplace ou supprime d\'abord ' + (n > 1 ? 'ses ' + n + ' tâches' : 'sa tâche') + '.</p>' : '<button class="btn text" type="button" data-a="del" style="color:#b0442f">Supprimer la liste</button>') : '<button class="btn text" type="button" data-close>Annuler</button>'));
+}
+SH.tlist = (a) => {
+  if (a === 'del') { const id = sh.id; closeSheet(); if (todoL === id) { todoL = 'all'; store.set('taskList', todoL); } putItem(Object.assign({}, tlists().find((x) => x.id === id), { t: 'tlist', del: 1 })); return; }
+  if (a === 'save') {
+    const n = $('tl-n').value.trim(); if (!n) { $('tl-n').focus(); return; }
+    const ls = tlists(), old = sh.id ? ls.find((x) => x.id === sh.id) : { id: uid('tl'), ord: ls.reduce((m, x) => Math.max(m, x.ord || 0), 0) + 1 };
+    closeSheet(); putItem(Object.assign({}, old, { t: 'tlist', name: n.slice(0, 30) }));
+  }
+};
+
 /* ===================== Agenda partagé ===================== */
 let calWeek = monday(today), calSel = todayK, calLoading = false;
 const settings = () => Object.assign({ weekly: 1, eve: 1, tasks: 0, emails: '', emailF: '', emailM: '' }, items.rem && !items.rem.del ? items.rem : {});
@@ -1690,11 +1717,14 @@ function renderSet() {
   h += '<section class="card"><h2 style="margin-bottom:2px">Enfants</h2>'
     + srow('kfiche', esc(kidName('k1')), kSub('k1'), ' data-id="k1"')
     + srow('kfiche', esc(cLong()), kSub('cocci'), ' data-id="cocci"')
-    + (!k.born ? srow('born', 'C\'est la naissance !', 'Date, heure, prénom, poids, taille') : srow('kid', 'Naissance de ' + esc(cname()), fmt(new Date(k.born)) + (k.w ? ' · ' + k.w + ' g' : '') + (k.h ? ' · ' + k.h + ' cm' : '')))
+    + (!k.born ? srow('born', '+ Ajouter', 'Naissance : date, heure, prénom, poids, taille') : srow('kid', 'Naissance de ' + esc(cname()), fmt(new Date(k.born)) + (k.w ? ' · ' + k.w + ' g' : '') + (k.h ? ' · ' + k.h + ' cm' : '')))
     + '</section>';
   h += '<section class="card"><h2 style="margin-bottom:2px">Listes de courses</h2>'
     + lists().map((l) => { const n = alive('shop').filter((x) => x.list === l.id && !x.done).length; return srow('sledit', esc(l.name), n + ' article' + (n > 1 ? 's' : '') + ' à acheter', ' data-id="' + esc(l.id) + '"'); }).join('')
     + srow('slnew', '+ Nouvelle liste', '') + '</section>';
+  h += '<section class="card"><h2 style="margin-bottom:2px">Listes de tâches</h2>'
+    + tlists().map((l) => { const n = alive('task').filter((t) => tlOf(t) === l.id && !t.done).length; return srow('tledit', esc(l.name), n + ' tâche' + (n > 1 ? 's' : '') + ' à faire', ' data-id="' + esc(l.id) + '"'); }).join('')
+    + srow('tlnew', '+ Nouvelle liste', '') + '</section>';
   h += '<section class="card"><h2 style="margin-bottom:2px">Partage et accès</h2>'
     + srow('devs', 'Appareils connectés', 'Voir et retirer les téléphones qui ont accès')
     + srow('share', 'Installer sur un autre téléphone', 'Seules vos deux adresses e-mail peuvent se connecter')
@@ -1770,10 +1800,11 @@ function onC(e) {
   else if (c === 'tdone') toggleTask(id);
   else if (c === 'tedit') openTask(id);
   else if (c === 'tnew') openTask(null);
-  else if (c === 'tph') { todoPh = b.dataset.v; renderTodo(); }
+  else if (c === 'tph') { todoL = b.dataset.v; store.set('taskList', todoL); renderTodo(); }
   else if (c === 'twho') { todoWho = todoWho === b.dataset.v ? '' : b.dataset.v; renderTodo(); }
   else if (c === 'slist') { if (curList === id) openList(id); else { curList = id; store.set('shopList', curList); renderShop(); } }
   else if (c === 'slnew') openList(null);
+  else if (c === 'tlnew') openTList(null);
   else if (c === 'stog') toggleShop(id);
   else if (c === 'sedit') openShopItem(id);
   else if (c === 'sclear') alive('shop').filter((s) => s.list === curList && s.done).forEach((s) => delItem(s.id));
@@ -1790,6 +1821,7 @@ function onC(e) {
   else if (c === 'gotoset') setTab('set');
   else if (c === 'setme') { me = b.dataset.v; store.set('me', me); renderSet(); }
   else if (c === 'sledit') openList(id);
+  else if (c === 'tledit') openTList(id);
   else if (c === 'share') openShare();
   else if (c === 'kfiche') openFiche(id);
   else if (c === 'devs') openDevices();
