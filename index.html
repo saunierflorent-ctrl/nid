@@ -1663,13 +1663,6 @@ async function pushToggle() {
   } catch (e) { pushMsg = (e && e.message) || 'Échec, réessaie.'; }
   pushBusy = 0; renderAll();
 }
-async function pushTest() {
-  if (!pushOn() || pushBusy) return;
-  pushBusy = 1; pushMsg = 'Envoi…'; renderAll();
-  try { const j = await postPush({ id: pushSt.id, test: 1 }); pushMsg = j.ok ? 'Envoyée : elle arrive dans quelques secondes.' : 'Échec de l\'envoi (code ' + (j.status || j.error || '?') + ').'; }
-  catch (e) { pushMsg = 'Pas de réseau.'; }
-  pushBusy = 0; renderAll();
-}
 /* ---------- Réglages ---------- */
 function mailTo(s) {
   const f = fam(), l = [s.emailF ? f.p1 : f.p1 + ' (Gmail du script)'];
@@ -1690,7 +1683,7 @@ function renderSet() {
     + '</section>';
   h += '<section class="card"><h2 style="margin-bottom:2px">Rappels</h2><p class="note" style="margin:2px 0 4px">La notification se règle téléphone par téléphone. Les e-mails sont communs à vous deux.</p>'
     + '<div class="tog"><span><b>La veille des rendez-vous</b><small>' + pushSub() + '</small></span><button class="sw" type="button" data-c="pushtog" aria-pressed="' + pushOn() + '" aria-label="Notification la veille des rendez-vous"' + (pushCan() && !pushBusy ? '' : ' disabled') + '><i></i></button></div>'
-    + (pushOn() ? '<div class="pushl"><span>' + esc(pushMsg || 'Activé sur ce téléphone') + '</span><button type="button" data-c="pushtest"' + (pushBusy ? ' disabled' : '') + '>Tester</button></div>' : pushMsg ? '<div class="pushl err"><span>' + esc(pushMsg) + '</span></div>' : '')
+    + (pushMsg ? '<div class="pushl' + (pushOn() ? '' : ' err') + '"><span>' + esc(pushMsg) + '</span></div>' : '')
     + [['weekly', 'Résumé de la semaine', 'E-mail le dimanche à 19:00 : la semaine qui vient et les tâches à échéance'], ['tasks', 'Tâches à échéance', 'E-mail 3 jours avant, pour la liste À faire']].map((x) => '<div class="tog"><span><b>' + x[1] + '</b><small>' + x[2] + '</small></span><button class="sw" type="button" data-c="rem" data-k="' + x[0] + '" aria-pressed="' + !!s[x[0]] + '" aria-label="' + x[1] + '"><i></i></button></div>').join('')
     + '<p class="note" style="margin:6px 0 0">Les e-mails partent à chaque personne qui a mis son adresse dans « Ce téléphone ». Destinataires : ' + esc(mailTo(s)) + '.</p></section>';
   const kSub = (id) => { const o = kidObj(id), t = 'Suivi ' + (kType(id) === 'bebe' ? 'bébé' : 'enfant'); if (id === 'cocci' && !o.born) return t + ' · terme ' + (o.due ? 'prévu le ' + fmt(parse(o.due)) : 'à renseigner'); return t + (o.born ? ' · né' + EF(id) + ' le ' + fmt(new Date(o.born)) : ''); };
@@ -1803,7 +1796,6 @@ function onC(e) {
   else if (c === 'logout') openLogout();
   else if (c === 'syncnow') { lastSync = 'idle'; push(); pull(); }
   else if (c === 'pushtog') pushToggle();
-  else if (c === 'pushtest') pushTest();
   else if (c === 'rem') { const s = settings(), k = b.dataset.k; putItem(Object.assign({}, s, { id: 'rem', t: 'set', [k]: s[k] ? 0 : 1 })); }
 }
 ['c-pre', 'c-today', 'c-week', 'c-evo', 'v-shop', 'v-cal', 'v-todo', 'v-set'].forEach((id) => $(id).addEventListener('click', onC));
@@ -2049,9 +2041,13 @@ document.querySelectorAll('.sync').forEach((s) => s.addEventListener('click', ()
 window.addEventListener('online', () => { lastSync = 'idle'; push(); pull(); });
 window.addEventListener('offline', showSync);
 function clearBadge() {
-  try { if (navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {}); } catch (e) {}
+  try { if (navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {}); else if (navigator.setAppBadge) navigator.setAppBadge(0).catch(() => {}); } catch (e) {}
   try { if (window.caches) caches.delete('nid-badge').catch(() => {}); } catch (e) {}
+  // Le service worker efface aussi la pastille de son côté (plus fiable sur iPhone).
+  try { if ('serviceWorker' in navigator) navigator.serviceWorker.ready.then((r) => { if (r.active) r.active.postMessage({ clearBadge: 1 }); }).catch(() => {}); } catch (e) {}
 }
+window.addEventListener('focus', clearBadge);
+window.addEventListener('pageshow', clearBadge);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
   clearBadge();

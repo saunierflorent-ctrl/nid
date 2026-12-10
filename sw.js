@@ -1,6 +1,6 @@
 // Garde l'app disponible hors connexion. Réseau d'abord : une mise à jour
 // des fichiers est visible dès la prochaine ouverture avec du réseau.
-const CACHE = 'nid-v8';
+const CACHE = 'nid-v9';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
@@ -61,4 +61,13 @@ self.addEventListener('notificationclick', (e) => {
     const w = ws.find((c) => 'focus' in c);
     return w ? w.focus() : self.clients.openWindow('./');
   }));
+});
+
+// Demande de la page : effacer la pastille (à l'ouverture de l'app).
+self.addEventListener('message', (e) => {
+  if (!e.data || !e.data.clearBadge) return;
+  e.waitUntil((async () => {
+    try { await caches.delete(BADGE); } catch (err) {}
+    try { if (self.navigator.clearAppBadge) await self.navigator.clearAppBadge(); else if (self.navigator.setAppBadge) await self.navigator.setAppBadge(0); } catch (err) {}
+  })());
 });
