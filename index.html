@@ -18,6 +18,7 @@
 :root{color-scheme:light;--bg:#f7f3ea;--ink:#1f2a24;--mut:#5b6660;--faint:#8a918c;--line:#e2dccd;--soft:#ebe5d6;--track:#f3efe6;--green:#1f4d3a;--sage:#dcebd9;--chip:#faf8f2;--night:#4a5aa8;--nightbtn:#2f3a78;--nink:#2b3566;--pd:#d9783d;--dej:#4f8f5b;--din:#7a68c6}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg)}
+*{touch-action:manipulation}
 body{color:var(--ink);font:16px/1.45 'DM Sans',system-ui,-apple-system,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
 button{font:inherit;color:inherit;cursor:pointer}
 body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:30}
@@ -327,7 +328,7 @@ nav div{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 .plusb{width:48px;height:48px;border-radius:24px;border:0;background:var(--green);color:#fff;display:grid;place-items:center;flex:none}
 .hdr2{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
 .hdr2 .sub{font-size:13px}
-textarea.field{height:auto;padding:10px 14px;font:inherit;font-size:15px;resize:none}
+textarea.field{height:auto;padding:10px 14px;font:inherit;font-size:16px;resize:none}
 select.field{-webkit-appearance:none;appearance:none}
 .segm{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .segm button{height:44px;border-radius:22px;border:1px solid var(--line);background:#fff;font-size:13px;font-weight:700;color:#3d4741}
@@ -2047,14 +2048,20 @@ $('gear').addEventListener('click', () => setTab(tab === 'set' ? 'kids' : 'set')
 document.querySelectorAll('.sync').forEach((s) => s.addEventListener('click', () => { lastSync = 'idle'; push(); pull(); }));
 window.addEventListener('online', () => { lastSync = 'idle'; push(); pull(); });
 window.addEventListener('offline', showSync);
+function clearBadge() {
+  try { if (navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {}); } catch (e) {}
+  try { if (window.caches) caches.delete('nid-badge').catch(() => {}); } catch (e) {}
+}
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
+  clearBadge();
   const t = dayOnly(new Date());
   if (key(t) !== todayK) { const wasToday = sel === todayK; today = t; todayK = key(t); if (wasToday) sel = todayK; weekStart = monday(today); cWeekStart = monday(today); calWeek = monday(today); calSel = todayK; }
   push(); pull(); renderAll();
 });
 
 /* ---------- Démarrage ---------- */
+clearBadge();
 renderAll();
 if (!configured()) setSync('err', 'Configuration à terminer (URL du script)');
 else if (!token) { setSync('err', 'Connexion nécessaire'); openLogin(); }
