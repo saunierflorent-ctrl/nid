@@ -171,6 +171,7 @@ nav div{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(
 .nq{display:block;width:100%;text-align:left;border:0;font:inherit;background:#f8e3e6;border-radius:24px;padding:16px;margin-bottom:12px;color:#4a2430}
 .nq small{display:block;font-size:12px;font-weight:700;letter-spacing:.06em;color:#c4566b}
 .nq b{display:block;font:600 20px/1.3 Fraunces,Georgia,serif;margin:6px 0 8px}
+.nq.hot{background:#8e1f33;color:#fff}.nq.hot small{color:#ffc2cb}.nq.hot .nqs,.nq.hot .nqs.todo,.nq.hot .nqs.ok{color:#ffe1e6}
 .nqs{font-size:14px;font-weight:700;color:#8a3a4b}
 .nqs.todo{color:#c4566b}.nqs.ok{color:var(--green)}
 .nans{display:flex;gap:10px;margin-bottom:12px}
@@ -656,6 +657,7 @@ async function pull() {
     if (!j.ok) { if (j.error === 'code') badToken(); else setSync('err', 'Erreur du serveur'); return; }
     lastSync = 'ok';
     mergeItems(j.items, j.now);
+    nqSet(j.nq);
     mergeServer(j.days || {});
     showSync();
     pullCal();
@@ -677,6 +679,7 @@ async function push() {
     store.set('queue', queue);
     lastSync = 'ok';
     mergeItems(j.items, j.now);
+    nqSet(j.nq);
     mergeServer(j.days || {});
   } catch (e) {
     setSync(navigator.onLine ? 'err' : 'off', navigator.onLine ? 'Envoi impossible · réessaie' : 'Hors ligne · en attente');
@@ -1974,7 +1977,18 @@ const otherOf = (w) => (w === 'F' ? 'M' : 'F');
 const whoName = (w) => (w === 'F' ? fam().p1 : fam().p2);
 const dayNum = (k) => Math.round(Date.UTC(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10)) / 864e5);
 const qSubj = (k) => (dayNum(k) % 2 ? 'M' : 'F');
-const qText = (k) => N_Q[((dayNum(k) * 37) % N_Q.length + N_Q.length) % N_Q.length].replace('{X}', whoName(qSubj(k)));
+// Les questions coquines (et les jours où elles tombent) restent dans le script Google privé :
+// le serveur envoie, à chaque synchro, la question des 7 derniers jours. On ne la connaît donc que le jour même.
+let nqMap = store.get('nqmap', {});
+function nqSet(list) {
+  if (!Array.isArray(list)) return; let ch = false;
+  list.forEach((x) => { if (x && /^\d{4}-\d\d-\d\d$/.test(x.day) && JSON.stringify(nqMap[x.day]) !== JSON.stringify({ s: x.s ? 1 : 0, t: x.t || '' })) { nqMap[x.day] = { s: x.s ? 1 : 0, t: String(x.t || '').slice(0, 200) }; ch = true; } });
+  if (!ch) return; Object.keys(nqMap).sort().slice(0, -30).forEach((k) => delete nqMap[k]); store.set('nqmap', nqMap); if (tab === 'nous') renderNous();
+}
+const qKnown = (k) => k < '2026-12-12' || !!nqMap[k];
+const qSpicy = (k) => !!(nqMap[k] && nqMap[k].s);
+const qText = (k) => { const n = dayNum(k), s = qSubj(k), x = nqMap[k]; if (!qKnown(k)) return 'La question du jour arrive…'; const t = x && x.s && x.t ? x.t : N_Q[((n * 37) % N_Q.length + N_Q.length) % N_Q.length]; return t.replace('{X}', whoName(s)).replace('{Y}', whoName(otherOf(s))); };
+const qLabel = (k) => (qSpicy(k) ? 'QUESTION COQUINE DU JOUR' : 'QUESTION DU JOUR');
 const wkOf = (d) => key(monday(d));
 // Les photos de l'autre restent cachées jusqu'au vendredi 20 h de la semaine (les siennes, on les voit tout de suite).
 const nReveal = (day) => { const f = addDays(monday(parse(day)), 4); f.setHours(20, 0, 0, 0); return f.getTime(); };
@@ -2032,7 +2046,7 @@ function renderNous() {
   h += '<section class="card"><div class="row2" style="margin-bottom:2px"><h2>Défis de la semaine</h2><span class="nmut">' + done + '/3</span></div>'
     + defs.map((i) => { const by = ndefBy(wk, i); return '<button type="button" class="nch" data-c="ndef" data-i="' + i + '"><i class="nck' + (by ? ' on' : '') + '"></i><span>' + esc(N_DEF[i]) + '</span>' + (by ? nAvs(by) : '<em>+' + N_PTS.def + '</em>') + '</button>'; }).join('')
     + '<p class="note" style="margin:6px 0 0">Touchez un défi quand vous l\'avez fait. Nouveaux défis chaque lundi.</p></section>';
-  h += '<button type="button" class="nq" data-c="nview" data-v="quiz"><small>QUESTION DU JOUR · TU ME CONNAIS ?</small><b>' + esc(qText(todayK)) + '</b><span class="nqs ' + qs.c + '">' + esc(qs.t) + ' ›</span></button>';
+  h += '<button type="button" class="nq' + (qSpicy(todayK) ? ' hot' : '') + '" data-c="nview" data-v="quiz"><small>' + qLabel(todayK) + ' · TU ME CONNAIS ?</small><b>' + esc(qText(todayK)) + '</b><span class="nqs ' + qs.c + '">' + esc(qs.t) + ' ›</span></button>';
   const mineJ = me ? njour(todayK, me) : null, othJ = me ? njour(todayK, otherOf(me)) : null, wkd = today.getDay() >= 1 && today.getDay() <= 5;
   h += '<button type="button" class="card ncard" data-c="nview" data-v="jours"><div class="row2"><h2>Nos journées</h2><span class="nmut">' + (wkd ? (mineJ ? 'Ta photo est partagée' : 'Ta photo du jour ›') : 'La semaine en images ›') + '</span></div>'
     + '<div class="nstrip">' + [mineJ, othJ].map((o, i) => '<div class="nph"' + nPhStyle(o) + '>' + (o ? (nHidden(o) ? '<span>' + LOCK + '<br>Surprise<br>vendredi 20 h</span>' : '<small>' + esc(o.cap || '') + '</small>') : '<span>' + (i ? (me ? esc(whoName(otherOf(me))) : '') + '<br>pas encore' : 'Toi<br>pas encore') + '</span>') + '</div>').join('') + '</div></button>';
@@ -2044,9 +2058,10 @@ const nBack = '<button type="button" class="rback" data-c="nview" data-v="home">
 function renderNQuiz() {
   const k = todayK, o = nq(k) || {}, s = qSubj(k), qs = nQState(k), mine = me === s ? 'a' : 'g';
   let h = nBack + '<h1 class="rtitle">Tu me connais ?</h1><p class="sub" style="margin:-2px 0 14px">Une question par jour. ' + esc(whoName(s)) + ' répond pour ' + (s === 'M' ? 'elle' : 'lui') + ', ' + esc(whoName(otherOf(s))) + ' devine.</p>';
-  h += '<div class="nq" style="cursor:default"><small>' + esc(dayLabel(k).toUpperCase()) + '</small><b>' + esc(qText(k)) + '</b></div>';
+  h += '<div class="nq' + (qSpicy(k) ? ' hot' : '') + '" style="cursor:default"><small>' + esc(dayLabel(k).toUpperCase()) + (qSpicy(k) ? ' · QUESTION COQUINE' : '') + '</small><b>' + esc(qText(k)) + '</b></div>';
   const both = o.a && o.g;
-  if (me && !o[mine]) h += '<section class="card"><label class="lab" for="nq-in">' + (me === s ? 'Ta réponse' : 'Ta réponse : devine') + '</label><input class="field" id="nq-in" autocomplete="off" maxlength="120" placeholder="' + (me === s ? 'Réponds pour toi' : 'Ce que tu penses qu\'' + (s === 'M' ? 'elle' : 'il') + ' va répondre') + '"><button class="btn" type="button" data-c="nqsave" style="margin-top:10px">Valider</button><p class="note" style="margin:8px 0 0">La réponse de l\'autre reste cachée tant que vous n\'avez pas répondu tous les deux.</p></section>';
+  if (!qKnown(k)) h += '<div class="pushl"><span>Connexion nécessaire pour découvrir la question du jour.</span></div>';
+  else if (me && !o[mine]) h += '<section class="card"><label class="lab" for="nq-in">' + (me === s ? 'Ta réponse' : 'Ta réponse : devine') + '</label><input class="field" id="nq-in" autocomplete="off" maxlength="120" placeholder="' + (me === s ? 'Réponds pour toi' : 'Ce que tu penses qu\'' + (s === 'M' ? 'elle' : 'il') + ' va répondre') + '"><button class="btn" type="button" data-c="nqsave" style="margin-top:10px">Valider</button><p class="note" style="margin:8px 0 0">La réponse de l\'autre reste cachée tant que vous n\'avez pas répondu tous les deux.</p></section>';
   if (both) {
     h += '<div class="nans"><div><small>' + esc(whoName(s)) + ' a répondu</small><b>' + esc(o.a) + '</b></div><div><small>' + esc(whoName(otherOf(s))) + ' a deviné</small><b>' + esc(o.g) + '</b></div></div>';
     if (o.ok === 1) h += '<div class="nmatch">♥ Vous êtes d\'accord · +' + N_PTS.quiz + ' points pour la cagnotte</div>';
