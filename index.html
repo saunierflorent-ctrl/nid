@@ -1814,6 +1814,8 @@ function openRecipe(id) {
   const cats = recCats().map((c) => '<option value="' + esc(c[0]) + '">').join('');
   openSheet('<div class="grip"></div><h3 id="sh-t">' + (id ? 'Modifier la recette' : 'Nouvelle recette') + '</h3>'
     + '<label class="lab" for="r-src">Lien de la recette (site, blog…)</label><div style="display:flex;gap:8px"><input class="field" id="r-src" type="url" inputmode="url" value="' + esc(r.src || '') + '" placeholder="Colle le lien : photo et recette se remplissent" autocomplete="off" style="flex:1;min-width:0"><button class="chip" type="button" data-a="imp" style="height:48px;flex:none">Importer</button></div><div class="note" id="r-imst" style="margin:-4px 2px 0;min-height:0"></div>'
+    + '<button class="btn ghost" type="button" data-a="pasteopen" id="r-pbtn" style="min-height:44px;font-size:15px">Coller le texte de la recette (Instagram, message…)</button>'
+    + '<div id="r-pbox" hidden style="display:flex;flex-direction:column;gap:8px"><label class="lab" for="r-paste">Texte de la recette</label><textarea class="field big" id="r-paste" placeholder="Colle ici la légende ou le commentaire avec la recette : ingrédients et étapes se rangent tout seuls."></textarea><button class="btn" type="button" data-a="paste">Ranger dans les cases</button></div>'
     + '<label class="lab" for="r-n">Nom</label><input class="field" id="r-n" value="' + esc(r.name) + '" placeholder="ex. Potimarron rôti, sauce cacahuète" autocomplete="off">'
     + '<div class="two"><div style="display:flex;flex-direction:column;gap:8px"><label class="lab" for="r-c">Catégorie</label><input class="field" id="r-c" list="r-cats" value="' + esc(r.cat || '') + '" placeholder="ex. Kids" autocomplete="off"><datalist id="r-cats">' + cats + '</datalist></div>'
     + '<div style="display:flex;flex-direction:column;gap:8px"><label class="lab" for="r-p">Parts</label><input class="field" id="r-p" type="number" inputmode="numeric" min="1" max="30" value="' + recBase(r) + '"></div></div>'
@@ -1827,6 +1829,8 @@ function openRecipe(id) {
 }
 SH.recipe = (a, b) => {
   if (a === 'imp') { recImport(false); return; }
+  if (a === 'pasteopen') { recPasteOpen(); return; }
+  if (a === 'paste') { recPaste(); return; }
   if (a === 'del') {
     if (!sh.sure) { sh.sure = 1; b.textContent = 'Toucher encore pour supprimer définitivement'; return; }
     const id = sh.id; closeSheet(); recView = null; if (items[id].pid) photoDel(items[id].pid); putItem(Object.assign({}, items[id], { del: 1 })); return;
@@ -1844,6 +1848,57 @@ SH.recipe = (a, b) => {
 };
 function recSt(t) { const el = $('r-imst'); if (el) el.textContent = t; }
 function recPrev() { const el = $('r-prev'), u = safeImg(($('r-img') || {}).value || ''); if (!el) return; el.style.display = u ? '' : 'none'; el.style.backgroundImage = u ? 'url(\'' + u + '\')' : ''; }
+// Répartit un texte de recette collé (légende Instagram, commentaire, message) en nom / parts / ingrédients / étapes.
+function parseRecipeText(t) {
+  const out = { name: '', por: 0, ing: [], st: [] };
+  const clean = (l) => l.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}\u{2B50}\u{2B06}\u{2194}-\u{21FF}]/gu, ' ')
+    .replace(/^\s*[-–—•·*▪◦●○✓✔➡→>]+\s*/, '').replace(/\s+/g, ' ').trim();
+  const QTY = /^(\d+([.,/]\d+)?|[½¼¾⅓⅔]|une?\s|quelques\s|qq\s|1\/2|demi|pincée|c\.?\s?à|cuill|sel\b|poivre\b)/i;
+  const UNIT = /\b(\d+([.,]\d+)?\s?(g|gr|kg|ml|cl|dl|l|c\.?\s?à\s?[sc]|cs|cc|càs|càc|tasses?|pincées?|gousses?|tranches?|boîtes?|sachets?)\b)/i;
+  const H_ING = /^(les\s)?ingr[ée]dients?\b|^il (vous )?faut\b/i;
+  const H_ST = /^(la\s)?(pr[ée]paration|[ée]tapes?|instructions?|m[ée]thode|recette|d[ée]roul[ée]|steps?|cuisson)\s*[:\-]?\s*$/i;
+  let mode = '';
+  const lines = String(t || '').replace(/\r/g, '').split('\n');
+  for (const raw of lines) {
+    if (/^\s*(#\w+\s*)+$/.test(raw) || /^\s*@\w+/.test(raw)) continue;
+    let l = clean(raw.replace(/#[\p{L}\d_]+/gu, ''));
+    if (!l) continue;
+    const pm = l.match(/(?:pour\s+)?(\d{1,2})\s*(pers(onnes)?|parts|portions|gourmands)\b/i);
+    if (pm && !out.por) out.por = Math.min(30, +pm[1]);
+    if (pm && l.replace(pm[0], '').replace(/[()\s:,.-]|pour/gi, '').length < 3) continue;
+    if (H_ING.test(l)) { mode = 'ing'; const rest = l.replace(H_ING, '').replace(/^[^:]*:\s*/, '').trim(); if (rest && rest.length > 2 && !/^\(?\d+\s*(pers|parts)/i.test(rest)) out.ing.push(rest); continue; }
+    if (H_ST.test(l) || /^(pr[ée]paration|[ée]tapes?|instructions?)\s*:/i.test(l)) { mode = 'st'; const rest = l.replace(/^[^:]*:\s*/, '').trim(); if (rest && rest !== l) out.st.push(rest); continue; }
+    const num = l.match(/^(\d{1,2})\s*[.)\/-]\s+(.*)$/) || l.match(/^(?:[ée]tape|step)\s*(\d+)\s*[:.\-]?\s*(.*)$/i);
+    const isQty = QTY.test(l) || UNIT.test(l);
+    if (mode === 'ing') {
+      if (num && num[2].length > 45) { mode = 'st'; out.st.push(num[2]); continue; }
+      if (!isQty && l.length > 70) { mode = 'st'; out.st.push(l); continue; }
+      out.ing.push(l); continue;
+    }
+    if (mode === 'st') { out.st.push(num ? num[2] : l); continue; }
+    // Pas encore de rubrique : on devine.
+    if (num && num[2].length > 45) { out.st.push(num[2]); mode = 'st'; continue; }
+    if (isQty && l.length <= 70) { out.ing.push(l); continue; }
+    if (!out.name && l.length <= 80 && !out.ing.length) { out.name = l.replace(/[:!.]+$/, '').trim(); continue; }
+    if (l.length > 70) out.st.push(l);
+  }
+  // Une étape très longue avec plusieurs phrases : une phrase par ligne.
+  out.st = out.st.flatMap((s) => s.length > 220 ? s.split(/(?<=[.!])\s+(?=[A-ZÉÈÀ])/) : [s]).map((s) => s.trim()).filter(Boolean);
+  return { name: out.name.slice(0, 100), por: out.por, ing: out.ing.slice(0, 60).join('\n'), st: out.st.slice(0, 40).join('\n') };
+}
+function recPasteOpen() { const bx = $('r-pbox'), bt = $('r-pbtn'); if (!bx) return; bx.hidden = false; if (bt) bt.hidden = true; $('r-paste').focus(); }
+function recPaste() {
+  const ta = $('r-paste'); if (!ta || !ta.value.trim()) return;
+  const r = parseRecipeText(ta.value);
+  if (r.name && !$('r-n').value.trim()) $('r-n').value = r.name;
+  if (r.por) $('r-p').value = r.por;
+  if (r.ing) $('r-i').value = r.ing;
+  if (r.st) $('r-s').value = r.st;
+  const n = (r.ing ? r.ing.split('\n').length : 0), k = (r.st ? r.st.split('\n').length : 0);
+  recSt(n || k ? n + ' ingrédient' + (n > 1 ? 's' : '') + ' et ' + k + ' étape' + (k > 1 ? 's' : '') + ' rangés : vérifie avant d\'enregistrer.' : 'Je n\'ai pas reconnu de recette dans ce texte : range-le à la main.');
+  if (n || k) { $('r-pbox').hidden = true; $('r-i').scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+}
+const SOCIAL_ = /(^|\.)(instagram\.com|tiktok\.com|facebook\.com|fb\.watch|threads\.net|pinterest\.[a-z.]+|pin\.it|youtube\.com|youtu\.be)$/i;
 async function recImport(auto) {
   const inp = $('r-src'); if (!inp || !sh || sh.kind !== 'recipe') return;
   const u = inp.value.trim();
@@ -1856,9 +1911,11 @@ async function recImport(auto) {
     if (!sh || sh.kind !== 'recipe' || $('r-src').value.trim() !== u) return;
     if (!j.ok) { recSt(j.error === 'http' ? 'Page inaccessible (erreur ' + j.status + ').' : j.error === 'code' ? 'Session expirée : reconnecte-toi.' : 'Impossible de lire cette page.'); return; }
     const set = (id, v) => { const el = $(id); if (el && v && !el.value.trim()) el.value = v; };
-    set('r-img', j.img); set('r-n', j.name);
+    let social = false; try { social = SOCIAL_.test(new URL(u).hostname); } catch (e) {}
+    set('r-img', j.img); if (!social || j.found) set('r-n', j.name);
     if (j.found) { set('r-i', j.ing); set('r-s', j.st); set('r-c', j.cat); if (j.por && !sh.id) $('r-p').value = j.por; }
     recPrev();
+    if (social && !j.found) { recPasteOpen(); recSt('Photo importée. Ce réseau ne donne pas le texte de la recette : copie la légende ou le commentaire, puis colle-le ci-dessous.'); return; }
     recSt(j.found ? 'Recette importée : vérifie les ingrédients et les étapes.' : j.img ? 'Photo importée. Pas de recette lisible sur cette page : ajoute les ingrédients à la main.' : 'Rien trouvé sur cette page.');
   } catch (e) { recSt('Pas de réseau : réessaie avec « Importer ».'); }
 }
