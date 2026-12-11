@@ -195,6 +195,13 @@ nav div{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(
 .nwk button:disabled{opacity:.35}
 .ngl{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:15px}
 .ngl span{min-width:0}.ngl small{display:block;font-size:12px;color:var(--mut);font-weight:600}.ngl i:not(.nav){font-style:normal;color:var(--faint)}
+.mesrem{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;font:inherit;color:var(--ink);background:#fbe7d6}
+.mesrem>span:nth-child(2){flex:1;min-width:0}.mesrem b{display:block;font-size:15px}.mesrem small{display:block;font-size:13px;color:var(--mut)}
+.mesrem em{font-style:normal;font-weight:700;color:#b25a1f;font-size:14px;flex:none}
+.mesic{width:40px;height:40px;border-radius:20px;background:#fff;color:#d4702e;display:grid;place-items:center;flex:none}
+.mesv{text-align:right;font-size:14px;font-weight:600;line-height:1.35;flex:none}
+.gcs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 4px}.gcs small{font-size:12px;font-weight:600;color:var(--mut)}
+.gch{width:100%;height:auto;display:block}.gax{font:600 10px 'DM Sans',system-ui,sans-serif;fill:#8b918c}
 .nbig{font:600 36px Fraunces,Georgia,serif;color:#b5862a}
 .segc{display:flex;background:#ebe5d6;border-radius:22px;padding:4px;margin:0 0 14px}
 .segc button{flex:1;height:38px;border:0;border-radius:19px;background:transparent;font-weight:700;font-size:14px;color:#5b6660}
@@ -445,6 +452,7 @@ select.field{-webkit-appearance:none;appearance:none}
       <div class="who"><h1 id="hello">Bonjour !</h1><div class="sub" id="sub"></div></div>
     </header>
     <div class="strip" id="strip" role="group" aria-label="Choisir le jour"></div>
+    <div id="mesrem"></div>
     <section class="card">
       <div class="ch"><h2>Rythme du jour</h2></div>
       <div class="rythme"><div id="ring"></div>
@@ -493,6 +501,7 @@ select.field{-webkit-appearance:none;appearance:none}
     <div class="ch" style="margin-bottom:14px"><h1>Évolution</h1>
       <div class="period" role="group" aria-label="Période"><button type="button" data-p="28" aria-pressed="true">4 semaines</button><button type="button" data-p="91" aria-pressed="false">3 mois</button></div>
     </div>
+    <div id="growth"></div>
     <h2 style="margin:0 0 8px">Ce qui ressort</h2>
     <div id="insights"></div>
     <div class="kpis" id="ekpis"></div>
@@ -1482,6 +1491,78 @@ function renderCEvo() {
   $('c-evo').innerHTML = h;
 }
 
+
+/* ===================== Croissance : poids et taille, une fois par mois ===================== */
+const mesures = (k) => alive('mesure').filter((o) => o.kid === k && o.day).sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
+const fmtKg = (v) => (Math.round(v * 10) / 10).toFixed(1).replace('.', ',') + ' kg';
+const fmtCm = (v) => (Math.round(v * 10) / 10).toString().replace('.', ',') + ' cm';
+// La mesure se fait à partir du 15 : la période va du 15 du mois au 14 du mois suivant (jamais deux mesures à un jour d'écart).
+const mesStart = () => { const y = today.getFullYear(), m = today.getMonth(); const d = today.getDate() >= 15 ? new Date(y, m, 15) : new Date(y, m - 1, 15); return key(d); };
+const monthDone = (k) => { const p = mesStart(); return mesures(k).some((o) => o.day >= p); };
+const mesMonth = () => MOIS[parse(mesStart()).getMonth()];
+function renderMesRem() {
+  const el = $('mesrem'); if (!el) return;
+  setHTML(el, sel === todayK && !monthDone(ek) ? '<button type="button" class="card mesrem" data-c="mesnew"><span class="mesic">' + RULER + '</span><span><b>Mesure du mois</b><small>Poids et taille de ' + esc(kidName(ek)) + ' pour ' + mesMonth() + '</small></span><em>+ Ajouter</em></button>' : '');
+}
+const RULER = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17 17 4l3 3L7 20z"/><path d="M8 13l1.5 1.5M10.5 10.5 12 12M13 8l1.5 1.5"/></svg>';
+function growthChart(ms, f, col, unit) {
+  const pts = ms.filter((o) => o[f] > 0); if (pts.length < 2) return '';
+  const t0 = parse(pts[0].day).getTime(), t1 = parse(pts[pts.length - 1].day).getTime(), span = Math.max(1, t1 - t0);
+  const vs = pts.map((o) => o[f]), lo = Math.min.apply(null, vs), hi = Math.max.apply(null, vs), pad2 = Math.max((hi - lo) * 0.15, f === 'kg' ? 0.3 : 1);
+  const X = (o) => 8 + (parse(o.day).getTime() - t0) / span * 284, Y = (v) => 92 - (v - (lo - pad2)) / ((hi + pad2) - (lo - pad2)) * 80;
+  const d = pts.map((o, i) => (i ? 'L' : 'M') + X(o).toFixed(1) + ' ' + Y(o[f]).toFixed(1)).join(' ');
+  return '<svg viewBox="0 0 300 104" class="gch" role="img" aria-label="Évolution ' + unit + '"><path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'
+    + pts.map((o) => '<circle cx="' + X(o).toFixed(1) + '" cy="' + Y(o[f]).toFixed(1) + '" r="3.5" fill="#fff" stroke="' + col + '" stroke-width="2"/>').join('')
+    + '<text x="8" y="102" class="gax">' + esc(fmtMo(pts[0].day)) + '</text><text x="292" y="102" text-anchor="end" class="gax">' + esc(fmtMo(pts[pts.length - 1].day)) + '</text></svg>';
+}
+const MOIS3 = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+const fmtMo = (k) => MOIS3[+k.slice(5, 7) - 1] + ' ' + k.slice(2, 4);
+function renderGrowth() {
+  const el = $('growth'); if (!el) return;
+  const ms = mesures(ek), last = ms[ms.length - 1];
+  const prevOf = (f) => { for (let i = ms.length - 2; i >= 0; i--) if (ms[i][f] > 0) return ms[i]; return null; };
+  const lastOf = (f) => { for (let i = ms.length - 1; i >= 0; i--) if (ms[i][f] > 0) return ms[i]; return null; };
+  const delta = (f, fm) => { const a = lastOf(f), b = prevOf(f); if (!a || !b || a === b) return ''; const dv = a[f] - b[f], dm = Math.max(1, Math.round((parse(a.day) - parse(b.day)) / (30.44 * 864e5))); return '<em>' + (dv >= 0 ? '+' : '−') + fm(Math.abs(dv)) + ' en ' + dm + ' mois</em>'; };
+  let h = '<section class="card"><div class="row2"><h2>Croissance</h2><button class="chip" type="button" data-c="mesnew">+ Mesure</button></div>';
+  if (!ms.length) h += '<p class="note" style="margin:8px 0 0">Une mesure de poids et de taille par mois, à partir du 15. Ajoute la première pour voir la courbe.</p>';
+  else {
+    const kg = lastOf('kg'), cm = lastOf('cm');
+    h += '<div class="kpis" style="margin:10px 0 4px"><div class="kpi"><small>Poids</small><b style="color:#d4702e">' + (kg ? fmtKg(kg.kg) : '—') + '</b>' + (delta('kg', fmtKg) || (kg ? '<em>le ' + fmt(parse(kg.day)) + '</em>' : '')) + '</div>'
+      + '<div class="kpi"><small>Taille</small><b style="color:#3c72b8">' + (cm ? fmtCm(cm.cm) : '—') + '</b>' + (delta('cm', fmtCm) || (cm ? '<em>le ' + fmt(parse(cm.day)) + '</em>' : '')) + '</div></div>';
+    const gk = growthChart(ms, 'kg', '#d4702e', 'du poids'), gc = growthChart(ms, 'cm', '#3c72b8', 'de la taille');
+    if (gk || gc) h += '<div class="gcs">' + (gk ? '<div><small>Poids</small>' + gk + '</div>' : '') + (gc ? '<div><small>Taille</small>' + gc + '</div>' : '') + '</div>';
+    h += ms.slice(-6).reverse().map((o) => '<button type="button" class="nch" data-c="mesedit" data-id="' + esc(o.id) + '"><span><b style="font-weight:600">' + esc(MOIS[+o.day.slice(5, 7) - 1].replace(/^./, (c) => c.toUpperCase()) + ' ' + o.day.slice(0, 4)) + '</b><small class="nmut" style="display:block">le ' + fmt(parse(o.day)) + (o.note ? ' · ' + esc(o.note) : '') + '</small></span><span class="mesv">' + (o.kg ? fmtKg(o.kg) : '—') + '<br>' + (o.cm ? fmtCm(o.cm) : '—') + '</span></button>').join('');
+    h += '<p class="note" style="margin:8px 0 0">' + (monthDone(ek) ? 'Prochaine mesure à partir du 15 ' + MOIS[(parse(mesStart()).getMonth() + 1) % 12] + '.' : 'Mesure de ' + mesMonth() + ' à faire (depuis le 15).') + '</p>';
+  }
+  setHTML(el, h + '</section>');
+}
+function openMesure(id) {
+  const o = id ? items[id] : null;
+  sh = { kind: 'mesure', id: id || null };
+  openSheet('<div class="grip"></div><h3 id="sh-t">' + (o ? 'Modifier la mesure' : 'Mesure de ' + esc(kidName(ek))) + '</h3>'
+    + '<label class="lab" for="ms-d">Date</label><input class="field" type="date" id="ms-d" value="' + esc(o ? o.day : todayK) + '" max="' + todayK + '">'
+    + '<div class="two"><div><label class="lab" for="ms-kg">Poids (kg)</label><input class="field" id="ms-kg" inputmode="decimal" autocomplete="off" placeholder="ex. 12,4" value="' + (o && o.kg ? String(o.kg).replace('.', ',') : '') + '"></div>'
+    + '<div><label class="lab" for="ms-cm">Taille (cm)</label><input class="field" id="ms-cm" inputmode="decimal" autocomplete="off" placeholder="ex. 88" value="' + (o && o.cm ? String(o.cm).replace('.', ',') : '') + '"></div></div>'
+    + '<label class="lab" for="ms-n">Note (facultatif)</label><input class="field" id="ms-n" maxlength="80" autocomplete="off" placeholder="ex. chez la pédiatre" value="' + esc(o && o.note || '') + '">'
+    + '<div class="note" id="ms-st" style="min-height:0"></div>'
+    + '<button class="btn" type="button" data-a="save">Enregistrer</button>'
+    + (o ? '<button class="btn text" type="button" data-a="del" style="color:#b0442f">Supprimer cette mesure</button>' : '')
+    + '<button class="btn text" type="button" data-close>Annuler</button>');
+}
+SH.mesure = (a, b) => {
+  if (a === 'del') { if (!sh.sure) { sh.sure = 1; b.textContent = 'Toucher encore pour supprimer'; return; } const o = items[sh.id]; closeSheet(); if (o) putItem(Object.assign({}, o, { del: 1 })); return; }
+  if (a !== 'save') return;
+  const num = (v) => { const n = parseFloat(String(v).replace(',', '.').replace(/[^\d.]/g, '')); return isFinite(n) ? Math.round(n * 100) / 100 : 0; };
+  const day = $('ms-d').value, kg = num($('ms-kg').value), cm = num($('ms-cm').value), note = $('ms-n').value.trim().slice(0, 80);
+  const st = (t) => { $('ms-st').textContent = t; };
+  if (!/^\d{4}-\d\d-\d\d$/.test(day) || day > todayK) return st('Choisis une date (pas dans le futur).');
+  if (!kg && !cm) return st('Indique au moins le poids ou la taille.');
+  if (kg && (kg < 2 || kg > 120)) return st('Le poids semble faux : en kilos, par exemple 12,4.');
+  if (cm && (cm < 40 || cm > 200)) return st('La taille semble fausse : en centimètres, par exemple 88.');
+  const o = sh.id ? items[sh.id] : { id: uid('ms'), t: 'mesure', kid: ek };
+  closeSheet(); putItem(Object.assign({}, o, { day, kg, cm, note, del: 0 }));
+};
+
 /* ===================== À faire ===================== */
 const CATS = [['ch', 'Admin Suisse · Genève', '#1f4d3a'], ['fr', 'Admin France', '#2f3a78'], ['achat', 'À acheter', '#b0642a'], ['fp', 'Faire-part', '#9e352e'], ['mat', 'Maternité et jour J', '#4a5aa8'], ['maison', 'Maison', '#3f7f7a'], ['autre', 'Autres', '#5b6660']];
 const DEF_TLISTS = [{ id: 'tl-A', name: 'Avant', ord: 1 }, { id: 'tl-N', name: 'Naissance', ord: 2 }, { id: 'tl-P', name: 'Après', ord: 3 }];
@@ -2388,6 +2469,8 @@ function onC(e) {
   const b = e.target.closest('[data-c]'); if (!b) return;
   const c = b.dataset.c, id = b.dataset.id;
   if (nousClick(c, b, id)) return;
+  if (c === 'mesnew') { openMesure(null); return; }
+  if (c === 'mesedit') { openMesure(id); return; }
   if (c === 'kid') { if (tab === 'set') bkid = 'cocci'; openKid(); }
   else if (c === 'born') { if (tab === 'set') bkid = 'cocci'; openKid(true); }
   else if (c === 'todo') setTab('todo');
@@ -2444,7 +2527,7 @@ function onC(e) {
   else if (c === 'pushmid') { if (!pushOn()) return; const mid = pushSt.mid === 0 ? 1 : 0; pushSt = Object.assign({}, pushSt, { mid }); store.set('push', pushSt); renderAll(); postPush({ id: pushSt.id, mid }).catch(() => {}); }
   else if (c === 'rem') { const s = settings(), k = b.dataset.k; putItem(Object.assign({}, s, { id: 'rem', t: 'set', [k]: s[k] ? 0 : 1 })); }
 }
-['c-pre', 'c-today', 'c-week', 'c-evo', 'v-shop', 'v-nous', 'v-cal', 'v-todo', 'v-set'].forEach((id) => $(id).addEventListener('click', onC));
+['c-pre', 'c-today', 'c-week', 'c-evo', 'v-shop', 'v-nous', 'v-cal', 'v-todo', 'v-set', 'mesrem', 'growth'].forEach((id) => $(id).addEventListener('click', onC));
 let shopNames = [];
 function showSugg() {
   const inp = $('s-add'), box = $('s-sug'); if (!inp || !box) return;
@@ -2487,9 +2570,9 @@ function renderAll() {
       $('hello').textContent = h >= 18 || h < 4 ? 'Bonsoir !' : 'Bonjour !';
       const sd = parse(sel), short = J3[sd.getDay()].toLowerCase() + '. ' + fmt(sd);
       $('sub').textContent = kidName(ek) + ' · ' + (sel === todayK ? 'aujourd\'hui, ' : sel === shiftK(todayK, -1) ? 'hier, ' : '') + short;
-      renderStrip(); $('ring').innerHTML = ringSVG(sel); renderQuick(); renderNw(); renderNaps(); renderMeals();
+      renderStrip(); renderMesRem(); $('ring').innerHTML = ringSVG(sel); renderQuick(); renderNw(); renderNaps(); renderMeals();
     } else if (sub === 'week') renderWeek();
-    else renderEvo();
+    else { renderEvo(); renderGrowth(); }
   } else if (tab === 'kids') {
     if (!bk().born && bkid === 'cocci') renderPre();
     else if (sub === 'today') renderCToday();
