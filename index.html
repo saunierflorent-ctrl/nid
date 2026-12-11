@@ -460,7 +460,7 @@ select.field{-webkit-appearance:none;appearance:none}
 <nav aria-label="Navigation">
   <div>
     <button class="tab" data-v="kids" aria-current="page" type="button"><span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="10" r="2.2"/><path d="M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5M14 19c.3-2 1.6-3.4 3-3.4s2.8 1.4 3 3.4"/></svg></span>Enfants</button>
-    <button class="tab" data-v="shop" type="button"><span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 8h14l-1.2 11a1 1 0 0 1-1 .9H7.2a1 1 0 0 1-1-.9z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></span>Courses</button>
+    <button class="tab" data-v="shop" type="button"><span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 8h14l-1.2 11a1 1 0 0 1-1 .9H7.2a1 1 0 0 1-1-.9z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></span>Repas</button>
     <button class="tab" data-v="cal" type="button"><span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></span>Agenda</button>
     <button class="tab" data-v="todo" type="button"><span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg></span>À faire</button>
   </div>
@@ -1465,7 +1465,7 @@ function renderTodo() {
     h += '<section class="card" style="padding:12px 14px 4px"><div class="sech"><i style="background:' + c[2] + '"></i><h2>' + c[1] + '</h2><span>' + closed.length + ' / ' + ts.length + '</span></div>' + open.concat(closed).map(taskRow).join('') + '</section>';
   });
   if (all.length && !vis.length) h += '<div class="nonebox">Aucune tâche avec ces filtres.</div>';
-  $('v-todo').innerHTML = h;
+  setHTML($('v-todo'), h);
 }
 function toggleTask(id) {
   const t = items[id]; if (!t) return;
@@ -1551,7 +1551,7 @@ function renderShop() {
   const its = alive('shop').filter((s) => s.list === curList);
   const todo = its.filter((s) => !s.done), cart = its.filter((s) => s.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
   const count = (id) => alive('shop').filter((s) => s.list === id && !s.done).length;
-  let h = '<div class="hdr2"><h1>Courses</h1></div>' + segShop();
+  let h = '<div class="hdr2"><h1>Repas</h1></div>' + segShop();
   h += '<div class="chips" style="margin-bottom:12px">' + ls.map((l) => '<button class="chip" type="button" data-c="slist" data-id="' + esc(l.id) + '" aria-pressed="' + (l.id === curList) + '" style="height:38px">' + esc(l.name) + ' · ' + count(l.id) + '</button>').join('') + '<button class="chip" type="button" data-c="slnew" aria-label="Nouvelle liste" style="height:38px;width:38px;padding:0;color:var(--green);font-size:18px">+</button></div>';
   const names = {}; alive('buy').forEach((b) => { names[b.disp] = 1; }); alive('shop').forEach((s) => { names[s.name] = 1; });
   h += '<form class="addf" id="s-form"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5b6660" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><input id="s-add" placeholder="Ajouter un article… (ex. lait 2 L)" autocomplete="off" aria-label="Ajouter un article"><button type="submit">Ajouter</button></form><div class="sugg" id="s-sug" hidden></div>';
@@ -1572,7 +1572,7 @@ function renderShop() {
   });
   if (cart.length) h += '<div class="ch" style="margin:14px 0 0"><span class="lab" style="color:var(--mut);margin:0">Dans le panier · ' + cart.length + '</span><button class="btn text" type="button" data-c="sclear" style="width:auto;height:32px;color:var(--green);font-weight:700;padding:0 6px">Vider le panier</button></div>' + cart.map(shopRow).join('');
   h += '</section><p class="note">Toucher un article = dans le panier. F / M : qui l\'a ajouté. Hors ligne, tout reste utilisable.</p>';
-  $('v-shop').innerHTML = h;
+  setHTML($('v-shop'), h);
 }
 const shopRow = (s) => '<div class="irow' + (s.done ? ' done' : '') + '"><button class="tg" type="button" data-c="stog" data-id="' + esc(s.id) + '"><span class="ck">' + (s.done ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '') + '</span><span>' + esc(s.name) + (s.why ? '<i class="why">' + esc(s.why) + '</i>' : '') + '</span>' + (s.qty ? '<small>' + esc(s.qty) + '</small>' : '') + '<em>' + esc(s.by || '') + '</em></button><button class="more" type="button" data-c="sedit" data-id="' + esc(s.id) + '" aria-label="Modifier ' + esc(s.name) + '">⋯</button></div>';
 function addArticle(name, qty, ray, list, why) {
@@ -1729,12 +1729,12 @@ function renderRec() {
   const all = recipes(), cats = recCats();
   all.forEach(photoCopy);
   if (recCat && !cats.some((c) => c[0] === recCat)) recCat = '';
-  let h = '<div class="hdr2"><h1>Courses</h1></div>' + segShop();
+  let h = '<div class="hdr2"><h1>Repas</h1></div>' + segShop();
   if (all.length) h += '<div class="addf" style="padding-left:14px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5b6660" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="r-q" placeholder="Rechercher une recette ou un ingrédient" value="' + esc(recQ) + '" autocomplete="off" enterkeyhint="search"></div>';
   if (cats.length) h += '<div class="chips" style="margin-bottom:12px">' + [['', 'Toutes', all.length]].concat(cats.map((c) => [c[0], esc(c[0]), c[1]])).map((c) => '<button class="chip" type="button" data-c="rcat" data-v="' + esc(c[0]) + '" aria-pressed="' + (recCat === c[0]) + '">' + c[1] + ' · ' + c[2] + '</button>').join('') + '</div>';
   h += '<div class="rgrid" id="r-grid">' + recGrid() + '</div>';
   h += '<p class="note">' + (all.length ? 'Dans une recette, « Ajouter aux courses » met les ingrédients choisis dans la liste de ton choix.' : 'Ajoute tes recettes : ingrédients un par ligne (ex. « 200 g de farine »), étapes une par ligne. Les quantités s\'ajustent au nombre de parts.') + '</p>';
-  $('v-shop').innerHTML = h;
+  setHTML($('v-shop'), h);
 }
 function photoDel(pid) { try { fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ k: token, rphoto: { id: pid, del: 1 } }) }).catch(() => {}); } catch (e) {} }
 function renderRecipe(r) {
@@ -1750,7 +1750,7 @@ function renderRecipe(r) {
   if (sts.length) h += '<section class="card"><h2 style="margin-bottom:2px">Étapes</h2><ol class="rsteps">' + sts.map((x) => '<li><span>' + esc(x) + '</span></li>').join('') + '</ol></section>';
   if (r.note) h += '<section class="card"><h2 style="margin-bottom:6px">Note</h2><div style="font-size:15px;white-space:pre-wrap">' + esc(r.note) + '</div></section>';
   h += '<button class="btn ghost" type="button" data-c="redit" style="margin-bottom:12px">Modifier la recette</button>';
-  $('v-shop').innerHTML = h;
+  setHTML($('v-shop'), h);
 }
 function openRecipe(id) {
   const r = id ? items[id] : { name: '', cat: '', por: 4, ing: '', st: '', img: '', src: '', note: '' };
@@ -1891,7 +1891,7 @@ function renderCal() {
   }
   h += '<button class="linkrow" type="button" data-c="gotoset"><span><b>Rappels et notifications</b><small>' + (pushOn() ? 'Notification la veille activée sur ce téléphone' : 'Notification la veille, résumé de la semaine') + '</small></span><em>Réglages ›</em></button>';
   h += '<p class="note">Ce qu\'on ajoute ici part dans ' + esc(fam().cal) + '. Les semaines déjà chargées restent lisibles sans réseau.</p>';
-  $('v-cal').innerHTML = h;
+  setHTML($('v-cal'), h);
 }
 /* ---------- Notification de la veille (par téléphone) ---------- */
 let pushSt = store.get('push', null), pushBusy = 0, pushMsg = '';
@@ -1975,7 +1975,7 @@ function renderSet() {
     + srow('syncnow', 'Synchroniser maintenant', 'Envoie et récupère les dernières modifications')
     + '</section>';
   h += '<p class="note" style="text-align:center">Le Nid · version du 10 déc. 2026</p>';
-  $('v-set').innerHTML = h;
+  setHTML($('v-set'), h);
 }
 const calTried = {};
 async function pullCal(from, to) {
@@ -2060,7 +2060,7 @@ function onC(e) {
   else if (c === 'rminus' || c === 'rplus') { const r = items[recView]; if (r) { const n = (recPor[r.id] || recBase(r)) + (c === 'rplus' ? 1 : -1); recPor[r.id] = Math.min(30, Math.max(1, n)); renderShop(); } }
   else if (c === 'sedit') openShopItem(id);
   else if (c === 'sclear') alive('shop').filter((s) => s.list === curList && s.done).forEach((s) => delItem(s.id));
-  else if (c === 'ssug') { const p = parseArticle($('s-add').value || ''); addArticle(b.dataset.n, p.qty); const el = $('s-add'); if (el) el.focus(); }
+  else if (c === 'ssug') { const p = parseArticle($('s-add').value || ''); addArticle(b.dataset.n, p.qty); const el = $('s-add'); if (el) { el.value = ''; el.focus(); showSugg(); } }
   else if (c === 'sadd1' || c === 'saddall') {
     const st = staples(curList);
     st.list.filter((x) => c === 'saddall' || x.name === b.dataset.n).forEach((x) => addArticle(x.disp, x.qty));
@@ -2093,7 +2093,7 @@ function showSugg() {
 }
 $('v-shop').addEventListener('input', (e) => { if (e.target.id === 's-add') showSugg(); else if (e.target.id === 'r-q') { recQ = e.target.value; const g = $('r-grid'); if (g) g.innerHTML = recGrid(); } });
 $('v-shop').addEventListener('pointerdown', (e) => { if (e.target.closest('#s-sug button')) e.preventDefault(); });
-$('v-shop').addEventListener('submit', (e) => { e.preventDefault(); const inp = $('s-add'); const p = parseArticle(inp.value || ''); if (p.name) { addArticle(p.name, p.qty); const el = $('s-add'); if (el) el.focus(); } });
+$('v-shop').addEventListener('submit', (e) => { e.preventDefault(); const inp = $('s-add'); const p = parseArticle(inp.value || ''); if (p.name) { addArticle(p.name, p.qty); const el = $('s-add'); if (el) { el.value = ''; el.focus(); showSugg(); } } });
 $('v-set').addEventListener('change', (e) => { if (e.target.id === 'rem-me' && me) { const v = e.target.value.trim().slice(0, 120); if (v && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { e.target.setCustomValidity('Adresse e-mail invalide'); e.target.reportValidity(); return; } e.target.setCustomValidity(''); const s = settings(); putItem(Object.assign({}, s, { id: 'rem', t: 'set', ['email' + me]: v })); } });
 $('v-set').addEventListener('change', (e) => { if (e.target.id === 'rem-m') { const s = settings(); putItem(Object.assign({}, s, { id: 'rem', t: 'set', emails: e.target.value.trim().slice(0, 300) })); } });
 $('c-pre').addEventListener('change', (e) => { if (e.target.id === 'c-due' && DAY_RE.test(e.target.value)) putItem(Object.assign({}, bk(), { due: e.target.value })); });
@@ -2146,7 +2146,30 @@ function setSub(s) { sub = s; renderAll(); window.scrollTo(0, 0); }
 function go(v) { tab = 'kids'; setSub(v); }
 
 /* ---------- Feuilles ---------- */
-function openSheet(html) { $('sheetbox').innerHTML = html; $('sheet').hidden = false; }
+// Met à jour un bloc sans le reconstruire quand on est en train d'y taper : le clavier ou la roue des heures restent ouverts.
+function setHTML(el, html) {
+  const a = document.activeElement;
+  if (!a || !el.contains(a) || !/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) { el.innerHTML = html; return; }
+  const t = document.createElement('div'); t.innerHTML = html; morph(el, t, a);
+}
+function morph(o, n, keep) {
+  const oc = Array.from(o.childNodes), nc = Array.from(n.childNodes);
+  nc.forEach((b, i) => {
+    const a = oc[i];
+    if (!a) { o.appendChild(b); return; }
+    if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName) { o.replaceChild(b, a); return; }
+    if (a.nodeType !== 1) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
+    if (a === keep && (a.id !== (b.getAttribute('id') || '') || a.type !== (b.getAttribute('type') || a.type))) { o.replaceChild(b, a); return; }
+    Array.from(a.attributes).forEach((at) => { if (!b.hasAttribute(at.name)) a.removeAttribute(at.name); });
+    Array.from(b.attributes).forEach((at) => { if (a.getAttribute(at.name) !== at.value && !(a === keep && at.name === 'value')) a.setAttribute(at.name, at.value); });
+    if (a === keep) return;
+    if (a.tagName === 'INPUT' && a.type !== 'checkbox' && a.type !== 'radio' && a.type !== 'file') { const v = b.getAttribute('value') || ''; if (a.value !== v) a.value = v; }
+    if (a.tagName === 'TEXTAREA') { if (a.value !== b.value) a.value = b.value; return; }
+    morph(a, b, keep);
+  });
+  for (let i = oc.length - 1; i >= nc.length; i--) o.removeChild(oc[i]);
+}
+function openSheet(html) { const box = $('sheetbox'); if ($('sheet').hidden) box.innerHTML = html; else setHTML(box, html); $('sheet').hidden = false; }
 function closeSheet() { $('sheet').hidden = true; ts = null; is = null; sh = null; }
 function openShare() {
   if (!token) { openSetup(); return; }
