@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,500;9..40,600;9..40,700&family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,500;9..40,600;9..40,700&family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,400;1,9..144,500;1,9..144,600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--bg:#f7f3ea;--ink:#1f2a24;--mut:#5b6660;--faint:#8a918c;--line:#e2dccd;--soft:#ebe5d6;--track:#f3efe6;--green:#1f4d3a;--sage:#dcebd9;--chip:#faf8f2;--night:#4a5aa8;--nightbtn:#2f3a78;--nink:#2b3566;--pd:#d9783d;--dej:#4f8f5b;--din:#7a68c6}
 *{box-sizing:border-box;min-width:0}
@@ -202,6 +202,21 @@ nav div{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(
 .mesv{text-align:right;font-size:14px;font-weight:600;line-height:1.35;flex:none}
 .gcs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 4px}.gcs small{font-size:12px;font-weight:600;color:var(--mut)}
 .gch{width:100%;height:auto;display:block}.gax{font:600 10px 'DM Sans',system-ui,sans-serif;fill:#8b918c}
+.matin{position:fixed;inset:0;z-index:60;overflow-y:auto;background:linear-gradient(180deg,#f6c7b6 0%,#f3dccf 40%,#f8efe6 72%,#f8efe6 100%);color:#4a2a2e}
+.mt-in{padding:calc(env(safe-area-inset-top,0px) + 54px) 26px 120px;max-width:520px;margin:0 auto}
+.mt-sun{width:66px;height:66px;border-radius:33px;background:radial-gradient(circle at 40% 40%,#ffe2b8,#f4a483);margin-bottom:16px;box-shadow:0 0 50px 18px rgba(255,214,170,.6)}
+.mt-k{font-weight:700;font-size:12px;letter-spacing:.1em;color:#8a4f45}
+.matin h1{font:italic 600 36px/1.08 Fraunces,Georgia,serif;color:#5a2630;margin:6px 0 12px}
+.mt-p{font:italic 400 19px/1.45 Fraunces,Georgia,serif;margin:0 0 16px}.mt-p b{font-style:normal;font-weight:600}
+.mt-wx{display:flex;gap:14px;align-items:center;background:rgba(255,255,255,.55);border-radius:20px;padding:12px 16px;margin-bottom:12px}
+.mt-wx b{font:600 34px Fraunces,Georgia,serif;color:#8a4f45}.mt-wx span{font-size:14px;line-height:1.4}
+.mt-card{display:block;width:100%;text-align:left;border:0;font:inherit;color:inherit;background:rgba(255,255,255,.78);border-radius:20px;padding:13px 16px;margin-bottom:12px}
+.mt-card small{display:block;font-weight:700;font-size:11px;letter-spacing:.08em;color:#c4566b}
+.mt-card div{font:italic 500 18px/1.35 Fraunces,Georgia,serif;margin-top:4px}
+.mt-card.mot{background:#fff;box-shadow:0 6px 20px rgba(150,70,70,.12)}
+.mt-lst{font-size:15px;line-height:1.9;padding:2px 4px}.mt-lst span{color:#a1574c;font-weight:700;display:inline-block;min-width:56px}
+.mt-foot{position:fixed;left:0;right:0;bottom:0;padding:14px 26px calc(env(safe-area-inset-bottom,0px) + 18px);background:linear-gradient(180deg,rgba(248,239,230,0),#f8efe6 40%)}
+.mt-go{display:block;width:100%;max-width:468px;margin:0 auto;background:#5a2630;color:#fff4ec;border:0;border-radius:18px;padding:16px;font:700 16px 'DM Sans',system-ui,sans-serif}
 .nbig{font:600 36px Fraunces,Georgia,serif;color:#b5862a}
 .segc{display:flex;background:#ebe5d6;border-radius:22px;padding:4px;margin:0 0 14px}
 .segc button{flex:1;height:38px;border:0;border-radius:19px;background:transparent;font-weight:700;font-size:14px;color:#5b6660}
@@ -532,6 +547,7 @@ select.field{-webkit-appearance:none;appearance:none}
   </div>
 </nav>
 
+<div class="matin" id="matin" hidden role="dialog" aria-modal="true" aria-label="Ta journée"></div>
 <div class="sheet" id="sheet" hidden><div role="dialog" aria-modal="true" aria-labelledby="sh-t" id="sheetbox"></div></div>
 <div class="run" id="run" hidden role="dialog" aria-modal="true" aria-label="Tétée en cours"><div id="runbox"></div></div>
 
@@ -666,7 +682,7 @@ async function pull() {
     if (!j.ok) { if (j.error === 'code') badToken(); else setSync('err', 'Erreur du serveur'); return; }
     lastSync = 'ok';
     mergeItems(j.items, j.now);
-    nqSet(j.nq);
+    nqSet(j.nq); wxSet(j.wx);
     mergeServer(j.days || {});
     showSync();
     pullCal();
@@ -688,7 +704,7 @@ async function push() {
     store.set('queue', queue);
     lastSync = 'ok';
     mergeItems(j.items, j.now);
-    nqSet(j.nq);
+    nqSet(j.nq); wxSet(j.wx);
     mergeServer(j.days || {});
   } catch (e) {
     setSync(navigator.onLine ? 'err' : 'off', navigator.onLine ? 'Envoi impossible · réessaie' : 'Hors ligne · en attente');
@@ -2290,6 +2306,93 @@ function nousClick(c, b, id) {
   return false;
 }
 
+/* ===================== Écran du matin (première ouverture de chaque jour) ===================== */
+// Contenu en rotation : au plus deux encarts par jour en plus de la météo et du programme.
+const N_GESTES = ['Prépare-{lui} sa boisson préférée sans qu\'{il} le demande', 'Glisse-{lui} un compliment sur un détail qu\'{il} croit que personne ne remarque', 'Prends le relais pour le coucher ce soir', 'Envoie-{lui} une photo de ta journée qui {le} fera sourire', 'Fais une corvée qu\'{il} déteste, sans rien dire', 'Propose-{lui} dix minutes de massage des épaules ce soir', 'Mets sa chanson préférée pendant le dîner', 'Demande-{lui} comment s\'est vraiment passée sa journée, et écoute jusqu\'au bout', 'Laisse-{lui} la meilleure place sur le canapé', 'Prends-{le} dans tes bras vingt secondes en rentrant', 'Prépare son petit-déj demain matin', 'Remercie-{le} pour une chose précise qu\'{il} a faite cette semaine', 'Offre-{lui} une heure rien que pour {elle-même} ce week-end', 'Raconte-{lui} un souvenir de vous deux qui te fait sourire', 'Cuisine ce qu\'{il} aime ce soir', 'Range ce qui traîne de son côté avant qu\'{il} rentre', 'Dis-{lui} je t\'aime à un moment où {il} ne s\'y attend pas', 'Propose une balade à trois après la sieste', 'Écris-{lui} un petit message en milieu de journée', 'Garde ton téléphone rangé pendant tout le dîner', 'Fais-{lui} couler un bain ce soir', 'Laisse-{le} dormir un peu plus demain matin', 'Rappelle-{lui} pourquoi tu es fier·e d\'{elle-même}', 'Choisis un film qu\'{il} aime pour ce soir', 'Apporte-{lui} un petit rien : une fleur, un chocolat, un fruit qu\'{il} adore', 'Fais-{lui} rire, même avec une blague nulle', 'Pose-{lui} une question sur un rêve qu\'{il} a mis de côté', 'Allume une bougie pour le dîner, juste pour vous deux'];
+const N_CLOSE = ['Garde un moment rien que pour vous deux.', 'Un vrai bisou avant de partir, ça compte.', 'Respirez : vous faites du très bon travail.', 'La journée tient en peu de choses, laissez-lui de la place.', 'Un regard complice suffit parfois.', 'Ce soir, on ralentit ensemble.', 'Les petits moments sont souvent les plus beaux.', 'Pensez à vous dire merci, pour rien et pour tout.', 'Une journée à la fois, main dans la main.', 'Gardez une minute pour rire ensemble.'];
+const N_MOTS = ['Les jours ordinaires sont ceux qu\'on regrette le plus tendrement.', 'Une maison, c\'est surtout les gens qui rient dedans.', 'Le plus beau moment de la journée est souvent celui qu\'on n\'avait pas prévu.', 'On ne se lasse pas d\'une main qu\'on aime tenir.', 'Fatigués, mais ensemble : c\'est déjà beaucoup.', 'L\'amour, c\'est aussi se passer le sel sans qu\'on le demande.', 'Les nuits courtes font les grands souvenirs.', 'Ce qu\'on construit à deux tient mieux que ce qu\'on porte seul.', 'Un fou rire vaut une nuit complète. Presque.', 'Aujourd\'hui sera un bon souvenir, même s\'il ne le sait pas encore.', 'Le bonheur fait peu de bruit, il faut tendre l\'oreille.', 'On n\'a jamais trop de câlins dans une journée.', 'Les plus belles histoires commencent souvent par un café partagé, ou un verre.', 'Ralentir, c\'est aussi avancer.', 'Il n\'y a pas de petits gestes quand on s\'aime.', 'Le chaos du matin passe ; la tendresse reste.', 'Être une équipe, c\'est savoir qui fait le biberon ce soir.', 'Chaque jour a son petit miracle. Ouvrez l\'œil.'];
+const N_CONVO = ['Quel moment de cette semaine aimerais-tu revivre ?', 'Qu\'est-ce qui t\'a fait rire récemment ?', 'De quoi as-tu besoin cette semaine pour te sentir mieux ?', 'Quel est ton plus beau souvenir de nous cette année ?', 'Si on avait une journée sans enfants, on ferait quoi ?', 'Qu\'est-ce que tu aimerais qu\'on transmette aux enfants ?', 'Quel endroit aimerais-tu revoir avec moi ?', 'Qu\'est-ce qui te rend fier en ce moment ?', 'Quelle petite habitude aimerais-tu qu\'on prenne à deux ?', 'De quoi rêvais-tu à 20 ans ?', 'Qu\'est-ce qui t\'a touché chez moi cette semaine ?', 'Quel serait notre week-end idéal dans un an ?', 'Quelle chanson te fait penser à nous ?', 'Qu\'est-ce qui te pèse en ce moment, et comment je peux aider ?', 'Quel plat de ton enfance aimerais-tu qu\'on cuisine ensemble ?', 'Quelle est la chose la plus drôle que le petit ait faite cette semaine ?'];
+const N_SOIREE = ['Dîner aux bougies une fois le petit couché, même pour des pâtes', 'Pique-nique sur le tapis du salon', 'Soirée jeu de société à deux, le perdant fait la vaisselle', 'Cuisiner ensemble une recette jamais testée', 'Regarder vos photos de vacances en buvant un verre', 'Soirée karaoké en chuchotant pour ne réveiller personne', 'Un film choisi par l\'un, le dessert par l\'autre', 'Écrire ensemble la liste de vos prochaines escapades', 'Massage à tour de rôle, quinze minutes chacun', 'Soirée sans écran : musique, discussion et tisane', 'Recréer le menu de votre premier dîner ensemble', 'Danser dans la cuisine sur vos chansons d\'il y a dix ans'];
+const WX = (c) => c === 0 ? ['Ciel dégagé', 'sun'] : c <= 2 ? ['Quelques nuages', 'sun'] : c === 3 ? ['Ciel couvert', 'grey'] : c <= 48 ? ['Brouillard', 'grey'] : c <= 57 ? ['Bruine', 'rain'] : c <= 67 ? ['Pluie', 'rain'] : c <= 77 ? ['Neige', 'snow'] : c <= 82 ? ['Averses', 'rain'] : c <= 86 ? ['Averses de neige', 'snow'] : ['Orage', 'rain'];
+let wx = store.get('wx', null);
+function wxSet(w) { if (w && typeof w.t === 'number') { wx = w; store.set('wx', w); } }
+const pron = (w) => w === 'M' ? { lui: 'lui', le: 'la', il: 'elle', 'elle-même': 'elle', 'fier·e': 'fier' } : { lui: 'lui', le: 'le', il: 'il', 'elle-même': 'lui', 'fier·e': 'fière' };
+function geste(n, toW, fromW) { const p = pron(toW), q = fromW === 'M' ? 'fière' : 'fier'; return N_GESTES[((n * 7 + (fromW === 'M' ? 3 : 0)) % N_GESTES.length + N_GESTES.length) % N_GESTES.length].replace(/fier·e/g, q).replace(/\{(lui|le|il|elle-même)\}/g, (m, k) => p[k]); }
+const motOf = (w) => { const o = items['mot' + w]; return o && !o.del && o.txt ? o : null; };
+const coupleSince = () => { const o = items.couple; return o && !o.del && /^\d{4}-\d\d-\d\d$/.test(o.since || '') ? o.since : ''; };
+function ymd(a, b) { let y = b.getFullYear() - a.getFullYear(), m = b.getMonth() - a.getMonth(), d = b.getDate() - a.getDate(); if (d < 0) { m--; d += new Date(b.getFullYear(), b.getMonth(), 0).getDate(); } if (m < 0) { y--; m += 12; } return [y, m, d]; }
+const plur = (n, w) => n + ' ' + w + (n > 1 && !/s$/.test(w) ? 's' : '');
+// Petits encarts en rotation : au plus deux par jour, tirés au sort pour la date (les mêmes sur les deux téléphones).
+const rnd = (seed) => () => { seed = (Math.imul(seed ^ (seed >>> 15), 0x2c1b3c6d) + 0x6d2b79f5) | 0; return ((seed ^ (seed >>> 13)) >>> 0) / 4294967296; };
+function matinExtras() {
+  const n = dayNum(todayK), oth = otherOf(me), out = [];
+  const mot = motOf(oth); if (mot && mot.day < todayK && mot.day >= addKeyDays(todayK, -3)) out.push('mot');
+  const since = coupleSince(), anniv = since && since.slice(8) === todayK.slice(8);
+  if (anniv || (since && n % 9 === 0) || (!since && n % 14 === 3)) out.push('since');
+  if ([2, 5].indexOf(((n % 7) + 7) % 7) >= 0 && !(motOf(me) && motOf(me).day === todayK)) out.push('invite');
+  const c = kidObj('cocci'), pool = ['geste', 'pot', 'mot2', 'convo', 'soiree', 'recette', 'defi'].concat(c && !c.born && c.due && c.due >= todayK ? ['bebe'] : []);
+  const r = rnd(n * 2654435761 >>> 0); for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  pool.forEach((x) => { if (out.length >= 2) return; if (x === 'recette' && !alive('recipe').length) return; if (x === 'defi' && nDefs(wkOf(today)).every((i) => ndefDone(wkOf(today), i))) return; out.push(x); });
+  return out.slice(0, 2);
+}
+function matinHTML() {
+  const oth = otherOf(me), n = dayNum(todayK), hr = new Date().getHours();
+  const evs = (evc.events || []).filter((e) => e.all ? key(new Date(e.s)) <= todayK && key(new Date(e.e - 1)) >= todayK : key(new Date(e.s)) === todayK).sort((a, b) => (b.all || 0) - (a.all || 0) || a.s - b.s);
+  alive('newev').forEach((x) => { if (x.day === todayK) evs.push({ title: x.title, all: x.all || !x.time, s: x.all || !x.time ? 0 : atTime(parse(x.day).getTime(), x.time) }); });
+  const tasks = alive('task').filter((t) => !t.done && t.due && t.due <= todayK), meal = alive('recipe').filter((r) => r.plan === todayK)[0];
+  const w = wx && wx.day === todayK ? wx : null, wd = w ? WX(w.code) : null;
+  let txt = (w ? (wd[1] === 'sun' ? 'Une belle journée s\'annonce' : wd[1] === 'rain' ? 'Une journée de pluie s\'annonce, parfaite pour se serrer un peu' : wd[1] === 'snow' ? 'Une journée blanche s\'annonce' : 'Une journée douce s\'annonce') : 'Une nouvelle journée commence');
+  txt += evs.length ? ', avec <b>' + (evs.length === 1 ? 'un rendez-vous' : evs.length + ' rendez-vous') + '</b>' : ', sans rendez-vous à l\'agenda';
+  txt += meal ? ' et <b>' + esc(meal.name.toLowerCase()) + '</b> ce soir. ' : '. ';
+  txt += N_CLOSE[(n % N_CLOSE.length + N_CLOSE.length) % N_CLOSE.length];
+  let h = '<div class="mt-in"><div class="mt-sun" aria-hidden="true"></div><small class="mt-k">' + esc(dayLabel(todayK).replace(/^aujourd'hui, /i, '').toUpperCase()) + '</small>'
+    + '<h1>' + (hr >= 18 ? 'Bonsoir ' : 'Bonjour ') + esc(whoName(me)) + '</h1><p class="mt-p">' + txt + '</p>';
+  if (w) { const tip = w.rain != null ? 'Pluie vers ' + w.rain + ' h : un parapluie' : w.min <= 0 ? 'Gel possible : couvrez bien le petit' : w.max <= 8 ? 'Frais : une écharpe' : ''; h += '<div class="mt-wx"><b>' + Math.round(w.t) + '°</b><span>' + esc(wd[0]) + ' · ' + Math.round(w.min) + '° à ' + Math.round(w.max) + '°' + (tip ? '<br>' + esc(tip) : '') + (w.sunset ? '<br>Coucher du soleil à ' + esc(w.sunset.replace(':', ' h ')) : '') + '</span></div>'; }
+  matinExtras().forEach((x) => {
+    if (x === 'mot') { const m = motOf(oth); h += '<div class="mt-card mot"><small>UN MOT DE ' + esc(whoName(oth).toUpperCase()) + '</small><div>« ' + esc(m.txt) + ' »</div></div>'; }
+    if (x === 'since') { const s = coupleSince(); if (s) { const [y, mo, d] = ymd(parse(s), today), an = s.slice(5) === todayK.slice(5); h += '<div class="mt-card"><small>' + (an ? 'JOYEUX ANNIVERSAIRE' : 'VOUS DEUX') + '</small><div>' + (an ? 'Cela fait ' + plur(y, 'an') + ' aujourd\'hui ♥' : 'Ensemble depuis ' + [y ? plur(y, 'an') : '', mo ? mo + ' mois' : '', d ? plur(d, 'jour') : ''].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' et $1') + '.') + '</div></div>'; } else h += '<button type="button" class="mt-card" data-m="since"><small>VOUS DEUX</small><div>Depuis quand êtes-vous ensemble ? Touchez pour noter la date.</div></button>'; }
+    if (x === 'geste') h += '<div class="mt-card"><small>POUR ' + esc(whoName(oth).toUpperCase()) + ' AUJOURD\'HUI</small><div>' + esc(geste(n, oth, me)) + '</div></div>';
+    if (x === 'pot') { const P = nPoints(), wk = wkOf(today), left = nDefs(wk).filter((i) => !ndefDone(wk, i)).length; h += '<div class="mt-card"><small>NOTRE CAGNOTTE</small><div>' + (P.p >= N_GOAL ? 'Le palier est atteint : vos récompenses vous attendent.' : 'Encore ' + (N_GOAL - P.p) + ' points avant vos récompenses') + (left ? ' · ' + plur(left, 'défi') + ' cette semaine' : '') + '.</div></div>'; }
+    if (x === 'bebe') { const c = kidObj('cocci'), d = Math.round((parse(c.due) - parse(todayK)) / 864e5); h += '<div class="mt-card"><small>EN ATTENDANT</small><div>' + esc(kidName('cocci')) + (d <= 0 ? ' peut arriver d\'un jour à l\'autre.' : ' arrive dans ' + plur(d, 'jour') + '.') + '</div></div>'; }
+    if (x === 'mot2') h += '<div class="mt-card"><small>LE MOT DU JOUR</small><div>« ' + esc(N_MOTS[(n % N_MOTS.length + N_MOTS.length) % N_MOTS.length]) + ' »</div></div>';
+    if (x === 'convo') h += '<div class="mt-card"><small>À SE DEMANDER CE SOIR</small><div>' + esc(N_CONVO[(n % N_CONVO.length + N_CONVO.length) % N_CONVO.length]) + '</div></div>';
+    if (x === 'soiree') h += '<div class="mt-card"><small>IDÉE POUR CE SOIR</small><div>' + esc(N_SOIREE[(n % N_SOIREE.length + N_SOIREE.length) % N_SOIREE.length]) + '.</div></div>';
+    if (x === 'recette') { const rs = alive('recipe'), rc = rs[(n % rs.length + rs.length) % rs.length]; h += '<button type="button" class="mt-card" data-m="rec" data-id="' + esc(rc.id) + '"><small>ET SI ON CUISINAIT…</small><div>' + esc(rc.name) + '</div></button>'; }
+    if (x === 'defi') { const wk = wkOf(today), i = nDefs(wk).filter((j) => !ndefDone(wk, j))[0]; h += '<div class="mt-card"><small>DÉFI DE LA SEMAINE</small><div>' + esc(N_DEF[i]) + '</div></div>'; }
+    if (x === 'invite') h += '<button type="button" class="mt-card" data-m="mot"><small>UN MOT POUR DEMAIN</small><div>Laisse un mot à ' + esc(whoName(oth)) + ' : ' + (oth === 'M' ? 'elle' : 'il') + ' le découvrira demain matin.</div></button>';
+  });
+  const lines = evs.slice(0, 5).map((e) => '<span>' + (e.all ? 'journée' : clock(e.s)) + '</span>' + esc(e.title || '(sans titre)'));
+  if (tasks.length) lines.push('<span>✓</span>' + plur(tasks.length, 'tâche') + ' à faire' + (tasks.some((t) => t.due < todayK) ? ' (dont en retard)' : ''));
+  if (qKnown(todayK)) { const q = nQState(todayK); if (q.c === 'todo') lines.push('<span>♥</span>' + (qSpicy(todayK) ? 'Question coquine du jour' : 'Question du jour') + ' : ' + esc(q.t.toLowerCase())); }
+  if (lines.length) h += '<div class="mt-lst">' + lines.join('<br>') + '</div>';
+  return h + '</div><div class="mt-foot"><button type="button" class="mt-go" data-m="go">Entrer dans le Nid</button></div>';
+}
+function matinTick() {
+  const el = $('matin'); if (!el) return;
+  if (!el.hidden) { setHTML(el, matinHTML()); return; }
+  if (token && me && store.get('matinDay', '') !== todayK && !$('login')?.offsetParent) { el.hidden = false; setHTML(el, matinHTML()); }
+}
+function openMot() {
+  if (!me) return; const o = motOf(me);
+  sh = { kind: 'mot' };
+  openSheet('<div class="grip"></div><h3 id="sh-t">Un mot pour ' + esc(whoName(otherOf(me))) + '</h3><p class="note" style="margin:-4px 0 0">' + (otherOf(me) === 'M' ? 'Elle' : 'Il') + ' le découvrira demain matin en ouvrant l\'app.</p>'
+    + '<textarea class="field big" id="mot-t" maxlength="200" placeholder="Quelques mots doux…">' + esc(o && o.day === todayK ? o.txt : '') + '</textarea>'
+    + '<button class="btn" type="button" data-a="go">Laisser le mot</button><button class="btn text" type="button" data-close>Annuler</button>');
+}
+SH.mot = (a) => { if (a !== 'go') return; const t = $('mot-t').value.trim().slice(0, 200); if (!t) return; closeSheet(); putItem(Object.assign({}, items['mot' + me] || { id: 'mot' + me, t: 'nset', who: me }, { txt: t, day: todayK, del: 0 })); };
+function openSince() {
+  sh = { kind: 'since' };
+  openSheet('<div class="grip"></div><h3 id="sh-t">Depuis quand êtes-vous ensemble ?</h3><input class="field" type="date" id="cs-d" max="' + todayK + '" value="' + esc(coupleSince()) + '"><button class="btn" type="button" data-a="go">Enregistrer</button><button class="btn text" type="button" data-close>Annuler</button>');
+}
+SH.since = (a) => { if (a !== 'go') return; const d = $('cs-d').value; if (!/^\d{4}-\d\d-\d\d$/.test(d) || d > todayK) return; closeSheet(); putItem(Object.assign({}, items.couple || { id: 'couple', t: 'nset' }, { since: d, del: 0 })); };
+$('matin').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-m]'); if (!b) return;
+  if (b.dataset.m === 'go') { store.set('matinDay', todayK); $('matin').hidden = true; return; }
+  if (b.dataset.m === 'mot') openMot();
+  if (b.dataset.m === 'since') openSince();
+  if (b.dataset.m === 'rec') { store.set('matinDay', todayK); $('matin').hidden = true; shopMode = 'rec'; store.set('shopMode', 'rec'); recView = b.dataset.id; setTab('shop'); }
+});
+
 /* ===================== Agenda partagé ===================== */
 let calWeek = monday(today), calSel = todayK, calLoading = false;
 const settings = () => Object.assign({ weekly: 1, eve: 1, tasks: 0, emails: '', emailF: '', emailM: '' }, items.rem && !items.rem.del ? items.rem : {});
@@ -2435,6 +2538,7 @@ async function pullCal(from, to) {
   } catch (e) {}
   calLoading = false;
   if (tab === 'cal') renderCal();
+  matinTick();
 }
 const addKeyDays = (k, n) => key(addDays(parse(k), n));
 function openEvent() {
@@ -2585,6 +2689,7 @@ function renderAll() {
   else renderTodo();
   if (!$('run').hidden) renderRun();
   if (ts) renderTime();
+  matinTick();
 }
 function setTab(t) { tab = t; renderAll(); window.scrollTo(0, 0); }
 function setKid(k) { kid = k; store.set('kid', k); renderAll(); window.scrollTo(0, 0); }
