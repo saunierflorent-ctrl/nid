@@ -1141,7 +1141,7 @@ function mergeItems(arr, now) {
   store.set('since', since); store.set('items', items); store.set('iq', iq);
 }
 // Prénoms et nom de l'agenda : chargés avec les données (élément « fam »), jamais écrits dans le code.
-const fam = () => Object.assign({ k1: 'Enfant', k2: 'Bébé', k2l: 'Bébé', p1: 'Parent 1', p2: 'Parent 2', g1: 'il', g2: 'elle', cal: 'Agenda partagé', fem: 0 }, items.fam && !items.fam.del ? items.fam : {});
+const fam = () => { const o = { k1: 'Enfant', k2: 'Bébé', k2l: 'Bébé', p1: 'Parent 1', p2: 'Parent 2', g1: 'il', g2: 'elle', cal: 'Agenda partagé', fem: 0 }, f = items.fam && !items.fam.del ? items.fam : {}; for (const k in f) if (f[k] !== '' && f[k] != null) o[k] = f[k]; return o; };
 // Il ou elle, pour chaque parent (onglet Réglages du classeur) : accorde les messages.
 const gOf = (w) => ((w === 'F' ? fam().g1 : fam().g2) === 'elle' ? 'elle' : 'il');
 const isF = (w) => gOf(w) === 'elle';
@@ -1607,9 +1607,10 @@ SH.mesure = (a, b) => {
 /* ===================== À faire ===================== */
 const CATS = [['ch', 'Admin Suisse · Genève', '#1f4d3a'], ['fr', 'Admin France', '#2f3a78'], ['achat', 'À acheter', '#b0642a'], ['fp', 'Faire-part', '#9e352e'], ['mat', 'Maternité et jour J', '#4a5aa8'], ['maison', 'Maison', '#3f7f7a'], ['autre', 'Autres', '#5b6660']];
 const DEF_TLISTS = [{ id: 'tl-A', name: 'Avant', ord: 1 }, { id: 'tl-N', name: 'Naissance', ord: 2 }, { id: 'tl-P', name: 'Après', ord: 3 }];
+const DEF_TLISTS2 = [{ id: 'tl-A', name: 'Général', ord: 1 }, { id: 'tl-N', name: 'Maison', ord: 2 }, { id: 'tl-P', name: 'Administratif', ord: 3 }];
 function tlists() {
   const m = {};
-  DEF_TLISTS.forEach((l) => { m[l.id] = l; });
+  (nidId() ? DEF_TLISTS2 : DEF_TLISTS).forEach((l) => { m[l.id] = l; });
   Object.values(items).forEach((o) => { if (o && o.t === 'tlist') { if (o.del) delete m[o.id]; else m[o.id] = o; } });
   return Object.values(m).sort((a, b) => (a.ord || 0) - (b.ord || 0));
 }
@@ -2547,14 +2548,14 @@ function renderSet() {
     + srow('tlnew', '+ Nouvelle liste', '') + '</section>';
   { const C = conf(); h += '<section class="card"><h2 style="margin-bottom:2px">Votre Nid</h2>'
     + srow('wiz', 'Personnaliser le Nid', 'Enfants, ville' + (C.city ? ' (' + esc(C.city) + ')' : '') + ', onglets, Nous deux')
-    + (tabOn('cal') ? '' : '<p class="note" style="margin:6px 0 0">L\'onglet Agenda s\'active avec un agenda Google partagé : son ID se met dans l\'onglet Réglages du classeur Google, puis menu Le Nid &gt; Installer.</p>')
+    + srow('fconf', 'Vous deux, rappels et agenda', 'Prénoms, adresses de connexion, heures des rappels, agenda Google')
     + '</section>'; }
   h += '<section class="card"><h2 style="margin-bottom:2px">Partage et accès</h2>'
     + srow('devs', 'Appareils connectés', 'Voir et retirer les téléphones qui ont accès')
     + srow('share', 'Installer sur un autre téléphone', 'Seules vos deux adresses e-mail peuvent se connecter')
     + srow('syncnow', 'Synchroniser maintenant', 'Envoie et récupère les dernières modifications')
     + '</section>';
-  h += '<p class="note" style="text-align:center">Le Nid · version du 12 déc. 2026</p>';
+  h += '<p class="note" style="text-align:center">Le Nid · version du 12 déc. 2026 (2)</p>';
   setHTML($('v-set'), h);
 }
 const calTried = {};
@@ -2610,7 +2611,9 @@ function wizTick() { if (pulledOnce && needWiz() && $('sheet').hidden) openWiz()
 function openWiz() {
   const c = conf(), k1 = kidObj('k1'), k2 = kidObj('cocci'), first = !(items.conf && !items.conf.del);
   const bd = (o) => o.born ? key(new Date(o.born)) : '';
-  sh = { kind: 'wiz', step: 0, first: first, n: first ? 1 : c.kids === 0 ? 0 : c.k2 === 0 ? 1 : 2,
+  const F = items.fam || {}, mi = me === 'M' ? 2 : 1, oi = 3 - mi;
+  sh = { kind: 'wiz', step: 0, first: first, steps: first && nidId() ? ['duo', 'kids', 'city', 'mods'] : ['kids', 'city', 'mods'],
+    duo: { n0: F['p' + mi] || '', g0: F['g' + mi] || '', n1: F['p' + oi] || '', g1: F['g' + oi] || '', e1: '' }, n: first ? 1 : c.kids === 0 ? 0 : c.k2 === 0 ? 1 : 2,
     k: [{ name: k1.name || '', fem: k1.fem ? 1 : 0, type: kType('k1'), d: bd(k1) },
         { name: k2.name || '', fem: k2.fem ? 1 : 0, type: k2.born || kType('cocci') === 'enfant' ? kType('cocci') : 'attente', d: k2.born ? bd(k2) : (k2.due || '') }],
     city: c.city || '', lat: c.lat, lon: c.lon, res: null, q: c.city || '', err: '',
@@ -2622,14 +2625,22 @@ function wizRead() {
   if (!sh || sh.kind !== 'wiz') return;
   [0, 1].forEach((i) => { const n = $('wz-n' + i), d = $('wz-d' + i); if (n) sh.k[i].name = n.value.trim().slice(0, 40); if (d) sh.k[i].d = d.value; });
   const q = $('wz-q'); if (q) sh.q = q.value.trim().slice(0, 60);
+  const p0 = $('wz-p0'), p1 = $('wz-p1'), e1 = $('wz-e1'); if (p0) sh.duo.n0 = p0.value.trim().slice(0, 40); if (p1) sh.duo.n1 = p1.value.trim().slice(0, 40); if (e1) sh.duo.e1 = e1.value.trim().slice(0, 120);
 }
 const wzChips = (a, i, opts, cur) => '<div class="chips" style="margin:2px 0 4px">' + opts.map((o) => '<button class="chip" type="button" data-a="' + a + '" data-i="' + i + '" data-v="' + o[0] + '" aria-pressed="' + (String(cur) === String(o[0])) + '">' + o[1] + '</button>').join('') + '</div>';
 const wzTog = (k, title, sub, on, dis) => '<div class="tog"><span><b>' + title + '</b><small>' + sub + '</small></span><button class="sw" type="button" data-a="mod" data-v="' + k + '" aria-pressed="' + !!on + '" aria-label="' + title + '"' + (dis ? ' disabled' : '') + '><i></i></button></div>';
 function wizShow() {
-  const st = sh.step, dots = '<p class="note" style="margin:-4px 0 2px">Étape ' + (st + 1) + ' sur 3</p>';
+  const st = sh.steps[sh.step], dots = '<p class="note" style="margin:-4px 0 2px">Étape ' + (sh.step + 1) + ' sur ' + sh.steps.length + '</p>';
   let h = '<div class="grip"></div><h3 id="sh-t">' + (sh.first ? 'Bienvenue dans votre Nid' : 'Personnaliser le Nid') + '</h3>' + dots;
-  if (st === 0) {
-    h += '<p>' + (sh.first ? 'Quelques réglages pour que l\'app soit la vôtre. Tout se change ensuite dans Réglages. ' : '') + 'Combien d\'enfants voulez-vous suivre ?</p>'
+  if (st === 'duo') {
+    const D = sh.duo, gch = (i) => wzChips('dg', i, [['il', 'Il'], ['elle', 'Elle']], D['g' + i]);
+    h += '<p>Quelques réglages pour que l\'app soit la vôtre. Tout se change ensuite dans Réglages.</p>'
+      + '<section class="card" style="margin:4px 0 0;display:flex;flex-direction:column;gap:10px"><h2 style="margin:0">Toi</h2><label class="lab" for="wz-p0">Ton prénom</label><input class="field" id="wz-p0" value="' + esc(D.n0) + '" autocomplete="given-name">' + gch(0) + '</section>'
+      + '<section class="card" style="margin:4px 0 0;display:flex;flex-direction:column;gap:10px"><h2 style="margin:0">Ton ou ta partenaire</h2><label class="lab" for="wz-p1">Prénom</label><input class="field" id="wz-p1" value="' + esc(D.n1) + '" autocomplete="off">' + gch(1)
+      + '<label class="lab" for="wz-e1">Son adresse e-mail</label><input class="field" id="wz-e1" type="email" inputmode="email" autocapitalize="off" spellcheck="false" value="' + esc(D.e1) + '" placeholder="prenom.nom@gmail.com"><p class="note" style="margin:0">Elle lui permettra de se connecter : un code y sera envoyé.</p></section>'
+      + (sh.err ? '<p class="lgerr">' + esc(sh.err) + '</p>' : '') + '<button class="btn" type="button" data-a="next"' + (sh.busy ? ' disabled' : '') + '>' + (sh.busy ? 'Enregistrement…' : 'Continuer') + '</button>';
+  } else if (st === 'kids') {
+    h += '<p>' + (sh.first && sh.steps[0] === 'kids' ? 'Quelques réglages pour que l\'app soit la vôtre. Tout se change ensuite dans Réglages. ' : '') + 'Combien d\'enfants voulez-vous suivre ?</p>'
       + wzChips('n', 0, [[0, 'Aucun'], [1, 'Un'], [2, 'Deux']], sh.n);
     for (let i = 0; i < sh.n; i++) {
       const k = sh.k[i], types = [['enfant', 'Enfant · repas, sommeil'], ['bebe', 'Bébé · tétées, dodos']].concat(i === 1 ? [['attente', 'À naître']] : []);
@@ -2639,8 +2650,8 @@ function wizShow() {
         + '<div class="lab">Suivi</div>' + wzChips('type', i, types, k.type)
         + '<label class="lab" for="wz-d' + i + '">' + (k.type === 'attente' ? 'Terme prévu' : 'Date de naissance (facultatif)') + '</label><input class="field" type="date" id="wz-d' + i + '" value="' + esc(k.d) + '"></section>';
     }
-    h += (sh.err ? '<p class="lgerr">' + esc(sh.err) + '</p>' : '') + '<button class="btn" type="button" data-a="next">Continuer</button>';
-  } else if (st === 1) {
+    h += (sh.err ? '<p class="lgerr">' + esc(sh.err) + '</p>' : '') + '<button class="btn" type="button" data-a="next">Continuer</button>' + (sh.step ? '<button class="btn text" type="button" data-a="prev">Retour</button>' : '');
+  } else if (st === 'city') {
     h += '<p>Votre ville, pour la météo de l\'écran du matin. Elle reste dans votre classeur Google.</p>'
       + '<form id="wz-f" class="two" style="grid-template-columns:minmax(0,1fr) auto"><input class="field" id="wz-q" value="' + esc(sh.q) + '" placeholder="Ex. : Namur" autocomplete="off" enterkeyhint="search"><button class="chip" type="submit" style="height:48px;padding:0 18px">Chercher</button></form>'
       + (sh.res === 'busy' ? '<p class="note">Recherche…</p>' : '')
@@ -2655,7 +2666,7 @@ function wizShow() {
       + wzTog('nous', 'Nous deux', 'Question du jour, défis, photos, cagnotte de récompenses', sh.m.nous)
       + (sh.m.nous ? '<div style="margin:0 0 4px 14px;display:flex;flex-direction:column;gap:8px">' + wzTog('spicy', 'Questions coquines', 'De temps en temps, découvertes le jour même', sh.spicy)
         + '<div class="lab">Palier des récompenses</div>' + wzChips('goal', 0, [[100, '100 pts'], [200, '200 pts'], [300, '300 pts']], sh.goal) + '</div>' : '')
-      + wzTog('cal', 'Agenda', calOk ? 'Votre agenda Google partagé' : 'À activer d\'abord dans le classeur Google (onglet Réglages)', sh.m.cal && calOk, !calOk)
+      + wzTog('cal', 'Agenda', calOk ? 'Votre agenda Google partagé' : 'À ajouter ensuite dans Réglages > Vous deux, rappels et agenda', sh.m.cal && calOk, !calOk)
       + wzTog('todo', 'À faire', 'Listes de tâches, avec échéances et rappels', sh.m.todo)
       + '<button class="btn" type="button" data-a="done" style="margin-top:6px">' + (sh.first ? 'C\'est parti' : 'Enregistrer') + '</button><button class="btn text" type="button" data-a="prev">Retour</button>';
   }
@@ -2674,9 +2685,11 @@ async function wizSearch() {
   } catch (e) { if (sh && sh.kind === 'wiz') { sh.res = null; sh.err = navigator.onLine ? 'Recherche impossible pour le moment.' : 'Il faut du réseau pour chercher.'; } }
   if (sh && sh.kind === 'wiz') wizShow();
 }
-SH.wiz = (a, b) => {
+SH.wiz = async (a, b) => {
   wizRead();
+  if (sh.busy) return;
   const i = b && b.dataset.i != null ? Number(b.dataset.i) : 0;
+  if (a === 'dg') { sh.duo['g' + i] = b.dataset.v; return wizShow(); }
   if (a === 'n') { sh.n = Number(b.dataset.v); sh.err = ''; return wizShow(); }
   if (a === 'fem') { sh.k[i].fem = Number(b.dataset.v); return wizShow(); }
   if (a === 'type') { sh.k[i].type = b.dataset.v; return wizShow(); }
@@ -2684,8 +2697,24 @@ SH.wiz = (a, b) => {
   if (a === 'mod') { const k = b.dataset.v; if (k === 'spicy') sh.spicy = !sh.spicy; else sh.m[k] = !sh.m[k]; return wizShow(); }
   if (a === 'goal') { sh.goal = Number(b.dataset.v); return wizShow(); }
   if (a === 'prev') { sh.step = Math.max(0, sh.step - 1); sh.err = ''; return wizShow(); }
+  if (a === 'next' && sh.steps[sh.step] === 'duo') {
+    const D = sh.duo, own = ((store.get('acct', {}) || {}).email || '').toLowerCase();
+    if (!D.n0 || !D.n1) { sh.err = 'Il manque un prénom.'; return wizShow(); }
+    if (!D.g0 || !D.g1) { sh.err = 'Choisis « Il » ou « Elle » pour chacun.'; return wizShow(); }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(D.e1)) { sh.err = 'Adresse e-mail invalide.'; return wizShow(); }
+    if (D.e1.toLowerCase() === own) { sh.err = 'C\'est ton adresse : mets celle de ton ou ta partenaire.'; return wizShow(); }
+    const mi = me === 'M' ? 2 : 1, oi = 3 - mi, set = { tz: tzLocal() };
+    set['p' + mi] = D.n0; set['g' + mi] = D.g0; set['p' + oi] = D.n1; set['g' + oi] = D.g1; set['e' + oi] = D.e1.toLowerCase();
+    sh.busy = 1; sh.err = ''; wizShow();
+    let err = '';
+    try { const j = await fconfPost({ set: set }); if (!j.ok) err = FCERR[j.error] || 'Enregistrement impossible, réessaie.'; } catch (e) { err = navigator.onLine ? 'Connexion impossible, réessaie.' : 'Il faut du réseau pour cette étape.'; }
+    if (!sh || sh.kind !== 'wiz') return;
+    sh.busy = 0; sh.err = err;
+    if (!err) { sh.step++; pull(); }
+    return wizShow();
+  }
   if (a === 'next') {
-    if (sh.step === 0) {
+    if (sh.steps[sh.step] === 'kids') {
       for (let j = 0; j < sh.n; j++) {
         if (!sh.k[j].name) { sh.err = 'Il manque un prénom' + (sh.k[j].type === 'attente' ? ' (ou un surnom)' : '') + '.'; wizShow(); const f = $('wz-n' + j); if (f) f.focus(); return; }
         if (sh.k[j].type === 'attente' && !DAY_RE.test(sh.k[j].d)) { sh.err = 'Indique le terme prévu.'; wizShow(); return; }
@@ -2706,6 +2735,68 @@ SH.wiz = (a, b) => {
   putItem(Object.assign({}, old, { id: 'conf', t: 'set', kids: W.n ? 1 : 0, k2: W.n >= 2 ? 1 : 0, shop: W.m.shop ? 1 : 0, nous: W.m.nous ? 1 : 0, cal: W.m.cal ? 1 : 0, todo: W.m.todo ? 1 : 0, spicy: W.spicy ? 1 : 0, goal: W.goal, city: W.city || '', lat: W.lat != null && W.city ? W.lat : '', lon: W.lon != null && W.city ? W.lon : '' }));
   kid = 'k1'; store.set('kid', kid);
   if (W.first) { tab = TABS.filter(tabOn)[0] || 'set'; renderAll(); window.scrollTo(0, 0); }
+};
+
+/* ---------- Vous deux, rappels et agenda (réglages gardés par le script Google) ---------- */
+const tzLocal = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } };
+const FCERR = { mail: 'Adresse e-mail invalide.', same: 'Les deux adresses doivent être différentes.', self: 'Ton adresse de connexion doit rester dans la liste.', cal: 'Agenda introuvable : vérifie l\'ID, et que l\'agenda appartient au compte Google qui a installé le Nid (ou qu\'il est partagé avec lui).' };
+async function fconfPost(b) {
+  const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ k: token, fconf: b }) });
+  const j = await r.json();
+  if (!j.ok && j.error === 'code') { badToken(); throw new Error('code'); }
+  return j;
+}
+const hourSel = (id, v, none) => '<select class="field" id="' + id + '">' + (none ? '<option value="0"' + (v === 0 ? ' selected' : '') + '>Aucun</option>' : '') + Array.from({ length: 24 }, (_, h) => h).filter((h) => !none || h > 0).map((h) => '<option value="' + h + '"' + (h === v ? ' selected' : '') + '>' + h + ' h</option>').join('') + '</select>';
+async function openFconf() {
+  sh = { kind: 'fconf', busy: 0, err: '', fc: null };
+  openSheet('<div class="grip"></div><h3 id="sh-t">Vous deux, rappels et agenda</h3><p class="note">Chargement…</p><button class="btn text" type="button" data-close>Fermer</button>');
+  try {
+    const j = await fconfPost({});
+    if (!sh || sh.kind !== 'fconf') return;
+    if (!j.ok) throw new Error(j.error || 'x');
+    sh.fc = j.fc; fconfShow();
+  } catch (e) {
+    if (sh && sh.kind === 'fconf') openSheet('<div class="grip"></div><h3 id="sh-t">Vous deux, rappels et agenda</h3><p>Impossible de charger les réglages. ' + (navigator.onLine ? 'Réessaie dans un moment.' : 'Il faut du réseau.') + '</p><button class="btn text" type="button" data-close>Fermer</button>');
+  }
+}
+function fconfRead() {
+  const F = sh.fc; if (!F) return;
+  ['p1', 'p2', 'e1', 'e2', 'cal', 'calName'].forEach((k) => { const el = $('fc-' + k); if (el) F[k] = el.value.trim(); });
+  ['hSoir', 'hMidi', 'hHebdo'].forEach((k) => { const el = $('fc-' + k); if (el) F[k] = Number(el.value); });
+}
+function fconfShow() {
+  const F = sh.fc, tz = tzLocal();
+  const pl = (w) => { const i = w === 'F' ? 1 : 2; return '<section class="card" style="margin:0;display:flex;flex-direction:column;gap:8px"><h2 style="margin:0">' + (me === w ? 'Toi' : 'Ton ou ta partenaire') + '</h2>'
+    + '<label class="lab" for="fc-p' + i + '">Prénom</label><input class="field" id="fc-p' + i + '" value="' + esc(F['p' + i]) + '">' + wzChips('fg', i, [['il', 'Il'], ['elle', 'Elle']], F['g' + i])
+    + '<label class="lab" for="fc-e' + i + '">Adresse de connexion</label><input class="field" type="email" inputmode="email" autocapitalize="off" spellcheck="false" id="fc-e' + i + '" value="' + esc(F['e' + i]) + '"></section>'; };
+  const col = (id, label, sel) => '<div style="display:flex;flex-direction:column;gap:6px"><label class="note" for="' + id + '">' + label + '</label>' + sel + '</div>';
+  openSheet('<div class="grip"></div><h3 id="sh-t">Vous deux, rappels et agenda</h3>' + pl(me === 'M' ? 'M' : 'F') + pl(me === 'M' ? 'F' : 'M')
+    + '<div class="lab">Heure des rappels</div><div class="two">' + col('fc-hSoir', 'Le soir', hourSel('fc-hSoir', F.hSoir)) + col('fc-hMidi', 'Midi (Nous deux)', hourSel('fc-hMidi', F.hMidi, 1)) + '</div>'
+    + col('fc-hHebdo', 'Résumé du dimanche (e-mail)', hourSel('fc-hHebdo', F.hHebdo))
+    + '<p class="note" style="margin:0">Fuseau horaire : ' + esc(F.tz) + '</p>' + (tz && tz !== F.tz ? '<button class="chip" type="button" data-a="tz" style="align-self:flex-start">Prendre celui du téléphone (' + esc(tz) + ')</button>' : '')
+    + '<div class="lab">Agenda Google partagé (facultatif)</div><input class="field" id="fc-cal" value="' + esc(F.cal) + '" placeholder="ID : …@group.calendar.google.com" autocapitalize="off" spellcheck="false"><input class="field" id="fc-calName" value="' + esc(F.calName) + '" placeholder="Nom affiché, ex. : Agenda famille">'
+    + '<p class="note" style="margin:0">Sur ordinateur : Google Agenda &gt; Paramètres de l\'agenda &gt; Intégrer l\'agenda &gt; ID de l\'agenda. Vide : pas d\'onglet Agenda.</p>'
+    + (sh.err ? '<p class="lgerr">' + esc(sh.err) + '</p>' : '')
+    + '<button class="btn" type="button" data-a="save"' + (sh.busy ? ' disabled' : '') + '>' + (sh.busy ? 'Enregistrement…' : 'Enregistrer') + '</button><button class="btn text" type="button" data-close>Annuler</button>');
+}
+SH.fconf = async (a, b) => {
+  if (!sh.fc || sh.busy) return;
+  fconfRead();
+  if (a === 'fg') { sh.fc['g' + b.dataset.i] = b.dataset.v; return fconfShow(); }
+  if (a === 'tz') { sh.fc.tz = tzLocal(); return fconfShow(); }
+  if (a !== 'save') return;
+  const F = sh.fc;
+  if (!F.p1 || !F.p2) { sh.err = 'Il manque un prénom.'; return fconfShow(); }
+  sh.busy = 1; sh.err = ''; fconfShow();
+  let err = '';
+  try {
+    const j = await fconfPost({ set: { p1: F.p1, p2: F.p2, g1: F.g1 || 'il', g2: F.g2 || 'elle', e1: F.e1, e2: F.e2, tz: F.tz, cal: F.cal, calName: F.calName, hSoir: F.hSoir, hMidi: F.hMidi, hHebdo: F.hHebdo } });
+    if (!j.ok) err = FCERR[j.error] || 'Enregistrement impossible, réessaie.';
+  } catch (e) { err = navigator.onLine ? 'Connexion impossible, réessaie.' : 'Il faut du réseau.'; }
+  if (!sh || sh.kind !== 'fconf') return;
+  sh.busy = 0;
+  if (err) { sh.err = err; return fconfShow(); }
+  closeSheet(); pull();
 };
 $('sheetbox').addEventListener('submit', (e) => { if (e.target.id === 'wz-f') { e.preventDefault(); wizSearch(); } });
 
@@ -2766,6 +2857,7 @@ function onC(e) {
   else if (c === 'share') openShare();
   else if (c === 'kfiche') openFiche(id);
   else if (c === 'wiz') openWiz();
+  else if (c === 'fconf') openFconf();
   else if (c === 'devs') openDevices();
   else if (c === 'logout') openLogout();
   else if (c === 'syncnow') { lastSync = 'idle'; push(); pull(); }
@@ -2907,7 +2999,7 @@ function openLogin(msg, step) {
   let h = '<div class="grip"></div><div class="lgtop">' + document.querySelector('.brand svg').outerHTML.replace('width="22" height="22"', 'width="44" height="44"') + '<h3 id="sh-t">' + (st === 'mail' ? 'Connexion à Le Nid' : st === 'nid' ? 'Votre lien d\'installation' : 'Ton code') + '</h3></div>';
   if (st === 'nid') {}
   else if (st === 'mail') {
-    h += '<p>' + esc(msg || 'Entre ton adresse e-mail. Si elle est autorisée, tu reçois un code à 6 chiffres.') + '</p>'
+    h += '<p>' + esc(msg || 'Entre ton adresse e-mail. Si elle est autorisée, tu reçois un code à 6 chiffres.') + '</p>' + (nidId() && !msg ? '<p class="note" style="margin:-4px 0 0">Première connexion : utilise l\'adresse du compte Google qui a installé votre Nid. Ton ou ta partenaire pourra se connecter ensuite.</p>' : '')
       + '<label class="lab" for="lg-e">Adresse e-mail</label><input class="field" id="lg-e" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" value="' + esc(sh.email) + '" placeholder="prenom.nom@gmail.com">'
       + (sh.err ? '<p class="lgerr">' + esc(sh.err) + '</p>' : '')
       + '<button class="btn" type="button" data-a="send"' + (sh.busy ? ' disabled' : '') + '>' + (sh.busy ? 'Envoi…' : 'Recevoir un code') + '</button>';
