@@ -2068,7 +2068,7 @@ function nqSet(list) {
 }
 const qKnown = (k) => k < '2026-12-12' || !!nqMap[k];
 const qSpicy = (k) => !!(nqMap[k] && nqMap[k].s);
-const qText = (k) => { const n = dayNum(k), s = qSubj(k), x = nqMap[k]; if (!qKnown(k)) return 'La question du jour arrive…'; const t = x && x.s && x.t ? x.t : N_Q[((n * 37) % N_Q.length + N_Q.length) % N_Q.length]; return t.replace('{X}', whoName(s)).replace('{Y}', whoName(otherOf(s))); };
+const qText = (k) => { const n = dayNum(k), s = qSubj(k), x = nqMap[k]; if (!qKnown(k)) return 'La question du jour arrive…'; const t = x && x.s && x.t ? x.t : N_Q[((n * 37) % N_Q.length + N_Q.length) % N_Q.length]; return t.replace('{X}', whoName(s)).replace('{Y}', whoName(otherOf(s))).replace(/([a-zéè])·e\b/g, s === 'M' ? '$1e' : '$1'); };
 const qLabel = (k) => (qSpicy(k) ? 'QUESTION COQUINE DU JOUR' : 'QUESTION DU JOUR');
 const wkOf = (d) => key(monday(d));
 // Les photos de l'autre restent cachées jusqu'au vendredi 20 h de la semaine (les siennes, on les voit tout de suite).
@@ -2151,7 +2151,7 @@ function renderNQuiz() {
     else h += '<div class="pushl"><span>' + esc(qs.t) + '</span></div>';
   } else if (me && o[mine]) h += '<div class="pushl"><span>Réponse enregistrée. ' + esc(qs.t) + '.</span></div>';
   const ws = monday(today), past = [];
-  for (let d = new Date(ws); key(d) < k; d = addDays(d, 1)) past.push(key(d));
+  for (let d = new Date(ws); key(d) <= k; d = addDays(d, 1)) past.push(key(d));
   if (past.length) h += '<section class="card"><h2 style="margin-bottom:4px">Cette semaine</h2>' + past.map((d) => { const x = nq(d) || {}; return '<div class="nch" style="cursor:default"><span><small class="nmut">' + esc(J3[parse(d).getDay()]) + '.</small> ' + esc(qText(d)) + '</span><b style="color:' + (x.ok === 1 ? 'var(--green)' : x.ok === 0 ? '#b0442f' : 'var(--faint)') + '">' + (x.ok === 1 ? '✓' : x.ok === 0 ? '✗' : '–') + '</b></div>'; }).join('') + '</section>';
   setHTML($('v-nous'), h);
 }
