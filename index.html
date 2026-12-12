@@ -315,7 +315,7 @@ textarea.field.big{min-height:150px}
 .subt button{border:0;background:none;padding:6px 0 9px;font-size:15px;font-weight:600;color:var(--mut);margin-bottom:-1px;border-bottom:3px solid transparent}
 .subt button[aria-selected=true]{color:var(--ink);font-weight:700;border-bottom-color:var(--green)}
 .subt.c button[aria-selected=true]{border-bottom-color:#c8483f}
-nav div{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+nav div{grid-template-columns:repeat(var(--nt,5),minmax(0,1fr))!important}
 .c h1,.ch1{color:#9e352e}
 .pill{font-size:11px;font-weight:700;border-radius:10px;padding:3px 8px;flex:none;white-space:nowrap}
 .box{border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:3px;margin-bottom:10px}
@@ -554,8 +554,10 @@ select.field{-webkit-appearance:none;appearance:none}
 <script>
 'use strict';
 {
-/* ===== Configuration : URL du script Google (se termine par /exec) ===== */
-const API = 'https://script.google.com/macros/s/AKfycbwOjIMIpLqwT0iFLuupdYH343C36ROT2EVD8eCalZ8LwPoYOMfNuMEAOFz_z9dO6Q4O/exec';
+/* ===== Configuration : le script Google de la famille (« son Nid ») =====
+   Par défaut, le Nid d'origine. Une autre famille arrive par son lien d'installation (#n=…). */
+const API_DEF = 'https://script.google.com/macros/s/AKfycbwOjIMIpLqwT0iFLuupdYH343C36ROT2EVD8eCalZ8LwPoYOMfNuMEAOFz_z9dO6Q4O/exec';
+let API = API_DEF;
 
 const MEALS = [
   { k: 'pd', n: 'Petit-déj', col: '#d9783d', at: 480 },
@@ -617,6 +619,17 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem('nid.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('nid.' + k, JSON.stringify(v)); } catch (e) {} }
 };
+// Une seule app pour plusieurs familles : chaque famille a son propre script Google, sur son compte.
+// Son identifiant arrive par le lien d'installation (#n=…) et reste sur ce téléphone.
+const NID_RE = /^AKfycb[A-Za-z0-9_-]{20,120}$/;
+const wipeLocal = () => { try { Object.keys(localStorage).filter((x) => x.indexOf('nid.') === 0).forEach((x) => localStorage.removeItem(x)); } catch (e) {} };
+const nidFrom = (v) => { const m = /(?:^|[#&?\/=\s])(AKfycb[A-Za-z0-9_-]{20,120})(?![A-Za-z0-9_-])/.exec(' ' + String(v || '').trim()); return m ? m[1] : ''; };
+const nidId = () => { const id = store.get('api', ''); return NID_RE.test(id) ? id : ''; };
+{
+  const m = /(?:^|[#&])n=(AKfycb[A-Za-z0-9_-]{20,120})/.exec(location.hash);
+  if (m) { const cur = store.get('api', ''); if (cur !== m[1]) { if (cur || store.get('k', null)) wipeLocal(); store.set('api', m[1]); } }
+  if (nidId()) API = 'https://script.google.com/macros/s/' + nidId() + '/exec';
+}
 
 let today = dayOnly(new Date()), todayK = key(today);
 let sel = todayK, view = 'today', weekStart = monday(today), period = 28;
@@ -640,10 +653,10 @@ const hasDay = (k) => ek === 'k1' ? data[k] : jget(k);
 /* ---------- Jeton d'accès ---------- */
 {
   const m = /(?:^|[#&])k=([A-Za-z0-9_-]{8,64})/.exec(location.hash);
-  if (m) { store.set('k', m[1]); try { history.replaceState(null, '', location.pathname); } catch (e) {} }
+  if (m) { store.set('k', m[1]); try { history.replaceState(null, '', location.pathname + (nidId() ? '#n=' + nidId() : '')); } catch (e) {} }
   token = store.get('k', null);
 }
-const shareLink = () => location.origin + location.pathname;
+const shareLink = () => location.origin + location.pathname + (nidId() ? '#n=' + nidId() : '');
 const configured = () => /^https:\/\/script\.google(usercontent)?\.com\//.test(API);
 
 /* ---------- Synchronisation ---------- */
@@ -667,8 +680,8 @@ function mergeServer(days) {
   renderAll();
 }
 function badToken() {
-  // Clé refusée (téléphone retiré ou ancien lien) : on efface aussi les données gardées sur ce téléphone.
-  try { Object.keys(localStorage).filter((x) => x.indexOf('nid.') === 0).forEach((x) => localStorage.removeItem(x)); } catch (e) {}
+  // Clé refusée (téléphone retiré ou ancien lien) : on efface aussi les données gardées sur ce téléphone (sauf l'adresse du Nid).
+  const nid = nidId(); wipeLocal(); if (nid) store.set('api', nid);
   token = null; data = {}; queue = {}; items = {}; iq = {}; since = 0; me = ''; evc = {};
   renderAll();
   setSync('err', 'Connexion nécessaire');
@@ -686,6 +699,7 @@ async function pull() {
     mergeServer(j.days || {});
     showSync();
     pullCal();
+    pulledOnce = true; wizTick();
   } catch (e) { setSync(navigator.onLine ? 'err' : 'off', navigator.onLine ? 'Connexion impossible · réessaie' : 'Hors ligne'); }
 }
 async function push() {
@@ -1103,6 +1117,7 @@ let items = store.get('items', {}), iq = store.get('iq', {}), since = store.get(
 for (const id in iq) items[id] = iq[id];
 let evc = store.get('ev', { events: [], from: null, to: null, at: 0, err: null });
 let me = store.get('me', null);
+let pulledOnce = false;
 let tab = 'kids', kid = store.get('kid', 'k1') === 'cocci' ? 'cocci' : 'k1', sub = 'today';
 let sh = null;
 const uid = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -1126,7 +1141,17 @@ function mergeItems(arr, now) {
   store.set('since', since); store.set('items', items); store.set('iq', iq);
 }
 // Prénoms et nom de l'agenda : chargés avec les données (élément « fam »), jamais écrits dans le code.
-const fam = () => Object.assign({ k1: 'Enfant', k2: 'Bébé', k2l: 'Bébé', p1: 'Parent 1', p2: 'Parent 2', cal: 'Agenda partagé', fem: 0 }, items.fam && !items.fam.del ? items.fam : {});
+const fam = () => Object.assign({ k1: 'Enfant', k2: 'Bébé', k2l: 'Bébé', p1: 'Parent 1', p2: 'Parent 2', g1: 'il', g2: 'elle', cal: 'Agenda partagé', fem: 0 }, items.fam && !items.fam.del ? items.fam : {});
+// Il ou elle, pour chaque parent (onglet Réglages du classeur) : accorde les messages.
+const gOf = (w) => ((w === 'F' ? fam().g1 : fam().g2) === 'elle' ? 'elle' : 'il');
+const isF = (w) => gOf(w) === 'elle';
+// Réglages choisis à la première ouverture (élément « conf ») ; sans lui, tout est actif (Nid d'origine).
+const conf = () => Object.assign({ kids: 1, k2: 1, shop: 1, nous: 1, cal: 1, todo: 1, spicy: 0, goal: 200 }, items.conf && !items.conf.del ? items.conf : {});
+const kidsOn = () => conf().kids !== 0;
+const k2On = () => kidsOn() && conf().k2 !== 0;
+const TABS = ['kids', 'shop', 'nous', 'cal', 'todo'];
+const tabOn = (t) => t === 'set' || (t === 'kids' ? kidsOn() : t === 'cal' ? conf().cal !== 0 && fam().calOn !== 0 : conf()[t] !== 0);
+const needWiz = () => !!(token && me && nidId() && !(items.conf && !items.conf.del));
 // Enfants : deux places. Chacun a un type (« enfant » : repas et sommeil ; « bebe » : tétées et dodos).
 const kidObj = (id) => {
   const f = fam(), base = id === 'k1' ? { id: 'k1', t: 'kid', type: 'enfant', fem: f.k1fem || 0 } : { id: 'cocci', t: 'kid', type: 'bebe', fem: f.fem };
@@ -2068,7 +2093,8 @@ SH.radd = (a, b) => {
 const N_DEF = ['Un verre ensemble, téléphones rangés', 'Glisser un petit mot dans le sac ou la poche de l\'autre', 'Envoyer un « je pense à toi » en pleine journée', 'Dîner à deux une fois les enfants couchés, sans écran', 'Se raconter le meilleur moment de sa journée', 'Faire un compliment sincère à l\'autre devant les enfants', 'Une balade en famille de 20 minutes', 'Préparer le petit-déj de l\'autre', 'Regarder ensemble les photos d\'il y a un an', 'Un câlin de 20 secondes, chronométré', 'Cuisiner une recette ensemble', 'Choisir ensemble la chanson de la semaine', 'Se coucher à la même heure un soir', '10 minutes à parler d\'autre chose que de l\'organisation', 'Dire merci pour une chose précise que l\'autre a faite', 'Faire une corvée que l\'autre déteste, sans rien dire', 'Un apéro au salon après le coucher des enfants', 'Se raconter un article ou un podcast qui nous a marqués', 'Une partie de jeu de société à deux', 'Une danse dans la cuisine', 'Écrire trois choses qu\'on aime chez l\'autre', 'Préparer une petite surprise de 5 minutes', 'Imaginer ensemble le prochain week-end', 'Se masser les épaules 5 minutes', 'Un épisode en entier ensemble, sans téléphone', 'Se rappeler un souvenir de votre rencontre', 'Offrir à l\'autre 30 minutes pour soi', 'Un selfie de famille', 'Demander « qu\'est-ce qui te ferait plaisir cette semaine ? » et le faire', 'Un apéro à deux sur le balcon ou au salon', 'Envoyer à l\'autre une photo qui le fera sourire', 'Lister ensemble vos 5 plats préférés du moment', 'Rêver 5 minutes au prochain voyage', 'Faire le coucher des enfants à deux', 'Un mot doux sur le miroir de la salle de bains', 'Un repas aux bougies, même pour des pâtes', 'Rire ensemble d\'un vieux souvenir', 'Choisir chacun une nouvelle recette à tester', 'Dire « je t\'aime » à un moment inattendu', 'Ranger 10 minutes ensemble, en musique'];
 const N_Q = ['Le plat que {X} réclame après une grosse journée ?', 'Le dessert préféré de {X} ?', 'Ce qui détend le plus {X} le soir ?', 'Le film que {X} pourrait revoir dix fois ?', 'La chanson qui met {X} de bonne humeur ?', 'Le plus beau voyage de {X} ?', 'La destination de rêve de {X} ?', 'Ce qui fait rire {X} à coup sûr ?', 'Le petit-déj idéal de {X} ?', 'La boisson préférée de {X} ?', 'Ce que {X} préfère faire un dimanche ?', 'Le livre ou la série qui a marqué {X} cette année ?', 'La plus grande peur de {X} ?', 'Le meilleur souvenir d\'enfance de {X} ?', 'Le métier que {X} voulait faire petit ?', 'Le moment de la journée préféré de {X} ?', 'Ce qui agace le plus {X} ?', 'Le plat que {X} cuisine le mieux ?', 'La saison préférée de {X} ?', 'Ce que {X} ferait d\'une journée sans obligations ?', 'L\'odeur préférée de {X} ?', 'Le cadeau qui ferait le plus plaisir à {X} en ce moment ?', 'La personne que {X} admire le plus ?', 'Ce dont {X} est le plus fier ou la plus fière cette année ?', 'Le restaurant préféré de {X} ?', 'Le premier concert de {X} ?', 'L\'appli que {X} ouvre le plus ?', 'Ce que {X} ne pourrait jamais manger ?', 'Le surnom d\'enfance de {X} ?', 'La couleur préférée de {X} ?', 'Le sport que {X} aimerait essayer ?', 'Ce qui stresse le plus {X} en ce moment ?', 'Le meilleur moment de la semaine pour {X} ?', 'Le souvenir préféré de {X} avec toi ?', 'Ce que {X} aimerait apprendre ?', 'Le pays où {X} aimerait vivre un an ?', 'Le moment où {X} s\'est senti·e le plus libre ?', 'Ce qui redonne de l\'énergie à {X} ?', 'L\'animal préféré de {X} ?', 'Le dessin animé préféré de {X} enfant ?', 'Le plat de famille préféré de {X} ?', 'Ce que {X} ferait avec 1000 francs à dépenser aujourd\'hui ?', 'La plus belle surprise que {X} ait reçue ?', 'La qualité dont {X} est le plus content·e ?', 'Le défaut que {X} reconnaît volontiers ?', 'Le rituel du soir préféré de {X} ?', 'La tâche ménagère que {X} déteste le plus ?', 'La tâche ménagère que {X} trouve presque agréable ?', 'Le meilleur conseil qu\'on ait donné à {X} ?', 'Ce qui rend {X} nostalgique ?', 'Le week-end idéal de {X} ?', 'Ce que {X} préfère chez les enfants en ce moment ?', 'La ville préférée de {X} ?', 'Ce que {X} commande toujours au resto ?', 'La chanson que {X} chante sous la douche ?', 'Le jeu de société préféré de {X} ?', 'Le premier achat de {X} avec son premier salaire ?', 'La matière préférée de {X} à l\'école ?', 'Le fruit préféré de {X} ?', 'Ce que {X} aimerait faire plus souvent à deux ?', 'Le geste qui fait le plus plaisir à {X} ?', 'L\'endroit où {X} se sent le mieux ?', 'Ce que {X} grignote en cachette ?', 'Le talent caché de {X} ?', 'Le prochain projet dont {X} rêve ?', 'Le film qui fait pleurer {X} ?', 'La meilleure fête de {X} ?', 'La plus grosse bêtise de {X} enfant ?', 'Le parfum de glace préféré de {X} ?', 'Le mot que {X} utilise tout le temps ?', 'L\'heure idéale du réveil pour {X} ?', 'La pizza préférée de {X} ?', 'L\'objet que {X} emporterait sur une île déserte ?', 'Ce qui rassure {X} quand ça va mal ?', 'La personne que {X} appelle en premier pour une bonne nouvelle ?', 'Le vêtement préféré de {X} ?', 'Le meilleur moment de votre dernier week-end, pour {X} ?', 'Ce que {X} aimerait transmettre aux enfants ?', 'L\'épice ou le condiment préféré de {X} ?', 'La chose que {X} remet toujours à plus tard ?'];
 const N_BONS = ['Une grasse mat\' (l\'autre gère le réveil)', 'L\'autre fait le coucher ce soir', 'Une heure rien que pour soi', 'Un petit-déj préparé par l\'autre', 'Mon plat préféré cuisiné par l\'autre', 'Soirée canapé, film de mon choix', 'Un massage de 15 minutes', 'Le resto commandé à la maison', 'Une corvée de mon choix faite par l\'autre', 'Une sieste pendant que l\'autre gère'];
-const N_PTS = { def: 20, quiz: 10, jour: 5 }, N_GOAL = 200, N_BON = 100;
+const N_PTS = { def: 20, quiz: 10, jour: 5 };
+let N_GOAL = 200, N_BON = 100;   // palier choisi dans les réglages ; chaque récompense en vaut la moitié
 let nousView = 'home', nWeek = 0, nMsg = '';
 const otherOf = (w) => (w === 'F' ? 'M' : 'F');
 const whoName = (w) => (w === 'F' ? fam().p1 : fam().p2);
@@ -2084,7 +2110,7 @@ function nqSet(list) {
 }
 const qKnown = (k) => k < '2026-12-12' || !!nqMap[k];
 const qSpicy = (k) => !!(nqMap[k] && nqMap[k].s);
-const qText = (k) => { const n = dayNum(k), s = qSubj(k), x = nqMap[k]; if (!qKnown(k)) return 'La question du jour arrive…'; const t = x && x.s && x.t ? x.t : N_Q[((n * 37) % N_Q.length + N_Q.length) % N_Q.length]; return t.replace('{X}', whoName(s)).replace('{Y}', whoName(otherOf(s))).replace(/([a-zéè])·e\b/g, s === 'M' ? '$1e' : '$1'); };
+const qText = (k) => { const n = dayNum(k), s = qSubj(k), x = nqMap[k]; if (!qKnown(k)) return 'La question du jour arrive…'; const t = x && x.s && x.t ? x.t : N_Q[((n * 37) % N_Q.length + N_Q.length) % N_Q.length]; return t.replace('{X}', whoName(s)).replace('{Y}', whoName(otherOf(s))).replace(/([a-zéè])·e\b/g, isF(s) ? '$1e' : '$1'); };
 const qLabel = (k) => (qSpicy(k) ? 'QUESTION COQUINE DU JOUR' : 'QUESTION DU JOUR');
 const wkOf = (d) => key(monday(d));
 // Les photos de l'autre restent cachées jusqu'au vendredi 20 h de la semaine (les siennes, on les voit tout de suite).
@@ -2154,7 +2180,7 @@ function nPhStyle(o) { if (!o) return ''; if (nHidden(o)) return ' style="backgr
 const nBack = '<button type="button" class="rback" data-c="nview" data-v="home">‹ Nous deux</button>';
 function renderNQuiz() {
   const k = todayK, o = nq(k) || {}, s = qSubj(k), qs = nQState(k), mine = me === s ? 'a' : 'g';
-  let h = nBack + '<h1 class="rtitle">Tu me connais ?</h1><p class="sub" style="margin:-2px 0 14px">Une question par jour. ' + esc(whoName(s)) + ' répond pour ' + (s === 'M' ? 'elle' : 'lui') + ', ' + esc(whoName(otherOf(s))) + ' devine.</p>';
+  let h = nBack + '<h1 class="rtitle">Tu me connais ?</h1><p class="sub" style="margin:-2px 0 14px">Une question par jour. ' + esc(whoName(s)) + ' répond pour ' + (isF(s) ? 'elle' : 'lui') + ', ' + esc(whoName(otherOf(s))) + ' devine.</p>';
   h += '<div class="nq' + (qSpicy(k) ? ' hot' : '') + '" style="cursor:default"><small>' + esc(dayLabel(k).toUpperCase()) + (qSpicy(k) ? ' · QUESTION COQUINE' : '') + '</small><b>' + esc(qText(k)) + '</b></div>';
   const both = o.a && o.g;
   if (!qKnown(k)) h += '<div class="pushl"><span>Connexion nécessaire pour découvrir la question du jour.</span></div>';
@@ -2163,7 +2189,7 @@ function renderNQuiz() {
     h += '<div class="nans"><div><small>' + esc(whoName(s)) + ' a répondu</small><b>' + esc(o.a) + '</b></div><div><small>' + esc(whoName(otherOf(s))) + ' a deviné</small><b>' + esc(o.g) + '</b></div></div>';
     if (o.ok === 1) h += '<div class="nmatch">♥ Vous êtes d\'accord · +' + N_PTS.quiz + ' points pour la cagnotte</div>';
     else if (o.ok === 0) h += '<div class="pushl err"><span>Raté pour aujourd\'hui. Demain, une autre question !</span></div>';
-    else if (me === s) h += '<section class="card"><b>' + esc(whoName(otherOf(s))) + ' a-t-' + (s === 'M' ? 'il' : 'elle') + ' vu juste ?</b><div class="two" style="margin-top:10px"><button class="btn" type="button" data-c="nqok" data-v="1">Oui, c\'est ça</button><button class="btn ghost" type="button" data-c="nqok" data-v="0">Raté</button></div></section>';
+    else if (me === s) h += '<section class="card"><b>' + esc(whoName(otherOf(s))) + ' a-t-' + gOf(otherOf(s)) + ' vu juste ?</b><div class="two" style="margin-top:10px"><button class="btn" type="button" data-c="nqok" data-v="1">Oui, c\'est ça</button><button class="btn ghost" type="button" data-c="nqok" data-v="0">Raté</button></div></section>';
     else h += '<div class="pushl"><span>' + esc(qs.t) + '</span></div>';
   } else if (me && o[mine]) h += '<div class="pushl"><span>Réponse enregistrée. ' + esc(qs.t) + '.</span></div>';
   const ws = monday(today), past = [];
@@ -2316,8 +2342,8 @@ const N_SOIREE = ['Dîner aux bougies une fois le petit couché, même pour des 
 const WX = (c) => c === 0 ? ['Ciel dégagé', 'sun'] : c <= 2 ? ['Quelques nuages', 'sun'] : c === 3 ? ['Ciel couvert', 'grey'] : c <= 48 ? ['Brouillard', 'grey'] : c <= 57 ? ['Bruine', 'rain'] : c <= 67 ? ['Pluie', 'rain'] : c <= 77 ? ['Neige', 'snow'] : c <= 82 ? ['Averses', 'rain'] : c <= 86 ? ['Averses de neige', 'snow'] : ['Orage', 'rain'];
 let wx = store.get('wx', null);
 function wxSet(w) { if (w && typeof w.t === 'number') { wx = w; store.set('wx', w); } }
-const pron = (w) => w === 'M' ? { lui: 'lui', le: 'la', il: 'elle', 'elle-même': 'elle', 'fier·e': 'fier' } : { lui: 'lui', le: 'le', il: 'il', 'elle-même': 'lui', 'fier·e': 'fière' };
-function geste(n, toW, fromW) { const p = pron(toW), q = fromW === 'M' ? 'fière' : 'fier'; return N_GESTES[((n * 7 + (fromW === 'M' ? 3 : 0)) % N_GESTES.length + N_GESTES.length) % N_GESTES.length].replace(/fier·e/g, q).replace(/\{(lui|le|il|elle-même)\}/g, (m, k) => p[k]); }
+const pron = (w) => isF(w) ? { lui: 'lui', le: 'la', il: 'elle', 'elle-même': 'elle', 'fier·e': 'fier' } : { lui: 'lui', le: 'le', il: 'il', 'elle-même': 'lui', 'fier·e': 'fière' };
+function geste(n, toW, fromW) { const p = pron(toW), q = isF(fromW) ? 'fière' : 'fier'; return N_GESTES[((n * 7 + (fromW === 'M' ? 3 : 0)) % N_GESTES.length + N_GESTES.length) % N_GESTES.length].replace(/fier·e/g, q).replace(/\{(lui|le|il|elle-même)\}/g, (m, k) => p[k]); }
 const motOf = (w) => { const o = items['mot' + w]; return o && !o.del && o.txt ? o : null; };
 const coupleSince = () => { const o = items.couple; return o && !o.del && /^\d{4}-\d\d-\d\d$/.test(o.since || '') ? o.since : ''; };
 function ymd(a, b) { let y = b.getFullYear() - a.getFullYear(), m = b.getMonth() - a.getMonth(), d = b.getDate() - a.getDate(); if (d < 0) { m--; d += new Date(b.getFullYear(), b.getMonth(), 0).getDate(); } if (m < 0) { y--; m += 12; } return [y, m, d]; }
@@ -2326,14 +2352,20 @@ const plur = (n, w) => n + ' ' + w + (n > 1 && !/s$/.test(w) ? 's' : '');
 const rnd = (seed) => () => { seed = (Math.imul(seed ^ (seed >>> 15), 0x2c1b3c6d) + 0x6d2b79f5) | 0; return ((seed ^ (seed >>> 13)) >>> 0) / 4294967296; };
 function matinExtras() {
   const n = dayNum(todayK), oth = otherOf(me), out = [];
-  const mot = motOf(oth); if (mot && mot.day < todayK && mot.day >= addKeyDays(todayK, -3)) out.push('mot');
+  const C = conf(), nous = C.nous !== 0;
+  const mot = motOf(oth); if (nous && mot && mot.day < todayK && mot.day >= addKeyDays(todayK, -3)) out.push('mot');
   const since = coupleSince(), anniv = since && since.slice(8) === todayK.slice(8);
-  if (anniv || (since && n % 9 === 0) || (!since && n % 14 === 3)) out.push('since');
-  if ([2, 5].indexOf(((n % 7) + 7) % 7) >= 0 && !(motOf(me) && motOf(me).day === todayK)) out.push('invite');
-  const c = kidObj('cocci'), pool = ['geste', 'pot', 'mot2', 'convo', 'soiree', 'recette', 'defi'].concat(c && !c.born && c.due && c.due >= todayK ? ['bebe'] : []);
+  if (nous && (anniv || (since && n % 9 === 0) || (!since && n % 14 === 3))) out.push('since');
+  if (nous && [2, 5].indexOf(((n % 7) + 7) % 7) >= 0 && !(motOf(me) && motOf(me).day === todayK)) out.push('invite');
+  const c = kidObj('cocci'), pool = (nous ? ['geste', 'pot', 'mot2', 'convo', 'soiree', 'defi'] : []).concat(C.shop !== 0 ? ['recette'] : [], k2On() && c && !c.born && c.due && c.due >= todayK ? ['bebe'] : []);
   const r = rnd(n * 2654435761 >>> 0); for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
   pool.forEach((x) => { if (out.length >= 2) return; if (x === 'recette' && !alive('recipe').length) return; if (x === 'defi' && nDefs(wkOf(today)).every((i) => ndefDone(wkOf(today), i))) return; out.push(x); });
   return out.slice(0, 2);
+}
+function frostTip() {
+  if (!kidsOn()) return 'couvrez-vous bien';
+  const ks = ['k1'].concat(k2On() && kidObj('cocci').born ? ['cocci'] : []);
+  return 'couvrez bien ' + (ks.length > 1 ? 'les enfants' : kidName('k1'));
 }
 function matinHTML() {
   const oth = otherOf(me), n = dayNum(todayK), hr = new Date().getHours();
@@ -2342,12 +2374,12 @@ function matinHTML() {
   const tasks = alive('task').filter((t) => !t.done && t.due && t.due <= todayK), meal = alive('recipe').filter((r) => r.plan === todayK)[0];
   const w = wx && wx.day === todayK ? wx : null, wd = w ? WX(w.code) : null;
   let txt = (w ? (wd[1] === 'sun' ? 'Une belle journée s\'annonce' : wd[1] === 'rain' ? 'Une journée de pluie s\'annonce, parfaite pour se serrer un peu' : wd[1] === 'snow' ? 'Une journée blanche s\'annonce' : 'Une journée douce s\'annonce') : 'Une nouvelle journée commence');
-  txt += evs.length ? ', avec <b>' + (evs.length === 1 ? 'un rendez-vous' : evs.length + ' rendez-vous') + '</b>' : ', sans rendez-vous à l\'agenda';
+  txt += evs.length ? ', avec <b>' + (evs.length === 1 ? 'un rendez-vous' : evs.length + ' rendez-vous') + '</b>' : tabOn('cal') ? ', sans rendez-vous à l\'agenda' : '';
   txt += meal ? ' et <b>' + esc(meal.name.toLowerCase()) + '</b> ce soir. ' : '. ';
   txt += N_CLOSE[(n % N_CLOSE.length + N_CLOSE.length) % N_CLOSE.length];
   let h = '<div class="mt-in"><div class="mt-sun" aria-hidden="true"></div><small class="mt-k">' + esc(dayLabel(todayK).replace(/^aujourd'hui, /i, '').toUpperCase()) + '</small>'
     + '<h1>' + (hr >= 18 ? 'Bonsoir ' : 'Bonjour ') + esc(whoName(me)) + '</h1><p class="mt-p">' + txt + '</p>';
-  if (w) { const tip = w.rain != null ? 'Pluie vers ' + w.rain + ' h : un parapluie' : w.min <= 0 ? 'Gel possible : couvrez bien le petit' : w.max <= 8 ? 'Frais : une écharpe' : ''; h += '<div class="mt-wx"><b>' + Math.round(w.t) + '°</b><span>' + esc(wd[0]) + ' · ' + Math.round(w.min) + '° à ' + Math.round(w.max) + '°' + (tip ? '<br>' + esc(tip) : '') + (w.sunset ? '<br>Coucher du soleil à ' + esc(w.sunset.replace(':', ' h ')) : '') + '</span></div>'; }
+  if (w) { const tip = w.rain != null ? 'Pluie vers ' + w.rain + ' h : un parapluie' : w.min <= 0 ? 'Gel possible : ' + frostTip() : w.max <= 8 ? 'Frais : une écharpe' : ''; h += '<div class="mt-wx"><b>' + Math.round(w.t) + '°</b><span>' + esc(wd[0]) + ' · ' + Math.round(w.min) + '° à ' + Math.round(w.max) + '°' + (tip ? '<br>' + esc(tip) : '') + (w.sunset ? '<br>Coucher du soleil à ' + esc(w.sunset.replace(':', ' h ')) : '') + '</span></div>'; }
   matinExtras().forEach((x) => {
     if (x === 'mot') { const m = motOf(oth); h += '<div class="mt-card mot"><small>UN MOT DE ' + esc(whoName(oth).toUpperCase()) + '</small><div>« ' + esc(m.txt) + ' »</div></div>'; }
     if (x === 'since') { const s = coupleSince(); if (s) { const [y, mo, d] = ymd(parse(s), today), an = s.slice(5) === todayK.slice(5); h += '<div class="mt-card"><small>' + (an ? 'JOYEUX ANNIVERSAIRE' : 'VOUS DEUX') + '</small><div>' + (an ? 'Cela fait ' + plur(y, 'an') + ' aujourd\'hui ♥' : 'Ensemble depuis ' + [y ? plur(y, 'an') : '', mo ? mo + ' mois' : '', d ? plur(d, 'jour') : ''].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' et $1') + '.') + '</div></div>'; } else h += '<button type="button" class="mt-card" data-m="since"><small>VOUS DEUX</small><div>Depuis quand êtes-vous ensemble ? Touchez pour noter la date.</div></button>'; }
@@ -2359,23 +2391,23 @@ function matinHTML() {
     if (x === 'soiree') h += '<div class="mt-card"><small>IDÉE POUR CE SOIR</small><div>' + esc(N_SOIREE[(n % N_SOIREE.length + N_SOIREE.length) % N_SOIREE.length]) + '.</div></div>';
     if (x === 'recette') { const rs = alive('recipe'), rc = rs[(n % rs.length + rs.length) % rs.length]; h += '<button type="button" class="mt-card" data-m="rec" data-id="' + esc(rc.id) + '"><small>ET SI ON CUISINAIT…</small><div>' + esc(rc.name) + '</div></button>'; }
     if (x === 'defi') { const wk = wkOf(today), i = nDefs(wk).filter((j) => !ndefDone(wk, j))[0]; h += '<div class="mt-card"><small>DÉFI DE LA SEMAINE</small><div>' + esc(N_DEF[i]) + '</div></div>'; }
-    if (x === 'invite') h += '<button type="button" class="mt-card" data-m="mot"><small>UN MOT POUR DEMAIN</small><div>Laisse un mot à ' + esc(whoName(oth)) + ' : ' + (oth === 'M' ? 'elle' : 'il') + ' le découvrira demain matin.</div></button>';
+    if (x === 'invite') h += '<button type="button" class="mt-card" data-m="mot"><small>UN MOT POUR DEMAIN</small><div>Laisse un mot à ' + esc(whoName(oth)) + ' : ' + gOf(oth) + ' le découvrira demain matin.</div></button>';
   });
   const lines = evs.slice(0, 5).map((e) => '<span>' + (e.all ? 'journée' : clock(e.s)) + '</span>' + esc(e.title || '(sans titre)'));
   if (tasks.length) lines.push('<span>✓</span>' + plur(tasks.length, 'tâche') + ' à faire' + (tasks.some((t) => t.due < todayK) ? ' (dont en retard)' : ''));
-  if (qKnown(todayK)) { const q = nQState(todayK); if (q.c === 'todo') lines.push('<span>♥</span>' + (qSpicy(todayK) ? 'Question coquine du jour' : 'Question du jour') + ' : ' + esc(q.t.toLowerCase())); }
+  if (tabOn('nous') && qKnown(todayK)) { const q = nQState(todayK); if (q.c === 'todo') lines.push('<span>♥</span>' + (qSpicy(todayK) ? 'Question coquine du jour' : 'Question du jour') + ' : ' + esc(q.t.toLowerCase())); }
   if (lines.length) h += '<div class="mt-lst">' + lines.join('<br>') + '</div>';
   return h + '</div><div class="mt-foot"><button type="button" class="mt-go" data-m="go">Entrer dans le Nid</button></div>';
 }
 function matinTick() {
   const el = $('matin'); if (!el) return;
   if (!el.hidden) { setHTML(el, matinHTML()); return; }
-  if (token && me && store.get('matinDay', '') !== todayK && !$('login')?.offsetParent) { el.hidden = false; setHTML(el, matinHTML()); }
+  if (token && me && !needWiz() && store.get('matinDay', '') !== todayK && !$('login')?.offsetParent) { el.hidden = false; setHTML(el, matinHTML()); }
 }
 function openMot() {
   if (!me) return; const o = motOf(me);
   sh = { kind: 'mot' };
-  openSheet('<div class="grip"></div><h3 id="sh-t">Un mot pour ' + esc(whoName(otherOf(me))) + '</h3><p class="note" style="margin:-4px 0 0">' + (otherOf(me) === 'M' ? 'Elle' : 'Il') + ' le découvrira demain matin en ouvrant l\'app.</p>'
+  openSheet('<div class="grip"></div><h3 id="sh-t">Un mot pour ' + esc(whoName(otherOf(me))) + '</h3><p class="note" style="margin:-4px 0 0">' + (isF(otherOf(me)) ? 'Elle' : 'Il') + ' le découvrira demain matin en ouvrant l\'app.</p>'
     + '<textarea class="field big" id="mot-t" maxlength="200" placeholder="Quelques mots doux…">' + esc(o && o.day === todayK ? o.txt : '') + '</textarea>'
     + '<button class="btn" type="button" data-a="go">Laisser le mot</button><button class="btn text" type="button" data-close>Annuler</button>');
 }
@@ -2498,14 +2530,14 @@ function renderSet() {
   h += '<section class="card"><h2 style="margin-bottom:2px">Rappels</h2><p class="note" style="margin:2px 0 4px">La notification se règle téléphone par téléphone. Les e-mails sont communs à vous deux.</p>'
     + '<div class="tog"><span><b>La veille des rendez-vous</b><small>' + pushSub() + '</small></span><button class="sw" type="button" data-c="pushtog" aria-pressed="' + pushOn() + '" aria-label="Notification la veille des rendez-vous"' + (pushCan() && !pushBusy ? '' : ' disabled') + '><i></i></button></div>'
     + (pushMsg ? '<div class="pushl' + (pushOn() ? '' : ' err') + '"><span>' + esc(pushMsg) + '</span></div>' : '')
-    + '<div class="tog"><span><b>Nous deux, vers 12 h 30</b><small>' + (pushOn() ? 'En semaine, si la question ou la photo du jour manque. Vendredi 20 h : la semaine en images' : 'Active d\'abord la notification ci-dessus') + '</small></span><button class="sw" type="button" data-c="pushmid" aria-pressed="' + (pushOn() && !(pushSt && pushSt.mid === 0)) + '" aria-label="Rappel Nous deux"' + (pushOn() && !pushBusy ? '' : ' disabled') + '><i></i></button></div>'
-    + [['weekly', 'Résumé de la semaine', 'E-mail le dimanche à 19:00 : la semaine qui vient et les tâches à échéance'], ['tasks', 'Tâches à échéance', 'E-mail 3 jours avant, pour la liste À faire']].map((x) => '<div class="tog"><span><b>' + x[1] + '</b><small>' + x[2] + '</small></span><button class="sw" type="button" data-c="rem" data-k="' + x[0] + '" aria-pressed="' + !!s[x[0]] + '" aria-label="' + x[1] + '"><i></i></button></div>').join('')
+    + (!tabOn('nous') ? '' : '<div class="tog"><span><b>Nous deux, vers 12 h 30</b><small>' + (pushOn() ? 'En semaine, si la question ou la photo du jour manque. Vendredi 20 h : la semaine en images' : 'Active d\'abord la notification ci-dessus') + '</small></span><button class="sw" type="button" data-c="pushmid" aria-pressed="' + (pushOn() && !(pushSt && pushSt.mid === 0)) + '" aria-label="Rappel Nous deux"' + (pushOn() && !pushBusy ? '' : ' disabled') + '><i></i></button></div>')
+    + [['weekly', 'Résumé de la semaine', 'E-mail le dimanche soir : la semaine qui vient et les tâches à échéance'], ['tasks', 'Tâches à échéance', 'E-mail 3 jours avant, pour la liste À faire']].map((x) => '<div class="tog"><span><b>' + x[1] + '</b><small>' + x[2] + '</small></span><button class="sw" type="button" data-c="rem" data-k="' + x[0] + '" aria-pressed="' + !!s[x[0]] + '" aria-label="' + x[1] + '"><i></i></button></div>').join('')
     + '<p class="note" style="margin:6px 0 0">Les e-mails partent à chaque personne qui a mis son adresse dans « Ce téléphone ». Destinataires : ' + esc(mailTo(s)) + '.</p></section>';
   const kSub = (id) => { const o = kidObj(id), t = 'Suivi ' + (kType(id) === 'bebe' ? 'bébé' : 'enfant'); if (id === 'cocci' && !o.born) return t + ' · terme ' + (o.due ? 'prévu le ' + fmt(parse(o.due)) : 'à renseigner'); return t + (o.born ? ' · né' + EF(id) + ' le ' + fmt(new Date(o.born)) : ''); };
   h += '<section class="card"><h2 style="margin-bottom:2px">Enfants</h2>'
-    + srow('kfiche', esc(kidName('k1')), kSub('k1'), ' data-id="k1"')
-    + srow('kfiche', esc(cLong()), kSub('cocci'), ' data-id="cocci"')
-    + (!k.born ? srow('born', '+ Ajouter', 'Naissance : date, heure, prénom, poids, taille') : srow('kid', 'Naissance de ' + esc(cname()), fmt(new Date(k.born)) + (k.w ? ' · ' + k.w + ' g' : '') + (k.h ? ' · ' + k.h + ' cm' : '')))
+    + (kidsOn() ? srow('kfiche', esc(kidName('k1')), kSub('k1'), ' data-id="k1"') : '<p class="note" style="margin:6px 0">Aucun enfant suivi.</p>')
+    + (k2On() ? srow('kfiche', esc(cLong()), kSub('cocci'), ' data-id="cocci"') : '')
+    + (!k2On() ? srow('wiz', kidsOn() ? '+ Ajouter un enfant' : '+ Suivre un enfant', 'Dans « Personnaliser le Nid »') : !k.born ? srow('born', '+ Ajouter', 'Naissance : date, heure, prénom, poids, taille') : srow('kid', 'Naissance de ' + esc(cname()), fmt(new Date(k.born)) + (k.w ? ' · ' + k.w + ' g' : '') + (k.h ? ' · ' + k.h + ' cm' : '')))
     + '</section>';
   h += '<section class="card"><h2 style="margin-bottom:2px">Listes de courses</h2>'
     + lists().map((l) => { const n = alive('shop').filter((x) => x.list === l.id && !x.done).length; return srow('sledit', esc(l.name), n + ' article' + (n > 1 ? 's' : '') + ' à acheter', ' data-id="' + esc(l.id) + '"'); }).join('')
@@ -2513,12 +2545,16 @@ function renderSet() {
   h += '<section class="card"><h2 style="margin-bottom:2px">Listes de tâches</h2>'
     + tlists().map((l) => { const n = alive('task').filter((t) => tlOf(t) === l.id && !t.done).length; return srow('tledit', esc(l.name), n + ' tâche' + (n > 1 ? 's' : '') + ' à faire', ' data-id="' + esc(l.id) + '"'); }).join('')
     + srow('tlnew', '+ Nouvelle liste', '') + '</section>';
+  { const C = conf(); h += '<section class="card"><h2 style="margin-bottom:2px">Votre Nid</h2>'
+    + srow('wiz', 'Personnaliser le Nid', 'Enfants, ville' + (C.city ? ' (' + esc(C.city) + ')' : '') + ', onglets, Nous deux')
+    + (tabOn('cal') ? '' : '<p class="note" style="margin:6px 0 0">L\'onglet Agenda s\'active avec un agenda Google partagé : son ID se met dans l\'onglet Réglages du classeur Google, puis menu Le Nid &gt; Installer.</p>')
+    + '</section>'; }
   h += '<section class="card"><h2 style="margin-bottom:2px">Partage et accès</h2>'
     + srow('devs', 'Appareils connectés', 'Voir et retirer les téléphones qui ont accès')
     + srow('share', 'Installer sur un autre téléphone', 'Seules vos deux adresses e-mail peuvent se connecter')
     + srow('syncnow', 'Synchroniser maintenant', 'Envoie et récupère les dernières modifications')
     + '</section>';
-  h += '<p class="note" style="text-align:center">Le Nid · version du 10 déc. 2026</p>';
+  h += '<p class="note" style="text-align:center">Le Nid · version du 12 déc. 2026</p>';
   setHTML($('v-set'), h);
 }
 const calTried = {};
@@ -2567,6 +2603,111 @@ function askMe() {
   sh = { kind: 'me' };
   openSheet('<div class="grip"></div><h3 id="sh-t">Qui utilise ce téléphone ?</h3><p>Pour savoir qui a ajouté un article ou coché une tâche. On ne te le redemandera pas.</p><div class="two"><button class="btn" type="button" data-a="me" data-v="F">' + esc(fam().p1) + '</button><button class="btn" type="button" data-a="me" data-v="M">' + esc(fam().p2) + '</button></div>');
 }
+
+
+/* ---------- Personnaliser le Nid (première ouverture, puis Réglages) ---------- */
+function wizTick() { if (pulledOnce && needWiz() && $('sheet').hidden) openWiz(); }
+function openWiz() {
+  const c = conf(), k1 = kidObj('k1'), k2 = kidObj('cocci'), first = !(items.conf && !items.conf.del);
+  const bd = (o) => o.born ? key(new Date(o.born)) : '';
+  sh = { kind: 'wiz', step: 0, first: first, n: first ? 1 : c.kids === 0 ? 0 : c.k2 === 0 ? 1 : 2,
+    k: [{ name: k1.name || '', fem: k1.fem ? 1 : 0, type: kType('k1'), d: bd(k1) },
+        { name: k2.name || '', fem: k2.fem ? 1 : 0, type: k2.born || kType('cocci') === 'enfant' ? kType('cocci') : 'attente', d: k2.born ? bd(k2) : (k2.due || '') }],
+    city: c.city || '', lat: c.lat, lon: c.lon, res: null, q: c.city || '', err: '',
+    m: { shop: c.shop !== 0, nous: c.nous !== 0, cal: c.cal !== 0, todo: c.todo !== 0 }, spicy: c.spicy === 1, goal: Number(c.goal) || 200 };
+  if (first) { sh.k[0].type = 'enfant'; sh.k[1].type = 'attente'; }
+  wizShow();
+}
+function wizRead() {
+  if (!sh || sh.kind !== 'wiz') return;
+  [0, 1].forEach((i) => { const n = $('wz-n' + i), d = $('wz-d' + i); if (n) sh.k[i].name = n.value.trim().slice(0, 40); if (d) sh.k[i].d = d.value; });
+  const q = $('wz-q'); if (q) sh.q = q.value.trim().slice(0, 60);
+}
+const wzChips = (a, i, opts, cur) => '<div class="chips" style="margin:2px 0 4px">' + opts.map((o) => '<button class="chip" type="button" data-a="' + a + '" data-i="' + i + '" data-v="' + o[0] + '" aria-pressed="' + (String(cur) === String(o[0])) + '">' + o[1] + '</button>').join('') + '</div>';
+const wzTog = (k, title, sub, on, dis) => '<div class="tog"><span><b>' + title + '</b><small>' + sub + '</small></span><button class="sw" type="button" data-a="mod" data-v="' + k + '" aria-pressed="' + !!on + '" aria-label="' + title + '"' + (dis ? ' disabled' : '') + '><i></i></button></div>';
+function wizShow() {
+  const st = sh.step, dots = '<p class="note" style="margin:-4px 0 2px">Étape ' + (st + 1) + ' sur 3</p>';
+  let h = '<div class="grip"></div><h3 id="sh-t">' + (sh.first ? 'Bienvenue dans votre Nid' : 'Personnaliser le Nid') + '</h3>' + dots;
+  if (st === 0) {
+    h += '<p>' + (sh.first ? 'Quelques réglages pour que l\'app soit la vôtre. Tout se change ensuite dans Réglages. ' : '') + 'Combien d\'enfants voulez-vous suivre ?</p>'
+      + wzChips('n', 0, [[0, 'Aucun'], [1, 'Un'], [2, 'Deux']], sh.n);
+    for (let i = 0; i < sh.n; i++) {
+      const k = sh.k[i], types = [['enfant', 'Enfant · repas, sommeil'], ['bebe', 'Bébé · tétées, dodos']].concat(i === 1 ? [['attente', 'À naître']] : []);
+      h += '<section class="card" style="margin:4px 0 0;display:flex;flex-direction:column;gap:10px"><h2 style="margin:0">' + (sh.n > 1 ? (i ? 'Deuxième enfant' : 'Premier enfant') : 'Votre enfant') + '</h2>'
+        + '<label class="lab" for="wz-n' + i + '">Prénom' + (k.type === 'attente' ? ' (ou surnom en attendant)' : '') + '</label><input class="field" id="wz-n' + i + '" value="' + esc(k.name) + '" autocomplete="off" placeholder="' + (k.type === 'attente' ? 'Ex. : Petit pois' : 'Prénom') + '">'
+        + wzChips('fem', i, [[1, 'Fille'], [0, 'Garçon']], k.fem)
+        + '<div class="lab">Suivi</div>' + wzChips('type', i, types, k.type)
+        + '<label class="lab" for="wz-d' + i + '">' + (k.type === 'attente' ? 'Terme prévu' : 'Date de naissance (facultatif)') + '</label><input class="field" type="date" id="wz-d' + i + '" value="' + esc(k.d) + '"></section>';
+    }
+    h += (sh.err ? '<p class="lgerr">' + esc(sh.err) + '</p>' : '') + '<button class="btn" type="button" data-a="next">Continuer</button>';
+  } else if (st === 1) {
+    h += '<p>Votre ville, pour la météo de l\'écran du matin. Elle reste dans votre classeur Google.</p>'
+      + '<form id="wz-f" class="two" style="grid-template-columns:minmax(0,1fr) auto"><input class="field" id="wz-q" value="' + esc(sh.q) + '" placeholder="Ex. : Namur" autocomplete="off" enterkeyhint="search"><button class="chip" type="submit" style="height:48px;padding:0 18px">Chercher</button></form>'
+      + (sh.res === 'busy' ? '<p class="note">Recherche…</p>' : '')
+      + (Array.isArray(sh.res) ? (sh.res.length ? '<div style="display:flex;flex-direction:column;gap:6px">' + sh.res.map((r, i) => '<button class="chip" type="button" data-a="pick" data-i="' + i + '" style="height:auto;min-height:44px;text-align:left;justify-content:flex-start">' + esc(r.label) + '</button>').join('') + '</div>' : '<p class="note">Aucune ville trouvée. Essaie un autre nom.</p>') : '')
+      + (sh.city && sh.lat != null ? '<p class="note" style="color:var(--green);font-weight:700">✓ ' + esc(sh.city) + '</p>' : '')
+      + (sh.err ? '<p class="lgerr">' + esc(sh.err) + '</p>' : '')
+      + '<button class="btn" type="button" data-a="next">' + (sh.city && sh.lat != null ? 'Continuer' : 'Passer') + '</button><button class="btn text" type="button" data-a="prev">Retour</button>';
+  } else {
+    const calOk = fam().calOn !== 0;
+    h += '<p>Les onglets de votre Nid.</p>'
+      + wzTog('shop', 'Repas', 'Recettes, menus de la semaine, listes de courses', sh.m.shop)
+      + wzTog('nous', 'Nous deux', 'Question du jour, défis, photos, cagnotte de récompenses', sh.m.nous)
+      + (sh.m.nous ? '<div style="margin:0 0 4px 14px;display:flex;flex-direction:column;gap:8px">' + wzTog('spicy', 'Questions coquines', 'De temps en temps, découvertes le jour même', sh.spicy)
+        + '<div class="lab">Palier des récompenses</div>' + wzChips('goal', 0, [[100, '100 pts'], [200, '200 pts'], [300, '300 pts']], sh.goal) + '</div>' : '')
+      + wzTog('cal', 'Agenda', calOk ? 'Votre agenda Google partagé' : 'À activer d\'abord dans le classeur Google (onglet Réglages)', sh.m.cal && calOk, !calOk)
+      + wzTog('todo', 'À faire', 'Listes de tâches, avec échéances et rappels', sh.m.todo)
+      + '<button class="btn" type="button" data-a="done" style="margin-top:6px">' + (sh.first ? 'C\'est parti' : 'Enregistrer') + '</button><button class="btn text" type="button" data-a="prev">Retour</button>';
+  }
+  if (!sh.first) h += '<button class="btn text" type="button" data-close>Annuler</button>';
+  openSheet(h);
+}
+async function wizSearch() {
+  wizRead();
+  if (sh.q.length < 2) return;
+  sh.res = 'busy'; sh.err = ''; wizShow();
+  try {
+    const r = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=6&language=fr&format=json&name=' + encodeURIComponent(sh.q));
+    const j = await r.json();
+    if (!sh || sh.kind !== 'wiz') return;
+    sh.res = (j.results || []).filter((x) => isFinite(x.latitude) && isFinite(x.longitude)).map((x) => ({ name: String(x.name || ''), label: [x.name, x.admin1, x.country].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(', '), lat: Math.round(x.latitude * 100) / 100, lon: Math.round(x.longitude * 100) / 100 }));
+  } catch (e) { if (sh && sh.kind === 'wiz') { sh.res = null; sh.err = navigator.onLine ? 'Recherche impossible pour le moment.' : 'Il faut du réseau pour chercher.'; } }
+  if (sh && sh.kind === 'wiz') wizShow();
+}
+SH.wiz = (a, b) => {
+  wizRead();
+  const i = b && b.dataset.i != null ? Number(b.dataset.i) : 0;
+  if (a === 'n') { sh.n = Number(b.dataset.v); sh.err = ''; return wizShow(); }
+  if (a === 'fem') { sh.k[i].fem = Number(b.dataset.v); return wizShow(); }
+  if (a === 'type') { sh.k[i].type = b.dataset.v; return wizShow(); }
+  if (a === 'pick') { const r = sh.res[i]; if (r) { sh.city = r.name; sh.lat = r.lat; sh.lon = r.lon; sh.q = r.name; sh.res = null; } return wizShow(); }
+  if (a === 'mod') { const k = b.dataset.v; if (k === 'spicy') sh.spicy = !sh.spicy; else sh.m[k] = !sh.m[k]; return wizShow(); }
+  if (a === 'goal') { sh.goal = Number(b.dataset.v); return wizShow(); }
+  if (a === 'prev') { sh.step = Math.max(0, sh.step - 1); sh.err = ''; return wizShow(); }
+  if (a === 'next') {
+    if (sh.step === 0) {
+      for (let j = 0; j < sh.n; j++) {
+        if (!sh.k[j].name) { sh.err = 'Il manque un prénom' + (sh.k[j].type === 'attente' ? ' (ou un surnom)' : '') + '.'; wizShow(); const f = $('wz-n' + j); if (f) f.focus(); return; }
+        if (sh.k[j].type === 'attente' && !DAY_RE.test(sh.k[j].d)) { sh.err = 'Indique le terme prévu.'; wizShow(); return; }
+      }
+    }
+    sh.step++; sh.err = ''; return wizShow();
+  }
+  if (a !== 'done') return;
+  const W = sh; closeSheet();
+  const born = (d) => DAY_RE.test(d || '') && d <= todayK ? atTime(parse(d).getTime(), '12:00') : null;
+  if (W.n >= 1) { const k = W.k[0], o = kidObj('k1'); putItem(Object.assign({}, o, { id: 'k1', t: 'kid', name: k.name, fem: k.fem ? 1 : 0, type: k.type === 'bebe' ? 'bebe' : 'enfant', born: born(k.d) || (o.born && key(new Date(o.born)) === k.d ? o.born : null) })); }
+  if (W.n >= 2) {
+    const k = W.k[1], o = kidObj('cocci');
+    if (k.type === 'attente') putItem(Object.assign({}, o, { id: 'cocci', t: 'kid', name: k.name, fem: k.fem ? 1 : 0, type: 'bebe', born: null, due: k.d }));
+    else putItem(Object.assign({}, o, { id: 'cocci', t: 'kid', name: k.name, fem: k.fem ? 1 : 0, type: k.type, born: born(k.d) || o.born || (k.type === 'enfant' ? Date.now() : null) || Date.now() }));
+  }
+  const old = items.conf && !items.conf.del ? items.conf : {};
+  putItem(Object.assign({}, old, { id: 'conf', t: 'set', kids: W.n ? 1 : 0, k2: W.n >= 2 ? 1 : 0, shop: W.m.shop ? 1 : 0, nous: W.m.nous ? 1 : 0, cal: W.m.cal ? 1 : 0, todo: W.m.todo ? 1 : 0, spicy: W.spicy ? 1 : 0, goal: W.goal, city: W.city || '', lat: W.lat != null && W.city ? W.lat : '', lon: W.lon != null && W.city ? W.lon : '' }));
+  kid = 'k1'; store.set('kid', kid);
+  if (W.first) { tab = TABS.filter(tabOn)[0] || 'set'; renderAll(); window.scrollTo(0, 0); }
+};
+$('sheetbox').addEventListener('submit', (e) => { if (e.target.id === 'wz-f') { e.preventDefault(); wizSearch(); } });
 
 /* ===================== Clics des écrans Le Nid ===================== */
 function onC(e) {
@@ -2624,6 +2765,7 @@ function onC(e) {
   else if (c === 'tledit') openTList(id);
   else if (c === 'share') openShare();
   else if (c === 'kfiche') openFiche(id);
+  else if (c === 'wiz') openWiz();
   else if (c === 'devs') openDevices();
   else if (c === 'logout') openLogout();
   else if (c === 'syncnow') { lastSync = 'idle'; push(); pull(); }
@@ -2651,6 +2793,12 @@ $('runbox').addEventListener('click', (e) => { const b = e.target.closest('[data
 /* ---------- Rendu global ---------- */
 const VIEWS = ['v-today', 'v-week', 'v-evo', 'c-pre', 'c-today', 'c-week', 'c-evo', 'v-shop', 'v-nous', 'v-cal', 'v-todo', 'v-set'];
 function showViews() {
+  const on = TABS.filter(tabOn);
+  document.querySelectorAll('.tab').forEach((t) => { t.hidden = !tabOn(t.dataset.v); });
+  document.querySelector('nav div').style.setProperty('--nt', Math.max(1, on.length));
+  if (!tabOn(tab)) tab = on[0] || 'set';
+  if (kid === 'cocci' && !k2On()) kid = 'k1';
+  $('k-k1').parentElement.hidden = !k2On();
   ek = kType(kid) === 'enfant' ? kid : 'k1'; bkid = kType(kid) === 'bebe' ? kid : (kType('cocci') === 'bebe' ? 'cocci' : 'k1');
   const born = !!bk().born || bkid === 'k1';
   const vis = tab !== 'kids' ? 'v-' + tab : kType(kid) === 'enfant' ? 'v-' + sub : (!born ? 'c-pre' : 'c-' + sub);
@@ -2667,6 +2815,7 @@ function showViews() {
   document.querySelectorAll('.tab').forEach((t) => { if (t.dataset.v === tab) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); });
 }
 function renderAll() {
+  N_GOAL = Math.max(50, Math.min(1000, Number(conf().goal) || 200)); N_BON = Math.round(N_GOAL / 2);
   showViews();
   if (tab === 'kids' && kType(kid) === 'enfant') {
     if (sub === 'today') {
@@ -2755,8 +2904,9 @@ function openLogin(msg, step) {
   if (msg) sh.msg = msg;
   msg = sh.msg;
   const st = sh.step || 'mail';
-  let h = '<div class="grip"></div><div class="lgtop">' + document.querySelector('.brand svg').outerHTML.replace('width="22" height="22"', 'width="44" height="44"') + '<h3 id="sh-t">' + (st === 'mail' ? 'Connexion à Le Nid' : 'Ton code') + '</h3></div>';
-  if (st === 'mail') {
+  let h = '<div class="grip"></div><div class="lgtop">' + document.querySelector('.brand svg').outerHTML.replace('width="22" height="22"', 'width="44" height="44"') + '<h3 id="sh-t">' + (st === 'mail' ? 'Connexion à Le Nid' : st === 'nid' ? 'Votre lien d\'installation' : 'Ton code') + '</h3></div>';
+  if (st === 'nid') {}
+  else if (st === 'mail') {
     h += '<p>' + esc(msg || 'Entre ton adresse e-mail. Si elle est autorisée, tu reçois un code à 6 chiffres.') + '</p>'
       + '<label class="lab" for="lg-e">Adresse e-mail</label><input class="field" id="lg-e" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" value="' + esc(sh.email) + '" placeholder="prenom.nom@gmail.com">'
       + (sh.err ? '<p class="lgerr">' + esc(sh.err) + '</p>' : '')
@@ -2768,14 +2918,24 @@ function openLogin(msg, step) {
       + '<button class="btn" type="button" data-a="verify"' + (sh.busy ? ' disabled' : '') + '>' + (sh.busy ? 'Vérification…' : 'Se connecter') + '</button>'
       + '<button class="btn text" type="button" data-a="back">Changer d\'adresse ou renvoyer un code</button>';
   }
-  h += (token ? '<button class="btn text" type="button" data-close>Fermer</button>' : '<p class="note" style="text-align:center">Accès réservé à la famille.</p>');
+  if (st === 'nid') {
+    h += '<p>Colle le lien reçu pour installer votre Nid (il contient « #n= »).</p><label class="lab" for="lg-n">Lien d\'installation</label><input class="field" id="lg-n" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="https://…#n=AKfycb…">'
+      + (sh.err ? '<p class="lgerr">' + esc(sh.err) + '</p>' : '') + '<button class="btn" type="button" data-a="nidok">Valider</button><button class="btn text" type="button" data-a="back">Retour</button>';
+  }
+  h += (token ? '<button class="btn text" type="button" data-close>Fermer</button>' : st === 'mail' ? '<button class="btn text" type="button" data-a="nid">' + (nidId() ? 'Changer de Nid (lien d\'installation)' : 'J\'ai un lien d\'installation') + '</button><p class="note" style="text-align:center">Accès réservé à la famille.</p>' : '');
   openSheet(h);
-  const f = $(st === 'mail' ? 'lg-e' : 'lg-c'); if (f && !sh.busy) setTimeout(() => { try { f.focus(); } catch (e) {} }, 50);
+  const f = $(st === 'mail' ? 'lg-e' : st === 'nid' ? 'lg-n' : 'lg-c'); if (f && !sh.busy) setTimeout(() => { try { f.focus(); } catch (e) {} }, 50);
 }
 const openSetup = (msg) => openLogin(msg);
 SH.login = async (a) => {
   if (sh.busy) return;
   if (a === 'back') { openLogin(null, { step: 'mail', err: '' }); return; }
+  if (a === 'nid') { openLogin(null, { step: 'nid', err: '' }); return; }
+  if (a === 'nidok') {
+    const id = nidFrom($('lg-n').value);
+    if (!id) { sh.err = 'Ce lien ne contient pas l\'adresse d\'un Nid. Copie le lien complet.'; openLogin(); return; }
+    wipeLocal(); store.set('api', id); location.replace(location.pathname + '#n=' + id); location.reload(); return;
+  }
   if (!navigator.onLine) { sh.err = 'Il faut du réseau pour se connecter.'; openLogin(); return; }
   if (a === 'send') {
     const email = ($('lg-e').value || '').trim().toLowerCase();
@@ -2800,7 +2960,7 @@ SH.login = async (a) => {
 };
 $('sheetbox').addEventListener('keydown', (e) => {
   if (e.key !== 'Enter' || !sh || sh.kind !== 'login') return;
-  e.preventDefault(); SH.login(sh.step === 'code' ? 'verify' : 'send');
+  e.preventDefault(); SH.login(sh.step === 'code' ? 'verify' : sh.step === 'nid' ? 'nidok' : 'send');
 });
 
 /* ---------- Appareils connectés ---------- */
@@ -2833,8 +2993,8 @@ function openLogout() {
 SH.logout = async (a) => {
   if (a !== 'go') return;
   try { const j = await postDevices({}); const mine = (j.devices || []).find((d) => d.me); if (mine) await postDevices({ revoke: mine.id }); } catch (e) {}
-  try { Object.keys(localStorage).filter((x) => x.indexOf('nid.') === 0).forEach((x) => localStorage.removeItem(x)); } catch (e) {}
-  location.replace(location.pathname);
+  const nid = nidId(); wipeLocal(); if (nid) store.set('api', nid);
+  location.replace(location.pathname + (nid ? '#n=' + nid : ''));
 };
 $('sheet').addEventListener('click', async (e) => {
   const t = e.target;

@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Installer Le Nid</title>
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f7f3ea;--ink:#1f2a24;--mut:#5b6660;--line:#e2dccd;--green:#1f4d3a;--sage:#dcebd9;--red:#c8483f;--warm:#fdf1e6}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg)}
+body{color:var(--ink);font:16px/1.55 'DM Sans',system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}
+.wrap{max-width:760px;margin:0 auto;padding:28px max(5vw,18px,env(safe-area-inset-left,0px)) 60px}
+header{display:flex;align-items:center;gap:14px;margin-bottom:8px}
+h1{margin:0;font:600 34px/1.1 Fraunces,Georgia,serif;color:var(--green);letter-spacing:-.01em}
+h2{margin:0;font:600 22px/1.2 Fraunces,Georgia,serif;color:var(--green)}
+.lead{font-size:18px;color:var(--mut);margin:6px 0 22px}
+.facts{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 26px;padding:0;list-style:none}
+.facts li{background:#fff;border:1px solid var(--line);border-radius:18px;padding:6px 14px;font-size:14px;font-weight:700;color:#3d4741}
+.warn{background:var(--warm);color:#8a4a1c;border-radius:16px;padding:14px 16px;font-weight:600;margin:0 0 22px}
+.warn .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.step{display:grid;grid-template-columns:44px minmax(0,1fr);gap:16px;background:#fff;border:1px solid var(--line);border-radius:22px;padding:20px;margin-bottom:14px}
+.num{width:44px;height:44px;border-radius:22px;background:var(--green);color:#fff;display:grid;place-items:center;font:600 20px Fraunces,Georgia,serif}
+.step p{margin:8px 0 0}
+.step ol,.step ul{margin:10px 0 0;padding-left:20px}
+.step li{margin:4px 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:24px;border:0;background:var(--green);color:#fff;font:700 16px 'DM Sans',sans-serif;text-decoration:none;cursor:pointer;margin-top:12px}
+.btn.ghost{background:#fff;color:var(--green);border:1.5px solid var(--green)}
+.btn[aria-disabled=true]{opacity:.45;pointer-events:none}
+.k{display:inline-block;background:var(--sage);color:var(--green);border-radius:8px;padding:0 7px;font-weight:700;font-size:14.5px}
+.note{color:var(--mut);font-size:14px}
+table{border-collapse:collapse;width:100%;margin-top:10px;font-size:14.5px}
+td{border-top:1px solid var(--line);padding:7px 8px;vertical-align:top}
+td:first-child{font-weight:700;width:42%}
+.tw{overflow-x:auto}
+input.field{width:100%;height:50px;border-radius:14px;border:1px solid var(--line);background:var(--bg);font:15px ui-monospace,Menlo,monospace;padding:0 14px;margin-top:12px}
+.err{color:var(--red);font-weight:700;margin-top:8px}
+.done{display:none;margin-top:16px;border-top:1px solid var(--line);padding-top:16px}
+.done.on{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center}
+.link{font:13px ui-monospace,Menlo,monospace;word-break:break-all;background:var(--bg);border-radius:12px;padding:10px 12px;margin:8px 0 0}
+#qr{background:#fff;padding:8px;border-radius:12px;border:1px solid var(--line)}
+#qr img,#qr canvas{display:block;width:150px;height:150px}
+details{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px 18px;margin-top:10px}
+summary{font-weight:700;cursor:pointer}
+footer{margin-top:28px;text-align:center}
+@media(max-width:600px){.step{grid-template-columns:minmax(0,1fr)}.done.on{grid-template-columns:minmax(0,1fr)}h1{font-size:30px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <svg width="52" height="52" viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="27" fill="#1f4d3a"/><circle cx="47" cy="58" r="16" fill="#cfe3cf"/><circle cx="76" cy="64" r="12" fill="#e0574c"/><path d="M22 66 Q60 108 98 66 Z" fill="#e9c98f"/></svg>
+    <h1>Installer Le Nid</h1>
+  </header>
+  <p class="lead">L'app de votre famille : suivi des enfants, repas et courses, « Nous deux », à faire. Vos données restent sur <b>votre</b> compte Google : personne d'autre ne peut les lire.</p>
+  <ul class="facts"><li>Gratuit, sans abonnement</li><li>15 minutes, une seule fois</li><li>Sur un ordinateur</li><li>Un compte Google</li></ul>
+
+  <div class="warn" id="mobile" hidden>
+    Vous êtes sur un téléphone. Les étapes 1 à 4 se font sur un ordinateur : Google ne permet pas de publier un script depuis un téléphone. Ouvrez cette page sur votre ordinateur, par exemple avec WhatsApp Web.
+    <div class="row"><a class="btn" id="mail" href="#">M'envoyer ce lien par e-mail</a><button class="btn ghost" type="button" id="copyp">Copier le lien</button></div>
+  </div>
+
+  <section class="step"><div class="num">1</div><div>
+    <h2>Créez votre copie du Nid</h2>
+    <p>Connectez-vous d'abord au compte Google qui gardera vos données (un seul des deux parents). Puis :</p>
+    <a class="btn" id="copy" href="#" target="_blank" rel="noopener">Créer ma copie du Nid</a>
+    <p class="note" id="copynote">Google demande « Copier le document ? » : cliquez sur <span class="k">Créer une copie</span>. Le script « Apps Script » est copié avec.</p>
+  </div></section>
+
+  <section class="step"><div class="num">2</div><div>
+    <h2>Remplissez l'onglet « Réglages »</h2>
+    <p>Dans votre copie, onglet <span class="k">Réglages</span>, colonne Valeur :</p>
+    <div class="tw"><table>
+      <tr><td>Prénoms des deux parents</td><td>Affichés dans l'app.</td></tr>
+      <tr><td>E-mails des deux parents</td><td>Les seules adresses qui pourront se connecter (un code y est envoyé).</td></tr>
+      <tr><td>Le parent est…</td><td><i>il</i> ou <i>elle</i>, pour accorder les messages.</td></tr>
+      <tr><td>Fuseau horaire</td><td>En Belgique : <span class="k">Europe/Brussels</span>.</td></tr>
+      <tr><td>Agenda Google partagé</td><td>Facultatif. Vide : pas d'onglet Agenda.</td></tr>
+      <tr><td>Heures des rappels</td><td>Gardez les valeurs proposées si elles vous vont.</td></tr>
+    </table></div>
+    <p>Puis menu <span class="k">Le Nid</span> (dans la barre des menus, quelques secondes après l'ouverture) &gt; <span class="k">1. Installer</span>.</p>
+    <p class="note">La première fois, Google demande une autorisation : <b>Continuer</b>, choisissez votre compte. S'il affiche « Google n'a pas validé cette application », cliquez sur <b>Paramètres avancés</b>, puis <b>Accéder à Le Nid (non sécurisé)</b>, puis <b>Autoriser</b>. C'est normal : c'est votre propre copie, que Google n'a pas examinée. Relancez ensuite <span class="k">1. Installer</span> si le message « C'est installé » ne s'est pas affiché.</p>
+  </div></section>
+
+  <section class="step"><div class="num">3</div><div>
+    <h2>Publiez votre script</h2>
+    <ol>
+      <li>Menu <span class="k">Extensions</span> &gt; <span class="k">Apps Script</span> : un nouvel onglet s'ouvre.</li>
+      <li>En haut à droite : <span class="k">Déployer</span> &gt; <span class="k">Nouveau déploiement</span>.</li>
+      <li>Roue dentée à côté de « Sélectionner le type » : <span class="k">Application Web</span>.</li>
+      <li><b>Exécuter en tant que</b> : <span class="k">Moi</span>. <b>Qui a accès</b> : <span class="k">Tout le monde</span>.</li>
+      <li><span class="k">Déployer</span> (autorisez si Google le redemande), puis copiez l'<b>URL de l'application Web</b> : elle finit par <b>/exec</b>.</li>
+    </ol>
+    <p class="note">« Tout le monde » permet à vos téléphones de joindre le script. Sans le code reçu par e-mail, l'adresse ne donne accès à rien.</p>
+  </div></section>
+
+  <section class="step"><div class="num">4</div><div>
+    <h2>Collez l'adresse ici</h2>
+    <input class="field" id="exec" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false">
+    <div class="err" id="err" hidden></div>
+    <div class="done" id="done">
+      <div>
+        <b>Votre lien d'installation</b>
+        <div class="link" id="link"></div>
+        <a class="btn" id="wa" href="#" target="_blank" rel="noopener">Envoyer par WhatsApp</a>
+        <button class="btn ghost" type="button" id="copyl">Copier</button>
+        <p class="note">Gardez-le : il sert à installer l'app sur chaque téléphone. Vous pouvez aussi le coller dans l'onglet Réglages, ligne « Adresse de l'application Web », pour le retrouver avec le menu Le Nid &gt; 2. Mon lien d'installation.</p>
+      </div>
+      <div><div id="qr" aria-label="Code QR du lien"></div><p class="note" style="text-align:center;margin:6px 0 0">À scanner<br>avec le téléphone</p></div>
+    </div>
+  </div></section>
+
+  <section class="step"><div class="num">5</div><div>
+    <h2>Sur vos deux téléphones</h2>
+    <ul>
+      <li><b>iPhone</b> : ouvrez le lien dans <b>Safari</b>, touchez <span class="k">Partager</span> puis <span class="k">Sur l'écran d'accueil</span>.</li>
+      <li><b>Android</b> : ouvrez le lien dans <b>Chrome</b>, menu ⋮ puis <span class="k">Installer l'application</span>.</li>
+      <li>Ouvrez Le Nid depuis l'écran d'accueil et entrez votre adresse e-mail : vous recevez un code à 6 chiffres.</li>
+      <li>Le premier connecté choisit les enfants, la ville et les onglets. Tout se change ensuite dans Réglages.</li>
+    </ul>
+    <p class="note">Si l'app ne reconnaît pas votre adresse e-mail, touchez <b>J'ai un lien d'installation</b> sur l'écran de connexion et collez votre lien.</p>
+  </div></section>
+
+  <h2 style="margin:26px 0 4px">En cas de souci</h2>
+  <details><summary>Le menu « Le Nid » n'apparaît pas</summary><p>Rechargez la page du classeur et attendez quelques secondes : le menu apparaît après le chargement.</p></details>
+  <details><summary>Le code n'arrive pas</summary><p>Regardez dans les indésirables. L'adresse tapée dans l'app doit être exactement celle de l'onglet Réglages. Si vous corrigez l'onglet, relancez Le Nid &gt; 1. Installer.</p></details>
+  <details><summary>Changer un prénom, une adresse ou l'heure des rappels</summary><p>Modifiez l'onglet Réglages, puis Le Nid &gt; 1. Installer. Les enfants, la ville et les onglets se changent dans l'app (Réglages &gt; Personnaliser le Nid).</p></details>
+  <details><summary>Où sont nos données ?</summary><p>Dans votre classeur Google (onglets Suivi et Elements) et, pour les photos, dans un dossier « Le Nid · photos » de votre Google Drive. L'app elle-même ne garde rien ailleurs.</p></details>
+  <footer class="note">Le Nid</footer>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+'use strict';
+(function () {
+  // Classeur modèle (vide, sans données) que chaque famille copie.
+  var TEMPLATE = '1fwfziJO34c9Koh71oGIFGSbk7ItAebf2Y02eJxttwsk';
+  var APP = location.origin + location.pathname.replace(/[^/]*$/, '');
+  var $ = function (id) { return document.getElementById(id); };
+  if (/iPhone|iPad|Android|Mobile/i.test(navigator.userAgent)) {
+    $('mobile').hidden = false;
+    $('mail').href = 'mailto:?subject=' + encodeURIComponent('Installer Le Nid') + '&body=' + encodeURIComponent(location.href);
+  }
+  if (TEMPLATE) $('copy').href = 'https://docs.google.com/spreadsheets/d/' + TEMPLATE + '/copy';
+  else { $('copy').setAttribute('aria-disabled', 'true'); $('copynote').textContent = 'Le modèle n\'est pas encore disponible : demandez le lien à la personne qui vous a envoyé cette page.'; }
+  var copyText = function (t, b) {
+    var done = function () { var o = b.textContent; b.textContent = 'Copié'; setTimeout(function () { b.textContent = o; }, 1500); };
+    if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, function () {}); else done();
+  };
+  $('copyp').addEventListener('click', function (e) { copyText(location.href, e.currentTarget); });
+  var link = '';
+  function check() {
+    var v = $('exec').value.trim(), m = /\/macros\/s\/(AKfycb[A-Za-z0-9_-]{20,120})\/(exec|dev)\b/.exec(v);
+    $('err').hidden = true;
+    if (!v) { $('done').className = 'done'; return; }
+    if (!m) { $('err').textContent = 'Ce n\'est pas l\'adresse d\'une application Web Google : elle commence par https://script.google.com/macros/s/ et finit par /exec.'; $('err').hidden = false; $('done').className = 'done'; return; }
+    if (m[2] === 'dev') { $('err').textContent = 'C\'est l\'adresse de test (/dev). Copiez l\'URL de l\'application Web, celle qui finit par /exec.'; $('err').hidden = false; $('done').className = 'done'; return; }
+    link = APP + '#n=' + m[1];
+    $('link').textContent = link;
+    $('wa').href = 'https://wa.me/?text=' + encodeURIComponent('Notre app Le Nid : ouvre ce lien sur ton téléphone (dans Safari sur iPhone), puis ajoute-la à l\'écran d\'accueil.\n' + link);
+    var q = $('qr'); q.textContent = '';
+    try { if (window.QRCode) new QRCode(q, { text: link, width: 300, height: 300, correctLevel: QRCode.CorrectLevel.M }); } catch (e) {}
+    $('done').className = 'done on';
+  }
+  $('exec').addEventListener('input', check);
+  $('copyl').addEventListener('click', function (e) { if (link) copyText(link, e.currentTarget); });
+})();
+</script>
+</body>
+</html>
