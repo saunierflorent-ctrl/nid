@@ -2172,7 +2172,12 @@ function renderNous() {
     + '<p class="note" style="margin:6px 0 0">Touchez un défi quand vous l\'avez fait. Nouveaux défis chaque lundi.</p></section>';
   h += '<button type="button" class="nq' + (qSpicy(todayK) ? ' hot' : '') + '" data-c="nview" data-v="quiz"><small>' + qLabel(todayK) + ' · TU ME CONNAIS ?</small><b>' + esc(qText(todayK)) + '</b><span class="nqs ' + qs.c + '">' + esc(qs.t) + ' ›</span></button>';
   const mineJ = me ? njour(todayK, me) : null, othJ = me ? njour(todayK, otherOf(me)) : null, wkd = today.getDay() >= 1 && today.getDay() <= 5;
-  h += '<button type="button" class="card ncard" data-c="nview" data-v="jours"><div class="row2"><h2>Nos journées</h2><span class="nmut">' + (wkd ? (mineJ ? 'Ta photo est partagée' : 'Ta photo du jour ›') : 'La semaine en images ›') + '</span></div>'
+  // Le week-end : pas de photo du jour (vous êtes ensemble), on revoit la semaine, déjà dévoilée vendredi 20 h.
+  const wkPh = wkd ? [] : [0, 1, 2, 3, 4].map((i) => key(addDays(monday(today), i))).reduce((a, d) => a.concat([njour(d, me || 'F'), njour(d, otherOf(me || 'F'))].filter(Boolean)), []);
+  if (!wkd) h += '<button type="button" class="card ncard" data-c="nview" data-v="jours"><div class="row2"><h2>Nos journées</h2><span class="nmut">La semaine en images ›</span></div>'
+    + (wkPh.length ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' + wkPh.map((o) => '<div class="nph" style="width:52px;height:52px;flex:0 0 52px;min-height:0;border-radius:12px' + (nPhStyle(o).match(/style="([^"]*)"/) || ['', ''])[1].replace(/^/, ';') + '"></div>').join('') + '</div>' : '')
+    + '<small class="nmut" style="display:block;margin-top:8px">' + (wkPh.length ? wkPh.length + ' photo' + (wkPh.length > 1 ? 's' : '') + ' cette semaine. Pause photo le week-end : rendez-vous lundi.' : 'Pause photo le week-end : rendez-vous lundi.') + '</small></button>';
+  else h += '<button type="button" class="card ncard" data-c="nview" data-v="jours"><div class="row2"><h2>Nos journées</h2><span class="nmut">' + (mineJ ? 'Ta photo est partagée' : 'Ta photo du jour ›') + '</span></div>'
     + '<div class="nstrip">' + [mineJ, othJ].map((o, i) => '<div class="nph"' + nPhStyle(o) + '>' + (o ? (nHidden(o) ? '<span>' + LOCK + '<br>Surprise<br>vendredi 20 h</span>' : '<small>' + esc(o.cap || '') + '</small>') : '<span>' + (i ? (me ? esc(whoName(otherOf(me))) : '') + '<br>pas encore' : 'Toi<br>pas encore') + '</span>') + '</div>').join('') + '</div></button>';
   if (nMsg) h += '<div class="pushl"><span>' + esc(nMsg) + '</span></div>';
   setHTML($('v-nous'), h);
@@ -2213,7 +2218,7 @@ function renderNJours() {
       else h += '<div class="nph big none">' + (d > todayK ? '' : '–') + '</div>';
     });
   });
-  h += '</div><p class="note" style="margin:12px 2px 0">Les photos de l\'autre se dévoilent le vendredi à 20 h. Rappel vers 12 h 30 si ta photo manque (réglable dans Réglages). Les photos sont effacées au bout de 4 semaines.</p>';
+  h += '</div><p class="note" style="margin:12px 2px 0">Une photo par jour du lundi au vendredi ; celles de l\'autre se dévoilent le vendredi à 20 h. Rappel vers 12 h 30 si ta photo manque (réglable dans Réglages). Les photos sont effacées au bout de 4 semaines.</p>';
   setHTML($('v-nous'), h);
 }
 function renderNPot() {
