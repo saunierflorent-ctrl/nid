@@ -300,6 +300,11 @@ textarea.field.big{min-height:150px}
 .mogrid{display:grid;grid-template-columns:58px minmax(0,1fr);align-items:center;gap:6px;margin-top:8px}.mogrid>small{font-size:12px;color:var(--mut);font-weight:600}.mogrid>div{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:3px}.mogrid i{display:block;aspect-ratio:1;border-radius:5px}.mogrid span{font-size:10px;color:var(--faint);text-align:center;font-weight:600}
 .pjtag{display:inline-block;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px}.pjmini{display:block;width:100%;border:0;border-top:1px solid var(--line);background:none;text-align:left;padding:10px 0 8px;font:inherit;color:var(--ink)}.pjmini b{font-size:15px}
 .pjst{display:flex;align-items:center;gap:4px}.pjst .nch{flex:1;min-width:0}.pjx{border:0;background:none;color:var(--faint);font-size:22px;width:36px;height:36px;flex:none}
+.armt{font:800 22px ui-monospace,Menlo,monospace;letter-spacing:.3em;color:#ff5ce1;text-shadow:0 0 12px #ff2fd0}.arlist{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:10px;padding:8px 2px 12px}
+.arg{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;padding:14px 16px;border-radius:18px;border:2px solid #31d8ff;background:rgba(49,216,255,.06);color:#e9f7ff;box-shadow:0 0 10px rgba(49,216,255,.3) inset,0 0 8px rgba(49,216,255,.25);font:inherit;flex:none}.arg:active{background:rgba(49,216,255,.2)}
+.arn{display:flex;flex-direction:column;gap:3px;min-width:0}.arn b{font:700 19px ui-monospace,Menlo,monospace;color:#5ef3ff;text-shadow:0 0 8px #31d8ff}.arn small{font-size:12px;opacity:.7}
+.arsc{display:grid;grid-template-columns:auto auto;gap:1px 8px;align-items:baseline;flex:none;text-align:right}.arsc small{font-size:11px;opacity:.65}.arsc b{font:700 14px ui-monospace,Menlo,monospace;color:#5ef3ff}.arsc b.pk{color:#ff5ce1;text-shadow:0 0 6px #ff2fd0}
+.ttlink{border:0;background:none;color:#5ef3ff;font:600 15px 'DM Sans',system-ui,sans-serif;text-decoration:underline;padding:6px}
 html.ttlock,html.ttlock body{overflow:hidden;overscroll-behavior:none}
 .brand{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .ttfull{position:fixed;inset:0;z-index:9999;background:#07060f;color:#e9f7ff;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px calc(env(safe-area-inset-bottom,0px) + 12px);touch-action:none;-webkit-user-select:none;user-select:none;font-family:'DM Sans',system-ui,sans-serif}
@@ -2678,7 +2683,7 @@ function renderSet() {
     + srow('share', 'Installer sur un autre téléphone', 'Seules vos deux adresses e-mail peuvent se connecter')
     + srow('syncnow', 'Synchroniser maintenant', 'Envoie et récupère les dernières modifications')
     + '</section>';
-  h += '<p class="note" style="text-align:center">Le Nid · version du 12 déc. 2026 (9)</p>';
+  h += '<p class="note" style="text-align:center">Le Nid · version du 12 déc. 2026 (10)</p>';
   setHTML($('v-set'), h);
 }
 const calTried = {};
@@ -3727,12 +3732,11 @@ function ttEnd() {
   ttRecHud();
 }
 function ttOpen() {
-  if (TT.open) return; TT.open = true;
-  const el = document.createElement('div'); el.id = 'tt-full'; el.className = 'ttfull';
-  el.innerHTML = '<div class="tttop"><button class="ttq" type="button" data-tt="X" aria-label="Quitter">×</button><div class="tth"><small>Score</small><b id="tt-s">0</b><span id="tt-l" class="ttsub"></span></div><canvas id="tt-n" style="width:58px;height:44px"></canvas><div class="tth ttrec" id="tt-r"></div></div>'
+  arStop(); TT.open = true;
+  const el = arShell();
+  el.innerHTML = '<div class="tttop"><button class="ttq" type="button" data-tt="X" aria-label="Retour au menu">‹</button><div class="tth"><small>Score</small><b id="tt-s">0</b><span id="tt-l" class="ttsub"></span></div><canvas id="tt-n" style="width:58px;height:44px"></canvas><div class="tth ttrec" id="tt-r"></div></div>'
     + '<div class="ttmid" id="tt-mid"><div class="ttb"><canvas id="tt-c"></canvas><div class="ttov" id="tt-ov"></div></div></div>'
     + '<div class="ttctl"><button type="button" data-tt="L" aria-label="Gauche">◀</button><button type="button" data-tt="U" aria-label="Tourner">⟳</button><button type="button" data-tt="R" aria-label="Droite">▶</button><button type="button" data-tt="D" aria-label="Descendre">▼</button><button type="button" data-tt="H" aria-label="Tomber d\'un coup">⤓</button></div>';
-  document.body.appendChild(el); document.documentElement.classList.add('ttlock');
   TT.board = Array.from({ length: TT_H }, () => Array(TT_W).fill(0)); TT.run = false; TT.over = false; TT.score = 0; TT.lines = 0; TT.level = 1;
   ttHud(); ttRecHud(); ttSize();
   const b = ttRec(otherOf(me || 'F'));
@@ -3741,14 +3745,14 @@ function ttOpen() {
 function ttClose() {
   if (TT.run) ttEnd();
   TT.open = false; cancelAnimationFrame(TT.raf);
-  const el = $('tt-full'); if (el) el.remove(); document.documentElement.classList.remove('ttlock');
+  arMenu();
 }
 window.addEventListener('resize', () => { if (TT.open) ttSize(); });
 // Porte dérobée : appui long sur le logo.
 let ttLp = null;
 document.addEventListener('pointerdown', (e) => {
   const br = e.target.closest && e.target.closest('.brand');
-  if (br) { clearTimeout(ttLp); const x0 = e.clientX, y0 = e.clientY; ttLp = setTimeout(() => { ttLp = null; if (navigator.vibrate) try { navigator.vibrate(30); } catch (err) {} ttOpen(); }, 2000); ttLpXY = [x0, y0]; return; }
+  if (br) { clearTimeout(ttLp); const x0 = e.clientX, y0 = e.clientY; ttLp = setTimeout(() => { ttLp = null; if (navigator.vibrate) try { navigator.vibrate(30); } catch (err) {} arOpen(); }, 2000); ttLpXY = [x0, y0]; return; }
 });
 let ttLpXY = null;
 const ttLpCancel = () => { clearTimeout(ttLp); ttLp = null; };
@@ -3785,6 +3789,345 @@ document.addEventListener('keydown', (e) => {
   if (k) { e.preventDefault(); ttKey(k); }
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden && TT.run && !TT.paused) ttPause(true); });
+
+/* ===================== Salle d'arcade cachée ===================== */
+// Appui long sur le logo : menu des jeux. Record de chacun par jeu : élément 'game' id 'ga' + jeu + qui (Tetris : 'gtb' + qui).
+const AR_G = [['tetris', 'Tetris', 'Les lignes, encore et toujours'], ['snake', 'Snake', 'Glisse pour tourner, mange, grandis'], ['brk', 'Casse-briques', 'Raquette au doigt, casse tout'], ['flap', 'Flappy', 'Touche pour voler entre les tuyaux'], ['inv', 'Invaders', 'Glisse ton vaisseau, il tire tout seul'], ['pong', 'Pong', 'Ta raquette contre l\'ordinateur'], ['simon', 'Simon', 'Retiens la suite de couleurs'], ['jump', 'Jump', 'Saute toujours plus haut'], ['ast', 'Asteroids', 'Tourne, pousse, tire']];
+const NC = { c: '#31d8ff', p: '#ff5ce1', y: '#ffe14d', g: '#4dff9a', r: '#ff4d6d', v: '#c86bff', o: '#ff9a3d', b: '#4d7bff' };
+const arRecId = (g, w) => (g === 'tetris' ? 'gtb' + w : 'ga' + g + w);
+const arRec = (g, w) => { const o = items[arRecId(g, w)]; return o && !o.del ? o : null; };
+function arSave(g, score) {
+  if (!(score > 0)) return false;
+  const w = me || 'F', id = arRecId(g, w), o = arRec(g, w) || { id, t: 'game', g, w, best: 0, n: 0 }, nb = score > (o.best || 0);
+  const x = Object.assign({}, o, { n: (o.n || 0) + 1, at: Date.now() }); if (nb) x.best = score; putItem(x); return nb;
+}
+function arShell() { let el = $('tt-full'); if (!el) { el = document.createElement('div'); el.id = 'tt-full'; el.className = 'ttfull'; document.body.appendChild(el); document.documentElement.classList.add('ttlock'); } return el; }
+function arOpen() { if ($('tt-full')) return; arMenu(); }
+function arExit() { arStop(); if (TT.run) ttEnd(); TT.open = false; cancelAnimationFrame(TT.raf); const el = $('tt-full'); if (el) el.remove(); document.documentElement.classList.remove('ttlock'); }
+function arMenu() {
+  arStop(); TT.open = false; TT.run = false; cancelAnimationFrame(TT.raf);
+  const el = arShell(), w = me || 'F', o = otherOf(w);
+  el.innerHTML = '<div class="tttop"><button class="ttq" type="button" data-ar="EXIT" aria-label="Fermer">×</button><div class="armt">ARCADE</div><span style="width:38px"></span></div>'
+    + '<div class="arlist">' + AR_G.map((g) => { const a = arRec(g[0], w), b = arRec(g[0], o); return '<button type="button" class="arg" data-ar="PLAY" data-g="' + g[0] + '"><span class="arn"><b>' + g[1] + '</b><small>' + g[2] + '</small></span><span class="arsc"><small>Toi</small><b>' + (a ? ttFmt(a.best) : '—') + '</b><small>' + esc(whoName(o)) + '</small><b class="pk">' + (b ? ttFmt(b.best) : '—') + '</b></span></button>'; }).join('') + '</div>';
+}
+/* ---------- Moteur commun ---------- */
+const AR = { g: null, def: null, run: false, over: false, paused: false, score: 0, raf: 0, last: 0, W: 300, H: 500, s: null, btn: {}, ptr: null, sub: '' };
+function arRecHud() { const el = $('ar-r'); if (!el || !AR.g) return; const w = me || 'F', o = otherOf(w), a = arRec(AR.g, w), b = arRec(AR.g, o); el.innerHTML = '<small>Records</small><span>Toi <b>' + (a ? ttFmt(a.best) : '—') + '</b></span><span>' + esc(whoName(o)) + ' <b class="pk">' + (b ? ttFmt(b.best) : '—') + '</b></span>'; }
+function arAdd(n) { AR.score += n; const e = $('ar-s'); if (e) e.textContent = ttFmt(AR.score); }
+function arScore(v) { if (v === AR.score) return; AR.score = v; const e = $('ar-s'); if (e) e.textContent = ttFmt(v); }
+function arSet(t) { if (t === AR.sub) return; AR.sub = t; const e = $('ar-x'); if (e) e.textContent = t; }
+function arOv(html) { const ov = $('ar-ov'); if (!ov) return; ov.hidden = !html; if (html) ov.innerHTML = html; }
+function arSize() {
+  const mid = $('ar-mid'), cv = $('ar-c'); if (!mid || !cv) return;
+  const W = Math.floor(mid.clientWidth), H = Math.floor(mid.clientHeight), d = window.devicePixelRatio || 1;
+  AR.W = W; AR.H = H; cv.width = W * d; cv.height = H * d; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  const ov = $('ar-ov'); if (ov) { ov.style.width = W + 'px'; ov.style.height = H + 'px'; }
+}
+function arDraw() {
+  const cv = $('ar-c'); if (!cv || !AR.def) return; const ctx = cv.getContext('2d'), d = window.devicePixelRatio || 1;
+  ctx.setTransform(d, 0, 0, d, 0, 0); ctx.fillStyle = '#07060f'; ctx.fillRect(0, 0, AR.W, AR.H);
+  if (AR.s) { ctx.save(); AR.def.draw(ctx, AR.s); ctx.restore(); }
+  ctx.save(); ctx.strokeStyle = NC.c; ctx.shadowColor = NC.c; ctx.shadowBlur = 14; ctx.lineWidth = 2; ctx.strokeRect(1, 1, AR.W - 2, AR.H - 2); ctx.restore();
+}
+function arPlay(g) {
+  if (g === 'tetris') { ttOpen(); return; }
+  const def = AR_DEF[g]; if (!def) return;
+  arStop(); AR.g = g; AR.def = def; AR.score = 0; AR.sub = ''; AR.btn = {};
+  const el = arShell(), o = otherOf(me || 'F'), b = arRec(g, o);
+  el.innerHTML = '<div class="tttop"><button class="ttq" type="button" data-ar="MENU" aria-label="Retour au menu">‹</button><div class="tth"><small>' + def.name + '</small><b id="ar-s">0</b><span id="ar-x" class="ttsub"></span></div><div class="tth ttrec" id="ar-r"></div></div>'
+    + '<div class="ttmid" id="ar-mid"><div class="ttb"><canvas id="ar-c"></canvas><div class="ttov" id="ar-ov"></div></div></div>'
+    + (def.ctl ? '<div class="ttctl" style="grid-template-columns:repeat(' + def.ctl.length + ',minmax(0,1fr))">' + def.ctl.map((c) => '<button type="button" data-ark="' + c[0] + '" aria-label="' + c[2] + '">' + c[1] + '</button>').join('') + '</div>' : '');
+  arRecHud(); arSize(); AR.s = def.setup(); arDraw();
+  arOv('<small>ARCADE</small><b>' + def.name.toUpperCase() + '</b><em>' + (b ? 'Record à battre : ' + ttFmt(b.best) : 'Pose le premier record') + '</em><button class="ttbtn" type="button" data-ar="GO">Jouer</button><span class="tthelp">' + def.help + '</span>');
+}
+function arStart() {
+  arAudio(); AR.score = 0; AR.sub = ''; AR.btn = {}; arAdd(0); AR.s = AR.def.setup(); if (AR.def.begin) AR.def.begin(AR.s);
+  AR.run = true; AR.over = false; AR.paused = false; AR.last = 0; arOv('');
+  cancelAnimationFrame(AR.raf); AR.raf = requestAnimationFrame(arLoop);
+}
+function arLoop(t) {
+  if (!AR.run) return;
+  if (document.hidden && !AR.paused) arPause(true);
+  const dt = Math.min(0.05, (t - (AR.last || t)) / 1000); AR.last = t;
+  if (!AR.paused) AR.def.step(AR.s, dt);
+  arDraw();
+  if (AR.run) AR.raf = requestAnimationFrame(arLoop);
+}
+function arPause(on) { if (!AR.run) return; AR.paused = on; AR.btn = {}; arOv(on ? '<b>PAUSE</b><button class="ttbtn" type="button" data-ar="P">Reprendre</button>' : ''); }
+function arOver() {
+  if (!AR.run) return;
+  AR.run = false; AR.over = true; cancelAnimationFrame(AR.raf); AR.btn = {}; arDraw();
+  const w = me || 'F', o = otherOf(w), b = arRec(AR.g, o), nb = arSave(AR.g, AR.score);
+  arOv('<small>PARTIE TERMINÉE</small><b>' + ttFmt(AR.score) + '</b>' + (nb ? '<em>Nouveau record !</em>' : '') + (b && AR.score > b.best ? '<em class="pk">Tu bats ' + esc(whoName(o)) + ' !</em>' : '') + '<button class="ttbtn" type="button" data-ar="GO">Rejouer</button><button class="ttlink" type="button" data-ar="MENU">Autres jeux</button>');
+  arRecHud();
+}
+function arStop() { if (AR.run) arOver(); AR.run = false; cancelAnimationFrame(AR.raf); AR.g = null; AR.def = null; AR.s = null; }
+let arAC = null;
+function arAudio() { try { if (!arAC) arAC = new (window.AudioContext || window.webkitAudioContext)(); if (arAC.state === 'suspended') arAC.resume(); } catch (e) { arAC = null; } }
+function arTone(f, dur, type, vol) {
+  if (!arAC) return; try {
+    const o = arAC.createOscillator(), g = arAC.createGain(), t = arAC.currentTime;
+    o.type = type || 'square'; o.frequency.value = f; g.gain.setValueAtTime(vol || 0.06, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(arAC.destination); o.start(t); o.stop(t + dur + 0.02);
+  } catch (e) { /* son indisponible */ }
+}
+/* ---------- Dessin néon ---------- */
+function nRect(ctx, x, y, w, h, col, fill, r) {
+  if (w <= 0 || h <= 0) return; ctx.save(); ctx.shadowColor = col; ctx.shadowBlur = 10; ctx.strokeStyle = col; ctx.lineWidth = 2;
+  ctx.beginPath(); const rr = Math.max(0, Math.min(r == null ? 4 : r, w / 2, h / 2)); if (ctx.roundRect) ctx.roundRect(x, y, w, h, rr); else ctx.rect(x, y, w, h);
+  ctx.stroke(); if (fill) { ctx.shadowBlur = 0; ctx.fillStyle = col + (fill === true ? '33' : fill); ctx.fill(); } ctx.restore();
+}
+function nCirc(ctx, x, y, r, col, fill) { ctx.save(); ctx.shadowColor = col; ctx.shadowBlur = 12; ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, Math.max(1, r), 0, Math.PI * 2); ctx.stroke(); if (fill) { ctx.fillStyle = col + (fill === true ? '55' : fill); ctx.fill(); } ctx.restore(); }
+function nPoly(ctx, pts, col, fill) { ctx.save(); ctx.shadowColor = col; ctx.shadowBlur = 10; ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.beginPath(); pts.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath(); ctx.stroke(); if (fill) { ctx.shadowBlur = 0; ctx.fillStyle = col + '33'; ctx.fill(); } ctx.restore(); }
+function nText(ctx, t, x, y, col, size, al) { ctx.save(); ctx.font = '700 ' + size + 'px ui-monospace,Menlo,monospace'; ctx.textAlign = al || 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 10; ctx.fillText(t, x, y); ctx.restore(); }
+const arClamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const arRnd = (a, b) => a + Math.random() * (b - a);
+/* ---------- Les jeux ---------- */
+const AR_DEF = {
+  snake: {
+    name: 'Snake', help: 'Glisse le doigt sur la grille pour changer de direction.',
+    setup() { const n = 16, cs = Math.floor(AR.W / n), rows = Math.floor(AR.H / cs); const y = Math.floor(rows / 2); const s = { n, cs, rows, ox: (AR.W - n * cs) / 2, oy: (AR.H - rows * cs) / 2, sn: [{ x: 6, y }, { x: 5, y }, { x: 4, y }], d: [1, 0], nd: [1, 0], t: 0, sp: 0.15, food: null, pulse: 0 }; this.food(s); return s; },
+    food(s) { for (let k = 0; k < 500; k++) { const f = { x: Math.floor(Math.random() * s.n), y: Math.floor(Math.random() * s.rows) }; if (!s.sn.some((p) => p.x === f.x && p.y === f.y)) { s.food = f; return; } } },
+    step(s, dt) {
+      s.pulse += dt; s.t += dt;
+      while (s.t >= s.sp && AR.run) {
+        s.t -= s.sp; if (s.nd[0] !== -s.d[0] || s.nd[1] !== -s.d[1]) s.d = s.nd;
+        const h = { x: s.sn[0].x + s.d[0], y: s.sn[0].y + s.d[1] };
+        if (h.x < 0 || h.y < 0 || h.x >= s.n || h.y >= s.rows || s.sn.some((p, i) => i < s.sn.length - 1 && p.x === h.x && p.y === h.y)) { arTone(110, 0.3, 'sawtooth'); arOver(); return; }
+        s.sn.unshift(h);
+        if (h.x === s.food.x && h.y === s.food.y) { arAdd(10); arTone(660, 0.07); s.sp = Math.max(0.06, s.sp * 0.97); this.food(s); } else s.sn.pop();
+      }
+      arSet('Longueur ' + s.sn.length);
+    },
+    draw(ctx, s) {
+      ctx.strokeStyle = 'rgba(120,90,255,.10)'; ctx.lineWidth = 1; ctx.beginPath();
+      for (let i = 0; i <= s.n; i++) { ctx.moveTo(s.ox + i * s.cs + 0.5, s.oy); ctx.lineTo(s.ox + i * s.cs + 0.5, s.oy + s.rows * s.cs); }
+      for (let j = 0; j <= s.rows; j++) { ctx.moveTo(s.ox, s.oy + j * s.cs + 0.5); ctx.lineTo(s.ox + s.n * s.cs, s.oy + j * s.cs + 0.5); }
+      ctx.stroke();
+      if (s.food) nCirc(ctx, s.ox + (s.food.x + 0.5) * s.cs, s.oy + (s.food.y + 0.5) * s.cs, s.cs * (0.28 + 0.05 * Math.sin(s.pulse * 6)), NC.p, true);
+      s.sn.forEach((p, i) => nRect(ctx, s.ox + p.x * s.cs + 2, s.oy + p.y * s.cs + 2, s.cs - 4, s.cs - 4, i ? NC.g : '#b6ffd6', i ? true : '88', 4));
+    },
+    swipe(s, dx, dy) { if (Math.abs(dx) > Math.abs(dy)) s.nd = [dx > 0 ? 1 : -1, 0]; else s.nd = [0, dy > 0 ? 1 : -1]; },
+    down(s, x, y) { s.sw = [x, y]; },
+    move(s, x, y) { if (!s.sw) return; const dx = x - s.sw[0], dy = y - s.sw[1]; if (Math.hypot(dx, dy) > 22) { this.swipe(s, dx, dy); s.sw = [x, y]; } },
+    up(s) { s.sw = null; },
+    key(s, k) { const m = { L: [-1, 0], R: [1, 0], U: [0, -1], D: [0, 1] }[k]; if (m) s.nd = m; }
+  },
+  brk: {
+    name: 'Casse-briques', help: 'Fais glisser la raquette avec le doigt. Touche pour lancer la balle.',
+    setup() { const s = { pw: Math.max(64, AR.W * 0.22), ph: 12, px: AR.W / 2, py: AR.H - 36, r: 7, lives: 3, lv: 1, sp: AR.H * 0.62, stuck: true, bx: 0, by: 0, vx: 0, vy: 0 }; this.level(s); return s; },
+    level(s) { const cols = 8, rows = Math.min(8, 4 + s.lv), bw = (AR.W - 20) / cols, bh = Math.max(16, AR.H * 0.032); s.bricks = []; const cs = [NC.r, NC.o, NC.y, NC.g, NC.c, NC.b, NC.v, NC.p]; for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) s.bricks.push({ x: 10 + c * bw, y: 54 + r * (bh + 4), w: bw - 4, h: bh, col: cs[r % 8], pts: (rows - r) * 10 }); s.stuck = true; },
+    launch(s) { if (!s.stuck) return; s.stuck = false; const a = arRnd(-0.5, 0.5); s.vx = s.sp * Math.sin(a); s.vy = -s.sp * Math.cos(a); },
+    step(s, dt) {
+      if (AR.btn.L) s.px -= AR.W * 1.4 * dt; if (AR.btn.R) s.px += AR.W * 1.4 * dt;
+      s.px = arClamp(s.px, s.pw / 2, AR.W - s.pw / 2);
+      if (s.stuck) { s.bx = s.px; s.by = s.py - s.r - 2; arSet('Vies ' + s.lives + ' · Niv. ' + s.lv); return; }
+      const n = 4, h = dt / n;
+      for (let k = 0; k < n; k++) {
+        s.bx += s.vx * h; s.by += s.vy * h;
+        if (s.bx < s.r) { s.bx = s.r; s.vx = Math.abs(s.vx); } if (s.bx > AR.W - s.r) { s.bx = AR.W - s.r; s.vx = -Math.abs(s.vx); } if (s.by < s.r) { s.by = s.r; s.vy = Math.abs(s.vy); }
+        if (s.vy > 0 && s.by + s.r >= s.py && s.by + s.r <= s.py + s.ph + 8 && Math.abs(s.bx - s.px) <= s.pw / 2 + s.r) { const a = arClamp((s.bx - s.px) / (s.pw / 2), -1, 1) * 1.05; s.vx = s.sp * Math.sin(a); s.vy = -s.sp * Math.cos(a); arTone(330, 0.04); }
+        for (let i = 0; i < s.bricks.length; i++) {
+          const b = s.bricks[i], cx = arClamp(s.bx, b.x, b.x + b.w), cy = arClamp(s.by, b.y, b.y + b.h);
+          if ((s.bx - cx) ** 2 + (s.by - cy) ** 2 <= s.r * s.r) {
+            const ox = Math.min(s.bx + s.r - b.x, b.x + b.w - (s.bx - s.r)), oy = Math.min(s.by + s.r - b.y, b.y + b.h - (s.by - s.r));
+            if (ox < oy) s.vx = -s.vx; else s.vy = -s.vy;
+            s.bricks.splice(i, 1); arAdd(b.pts); arTone(520 + Math.random() * 200, 0.05); break;
+          }
+        }
+        if (s.by > AR.H + 20) { s.lives--; arTone(120, 0.3, 'sawtooth'); if (s.lives <= 0) { arOver(); return; } s.stuck = true; break; }
+      }
+      if (!s.bricks.length) { s.lv++; s.sp *= 1.1; arAdd(100); this.level(s); }
+      arSet('Vies ' + s.lives + ' · Niv. ' + s.lv);
+    },
+    draw(ctx, s) { s.bricks.forEach((b) => nRect(ctx, b.x, b.y, b.w, b.h, b.col, true, 3)); nRect(ctx, s.px - s.pw / 2, s.py, s.pw, s.ph, NC.c, true, 6); nCirc(ctx, s.stuck ? s.px : s.bx, s.stuck ? s.py - s.r - 2 : s.by, s.r, NC.y, true); if (s.stuck && AR.run) nText(ctx, 'Touche pour lancer', AR.W / 2, AR.H * 0.62, '#e9f7ff', 15); },
+    down(s, x) { s.px = x; s.dn = true; }, move(s, x) { if (s.dn || !('ontouchstart' in window)) s.px = x; }, up(s) { s.dn = false; this.launch(s); },
+    ctl: null, key(s, k) { if (k === 'F' || k === 'U') this.launch(s); }
+  },
+  flap: {
+    name: 'Flappy', help: 'Touche l\'écran pour battre des ailes. Passe entre les tuyaux.',
+    setup() { return { bx: AR.W * 0.3, by: AR.H * 0.45, vy: 0, g: AR.H * 2.3, fl: -AR.H * 0.72, pipes: [], t: 1.0, gap: Math.max(130, AR.H * 0.27), pw: 58, sp: AR.W * 0.5, r: 13, wing: 0 }; },
+    begin(s) { s.vy = s.fl; },
+    step(s, dt) {
+      s.vy += s.g * dt; s.by += s.vy * dt; s.wing += dt; s.t -= dt;
+      const sp = s.sp * (1 + Math.min(0.6, AR.score * 0.02));
+      if (s.t <= 0) { s.t = 1.45; const m = 40 + s.gap / 2; s.pipes.push({ x: AR.W + 10, gy: arRnd(m, AR.H - m), done: false }); }
+      s.pipes.forEach((p) => { p.x -= sp * dt; if (!p.done && p.x + s.pw < s.bx) { p.done = true; arAdd(1); arTone(880, 0.06); } });
+      s.pipes = s.pipes.filter((p) => p.x > -s.pw - 10);
+      if (s.by < s.r || s.by > AR.H - s.r) { arTone(110, 0.3, 'sawtooth'); arOver(); return; }
+      for (const p of s.pipes) { if (s.bx + s.r > p.x && s.bx - s.r < p.x + s.pw && (s.by - s.r < p.gy - s.gap / 2 || s.by + s.r > p.gy + s.gap / 2)) { arTone(110, 0.3, 'sawtooth'); arOver(); return; } }
+    },
+    draw(ctx, s) {
+      s.pipes.forEach((p) => { nRect(ctx, p.x, -10, s.pw, p.gy - s.gap / 2 + 10, NC.g, true, 6); nRect(ctx, p.x, p.gy + s.gap / 2, s.pw, AR.H - p.gy - s.gap / 2 + 10, NC.g, true, 6); });
+      const a = arClamp(s.vy / (AR.H * 1.2), -0.5, 0.8); ctx.save(); ctx.translate(s.bx, s.by); ctx.rotate(a);
+      nCirc(ctx, 0, 0, s.r, NC.y, true); nCirc(ctx, 5, -4, 2.5, '#ffffff', true); nPoly(ctx, [[-4, 2], [-14, Math.sin(s.wing * 18) * 6], [-6, 8]], NC.o); nPoly(ctx, [[s.r - 2, 0], [s.r + 7, 3], [s.r - 2, 5]], NC.o, true);
+      ctx.restore();
+      if (!AR.run && !AR.over) nText(ctx, '', 0, 0, NC.c, 10);
+    },
+    down(s) { if (AR.run) { s.vy = s.fl; arTone(500, 0.04, 'triangle', 0.04); } }, key(s, k) { if (k === 'F' || k === 'U') this.down(s); }
+  },
+  inv: {
+    name: 'Invaders', help: 'Glisse le doigt pour déplacer ton vaisseau. Il tire tout seul.',
+    setup() { const s = { sx: AR.W / 2, tx: AR.W / 2, sy: AR.H - 40, lives: 3, wave: 1, sp: AR.W * 0.09, b: [], eb: [], ft: 0, inv: 0 }; this.wave(s); return s; },
+    wave(s) { const cols = 7, rows = 5, gx = Math.min(44, (AR.W - 40) / (cols + 1)), gy = 34; s.al = []; for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) s.al.push({ x: 20 + gx * 0.5 + c * gx, y: 60 + r * gy, r, alive: true }); s.dir = 1; s.anim = 0; s.w = gx * 0.62; },
+    step(s, dt) {
+      if (AR.btn.L) s.tx -= AR.W * 1.2 * dt; if (AR.btn.R) s.tx += AR.W * 1.2 * dt;
+      s.tx = arClamp(s.tx, 20, AR.W - 20); s.sx += (s.tx - s.sx) * Math.min(1, dt * 14); s.inv -= dt; s.anim += dt;
+      s.ft -= dt; if (s.ft <= 0) { s.ft = 0.34; s.b.push({ x: s.sx, y: s.sy - 14 }); arTone(900, 0.03, 'square', 0.025); }
+      s.b.forEach((b) => { b.y -= AR.H * 0.95 * dt; }); s.b = s.b.filter((b) => b.y > -10);
+      const alive = s.al.filter((a) => a.alive), v = s.sp * (1 + (35 - alive.length) / 16) * (1 + (s.wave - 1) * 0.15);
+      let edge = false; alive.forEach((a) => { a.x += s.dir * v * dt; if (a.x < 16 || a.x > AR.W - 16) edge = true; });
+      if (edge) { s.dir *= -1; alive.forEach((a) => { a.y += 16; a.x = arClamp(a.x, 16, AR.W - 16); }); }
+      if (Math.random() < dt * (0.9 + s.wave * 0.25) && alive.length) { const a = alive[Math.floor(Math.random() * alive.length)]; s.eb.push({ x: a.x, y: a.y + 10 }); }
+      s.eb.forEach((b) => { b.y += AR.H * 0.4 * dt; }); s.eb = s.eb.filter((b) => b.y < AR.H + 10);
+      for (const b of s.b) for (const a of alive) { if (a.alive && Math.abs(b.x - a.x) < s.w / 2 + 2 && Math.abs(b.y - a.y) < 12) { a.alive = false; b.y = -99; arAdd((5 - a.r) * 10); arTone(200 + a.r * 60, 0.06, 'square', 0.04); break; } }
+      if (s.inv <= 0) for (const b of s.eb) { if (Math.abs(b.x - s.sx) < 15 && Math.abs(b.y - s.sy) < 12) { b.y = AR.H + 99; s.lives--; s.inv = 1.6; arTone(120, 0.3, 'sawtooth'); if (s.lives <= 0) { arOver(); return; } } }
+      if (alive.some((a) => a.alive && a.y > s.sy - 24)) { arOver(); return; }
+      if (!s.al.some((a) => a.alive)) { s.wave++; arAdd(100); s.eb = []; this.wave(s); }
+      arSet('Vies ' + s.lives + ' · Vague ' + s.wave);
+    },
+    draw(ctx, s) {
+      const cols = [NC.p, NC.v, NC.b, NC.c, NC.g], f = Math.floor(s.anim * 2) % 2, w = s.w, h = w * 0.62;
+      s.al.forEach((a) => { if (!a.alive) return; const c = cols[a.r], x = a.x - w / 2, y = a.y - h / 2; nRect(ctx, x, y, w, h, c, true, 5); nRect(ctx, x + w * 0.22, y + h * 0.3, w * 0.14, h * 0.25, c, '99', 1); nRect(ctx, x + w * 0.64, y + h * 0.3, w * 0.14, h * 0.25, c, '99', 1); nPoly(ctx, [[x + 3, y + h], [x + (f ? -2 : 4), y + h + 6]], c); nPoly(ctx, [[x + w - 3, y + h], [x + w + (f ? 2 : -4), y + h + 6]], c); });
+      if (s.inv <= 0 || Math.floor(s.inv * 10) % 2) nPoly(ctx, [[s.sx, s.sy - 16], [s.sx + 16, s.sy + 10], [s.sx - 16, s.sy + 10]], NC.c, true);
+      s.b.forEach((b) => nRect(ctx, b.x - 1.5, b.y - 8, 3, 10, NC.y, true, 1)); s.eb.forEach((b) => nRect(ctx, b.x - 2, b.y - 6, 4, 10, NC.r, true, 2));
+    },
+    down(s, x) { s.tx = x; }, move(s, x) { s.tx = x; }
+  },
+  pong: {
+    name: 'Pong', help: 'Ta raquette est en bas : fais-la glisser avec le doigt. Chaque point gagné compte.',
+    setup() { const s = { pw: Math.max(70, AR.W * 0.25), ph: 12, px: AR.W / 2, cx: AR.W / 2, py: AR.H - 30, cy: 18, r: 8, lives: 3, sp: AR.H * 0.5, csp: AR.W * 0.55 }; this.serve(s, 1); return s; },
+    serve(s, dir) { s.bx = AR.W / 2; s.by = AR.H / 2; const a = arRnd(-0.5, 0.5); s.v = s.sp; s.vx = s.v * Math.sin(a); s.vy = dir * s.v * Math.cos(a); s.wait = 0.6; },
+    hit(s, x0, dir) { const a = arClamp((s.bx - x0) / (s.pw / 2), -1, 1) * 1.0; s.v *= 1.04; s.vx = s.v * Math.sin(a); s.vy = dir * s.v * Math.cos(a); arTone(dir < 0 ? 440 : 300, 0.04); },
+    step(s, dt) {
+      if (AR.btn.L) s.px -= AR.W * 1.4 * dt; if (AR.btn.R) s.px += AR.W * 1.4 * dt;
+      s.px = arClamp(s.px, s.pw / 2, AR.W - s.pw / 2);
+      const target = s.vy < 0 ? s.bx : AR.W / 2; s.cx += arClamp(target - s.cx, -s.csp * dt, s.csp * dt); s.cx = arClamp(s.cx, s.pw / 2, AR.W - s.pw / 2);
+      if (s.wait > 0) { s.wait -= dt; arSet('Vies ' + s.lives); return; }
+      const n = 4, h = dt / n;
+      for (let k = 0; k < n; k++) {
+        s.bx += s.vx * h; s.by += s.vy * h;
+        if (s.bx < s.r) { s.bx = s.r; s.vx = Math.abs(s.vx); } if (s.bx > AR.W - s.r) { s.bx = AR.W - s.r; s.vx = -Math.abs(s.vx); }
+        if (s.vy > 0 && s.by + s.r >= s.py && s.by < s.py + s.ph && Math.abs(s.bx - s.px) <= s.pw / 2 + s.r) { s.by = s.py - s.r; this.hit(s, s.px, -1); }
+        if (s.vy < 0 && s.by - s.r <= s.cy + s.ph && s.by > s.cy && Math.abs(s.bx - s.cx) <= s.pw / 2 + s.r) { s.by = s.cy + s.ph + s.r; this.hit(s, s.cx, 1); }
+        if (s.by < -20) { arAdd(1); arTone(880, 0.12, 'triangle'); s.csp *= 1.08; s.sp *= 1.03; this.serve(s, 1); break; }
+        if (s.by > AR.H + 20) { s.lives--; arTone(120, 0.3, 'sawtooth'); if (s.lives <= 0) { arOver(); return; } this.serve(s, 1); break; }
+      }
+      arSet('Vies ' + s.lives);
+    },
+    draw(ctx, s) {
+      ctx.save(); ctx.setLineDash([8, 10]); ctx.strokeStyle = 'rgba(120,90,255,.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, AR.H / 2); ctx.lineTo(AR.W, AR.H / 2); ctx.stroke(); ctx.restore();
+      nRect(ctx, s.cx - s.pw / 2, s.cy, s.pw, s.ph, NC.p, true, 6); nRect(ctx, s.px - s.pw / 2, s.py, s.pw, s.ph, NC.c, true, 6); nCirc(ctx, s.bx, s.by, s.r, NC.y, true);
+    },
+    down(s, x) { s.px = x; }, move(s, x) { s.px = x; }
+  },
+  simon: {
+    name: 'Simon', help: 'Regarde la suite de couleurs, puis touche-les dans le même ordre.',
+    setup() { const z = Math.min(AR.W, AR.H) * 0.92; return { z, x0: (AR.W - z) / 2, y0: (AR.H - z) / 2, seq: [], i: 0, mode: 'idle', t: 0, lit: -1, lt: 0 }; },
+    F: [329.6, 261.6, 220, 164.8], C: [NC.g, NC.r, NC.y, NC.b],
+    begin(s) { s.seq = [Math.floor(Math.random() * 4)]; s.mode = 'show'; s.i = 0; s.t = -0.7; },
+    light(s, p, d) { s.lit = p; s.lt = d; arTone(this.F[p], d, 'triangle', 0.08); },
+    step(s, dt) {
+      if (s.lt > 0) { s.lt -= dt; if (s.lt <= 0) s.lit = -1; }
+      const on = Math.max(0.22, 0.48 - s.seq.length * 0.018), off = 0.14;
+      if (s.mode === 'show') { s.t += dt; if (s.t >= 0) { if (s.i >= s.seq.length) { s.mode = 'input'; s.i = 0; return; } this.light(s, s.seq[s.i], on); s.i++; s.t = -(on + off); } }
+      else if (s.mode === 'ok') { s.t += dt; if (s.t > 0.7) { s.seq.push(Math.floor(Math.random() * 4)); s.mode = 'show'; s.i = 0; s.t = -0.2; } }
+      arSet(s.mode === 'input' ? 'À toi : ' + s.i + '/' + s.seq.length : s.mode === 'show' ? 'Regarde…' : 'Bravo');
+    },
+    pad(s, x, y) { const lx = x - s.x0, ly = y - s.y0; if (lx < 0 || ly < 0 || lx > s.z || ly > s.z) return -1; return (ly > s.z / 2 ? 2 : 0) + (lx > s.z / 2 ? 1 : 0); },
+    down(s, x, y) {
+      if (s.mode !== 'input') return; const p = this.pad(s, x, y); if (p < 0) return;
+      if (p !== s.seq[s.i]) { s.lit = p; s.lt = 0.5; arTone(90, 0.5, 'sawtooth', 0.08); arOver(); return; }
+      this.light(s, p, 0.25); s.i++;
+      if (s.i >= s.seq.length) { arScore(s.seq.length); s.mode = 'ok'; s.t = 0; }
+    },
+    draw(ctx, s) {
+      const h = s.z / 2, g = 10;
+      [0, 1, 2, 3].forEach((p) => { const x = s.x0 + (p % 2) * h + g / 2, y = s.y0 + Math.floor(p / 2) * h + g / 2; nRect(ctx, x, y, h - g, h - g, this.C[p], s.lit === p ? 'cc' : '22', 22); });
+      nCirc(ctx, AR.W / 2, AR.H / 2, s.z * 0.13, NC.c, '#07060f'); nText(ctx, String(s.seq.length && s.mode !== 'idle' ? AR.score : 0), AR.W / 2, AR.H / 2, NC.c, 26);
+    }
+  },
+  jump: {
+    name: 'Jump', help: 'Touche à gauche ou à droite de l\'écran (ou les boutons) pour diriger le saut. Monte le plus haut possible.',
+    ctl: [['L', '◀', 'Gauche'], ['R', '▶', 'Droite']],
+    setup() { const s = { x: AR.W / 2, y: AR.H - 90, vx: 0, vy: 0, jv: AR.H * 1.25, g: AR.H * 2.3, cam: 0, top: AR.H - 90, w: 26, plats: [], hi: AR.H, face: 1 }; s.plats.push({ x: AR.W / 2 - 40, y: AR.H - 50, w: 80, m: 0 }); while (s.hi > -AR.H) this.gen(s); return s; },
+    gen(s) { const climb = Math.max(0, s.top - s.hi), gap = AR.H * (0.09 + Math.min(0.09, climb / 40000)); s.hi -= arRnd(gap * 0.7, gap * 1.2); const w = Math.max(48, 74 - climb / 600); s.plats.push({ x: arRnd(0, AR.W - w), y: s.hi, w, m: climb > 1500 && Math.random() < 0.3 ? arRnd(40, 90) * (Math.random() < 0.5 ? -1 : 1) : 0 }); },
+    begin(s) { s.vy = -s.jv; },
+    step(s, dt) {
+      const dir = (AR.btn.R ? 1 : 0) - (AR.btn.L ? 1 : 0) || s.pd || 0; if (dir) s.face = dir;
+      s.vx += (dir * AR.W * 1.1 - s.vx) * Math.min(1, dt * 10); s.x += s.vx * dt; if (s.x < -s.w / 2) s.x += AR.W; if (s.x > AR.W + s.w / 2) s.x -= AR.W;
+      const py = s.y; s.vy += s.g * dt; s.y += s.vy * dt;
+      s.plats.forEach((p) => { if (p.m) { p.x += p.m * dt; if (p.x < 0 || p.x + p.w > AR.W) p.m = -p.m; } });
+      if (s.vy > 0) for (const p of s.plats) { if (py <= p.y && s.y >= p.y && s.x > p.x - s.w / 2 + 4 && s.x < p.x + p.w + s.w / 2 - 4) { s.y = p.y; s.vy = -s.jv; arTone(520, 0.05, 'triangle', 0.04); break; } }
+      if (s.y - s.cam < AR.H * 0.42) s.cam = s.y - AR.H * 0.42;
+      while (s.hi > s.cam - 40) this.gen(s);
+      s.plats = s.plats.filter((p) => p.y < s.cam + AR.H + 30);
+      arScore(Math.max(AR.score, Math.floor((s.top - s.y) / 10)));
+      if (s.y - s.cam > AR.H + 40) { arTone(110, 0.4, 'sawtooth'); arOver(); }
+    },
+    draw(ctx, s) {
+      s.plats.forEach((p) => nRect(ctx, p.x, p.y - s.cam, p.w, 9, p.m ? NC.v : NC.g, true, 5));
+      const x = s.x - s.w / 2, y = s.y - s.cam - s.w; nRect(ctx, x, y, s.w, s.w, NC.p, true, 8); nRect(ctx, x + s.w * (s.face > 0 ? 0.55 : 0.2), y + s.w * 0.3, 4, 6, '#ffffff', '99', 2); nRect(ctx, x + s.w * (s.face > 0 ? 0.78 : 0.42), y + s.w * 0.3, 4, 6, '#ffffff', '99', 2);
+    },
+    down(s, x) { s.pd = x < AR.W / 2 ? -1 : 1; }, move(s, x) { if (s.pd) s.pd = x < AR.W / 2 ? -1 : 1; }, up(s) { s.pd = 0; }
+  },
+  ast: {
+    name: 'Asteroids', help: 'Boutons : tourner à gauche, à droite, avancer, tirer (garde appuyé pour tirer en continu).',
+    ctl: [['L', '⟲', 'Tourner à gauche'], ['R', '⟳', 'Tourner à droite'], ['U', '▲', 'Avancer'], ['F', '●', 'Tirer']],
+    setup() { const s = { x: AR.W / 2, y: AR.H / 2, a: -Math.PI / 2, vx: 0, vy: 0, inv: 2, lives: 3, wave: 1, b: [], ft: 0, k: Math.min(1.2, AR.W / 390) }; this.wave(s); return s; },
+    rock(s, x, y, z) { const r = [0, 13, 24, 40][z] * s.k, n = 10, pts = []; for (let i = 0; i < n; i++) pts.push(arRnd(0.72, 1.05)); const a = arRnd(0, Math.PI * 2), v = arRnd(30, 70) * (4 - z) * 0.6 * (1 + s.wave * 0.08); return { x, y, z, r, pts, vx: Math.cos(a) * v, vy: Math.sin(a) * v, rot: arRnd(-1, 1), ang: 0 }; },
+    wave(s) { s.rocks = []; for (let i = 0; i < 3 + s.wave; i++) { let x, y; do { x = arRnd(0, AR.W); y = arRnd(0, AR.H); } while (Math.hypot(x - s.x, y - s.y) < 130); s.rocks.push(this.rock(s, x, y, 3)); } },
+    wrap(o, m) { if (o.x < -m) o.x += AR.W + 2 * m; if (o.x > AR.W + m) o.x -= AR.W + 2 * m; if (o.y < -m) o.y += AR.H + 2 * m; if (o.y > AR.H + m) o.y -= AR.H + 2 * m; },
+    step(s, dt) {
+      s.a += ((AR.btn.R ? 1 : 0) - (AR.btn.L ? 1 : 0)) * 3.8 * dt;
+      if (AR.btn.U) { s.vx += Math.cos(s.a) * 240 * dt; s.vy += Math.sin(s.a) * 240 * dt; }
+      const f = Math.pow(0.6, dt); s.vx *= f; s.vy *= f; s.x += s.vx * dt; s.y += s.vy * dt; this.wrap(s, 10); s.inv -= dt;
+      s.ft -= dt; if (AR.btn.F && s.ft <= 0 && s.b.length < 7) { s.ft = 0.2; s.b.push({ x: s.x + Math.cos(s.a) * 14, y: s.y + Math.sin(s.a) * 14, vx: Math.cos(s.a) * 460 + s.vx, vy: Math.sin(s.a) * 460 + s.vy, life: 0.95 }); arTone(1200, 0.03, 'square', 0.025); }
+      s.b.forEach((b) => { b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt; this.wrap(b, 0); }); s.b = s.b.filter((b) => b.life > 0);
+      s.rocks.forEach((r) => { r.x += r.vx * dt; r.y += r.vy * dt; r.ang += r.rot * dt; this.wrap(r, r.r); });
+      for (const b of s.b) for (let i = 0; i < s.rocks.length; i++) { const r = s.rocks[i]; if (Math.hypot(b.x - r.x, b.y - r.y) < r.r) { b.life = 0; s.rocks.splice(i, 1); arAdd([0, 100, 50, 20][r.z]); arTone(160 + r.z * 40, 0.12, 'sawtooth', 0.05); if (r.z > 1) { s.rocks.push(this.rock(s, r.x, r.y, r.z - 1), this.rock(s, r.x, r.y, r.z - 1)); } break; } }
+      if (s.inv <= 0) for (const r of s.rocks) { if (Math.hypot(s.x - r.x, s.y - r.y) < r.r + 9) { s.lives--; arTone(90, 0.5, 'sawtooth', 0.08); if (s.lives <= 0) { arOver(); return; } Object.assign(s, { x: AR.W / 2, y: AR.H / 2, vx: 0, vy: 0, a: -Math.PI / 2, inv: 2.2 }); break; } }
+      if (!s.rocks.length) { s.wave++; arAdd(200); s.inv = 1.5; this.wave(s); }
+      arSet('Vies ' + s.lives + ' · Vague ' + s.wave);
+    },
+    draw(ctx, s) {
+      s.rocks.forEach((r) => { const pts = r.pts.map((k, i) => { const a = r.ang + i / r.pts.length * Math.PI * 2; return [r.x + Math.cos(a) * r.r * k, r.y + Math.sin(a) * r.r * k]; }); nPoly(ctx, pts, r.z === 3 ? NC.o : r.z === 2 ? NC.v : NC.p); });
+      s.b.forEach((b) => nCirc(ctx, b.x, b.y, 2, NC.y, true));
+      if (s.inv > 0 && Math.floor(s.inv * 10) % 2) return;
+      const c = Math.cos(s.a), sn = Math.sin(s.a), P = (fx, fy) => [s.x + c * fx - sn * fy, s.y + sn * fx + c * fy];
+      nPoly(ctx, [P(16, 0), P(-11, 10), P(-6, 0), P(-11, -10)], NC.c, true);
+      if (AR.btn.U && AR.run) nPoly(ctx, [P(-8, 5), P(-18 - Math.random() * 6, 0), P(-8, -5)], NC.o);
+    },
+    key() {}
+  }
+};
+/* ---------- Commandes du moteur ---------- */
+document.addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('[data-ar]'); if (!b) return;
+  const a = b.dataset.ar;
+  if (a === 'EXIT') arExit(); else if (a === 'MENU') arMenu(); else if (a === 'PLAY') arPlay(b.dataset.g); else if (a === 'GO') arStart(); else if (a === 'P') arPause(false);
+});
+const arXY = (e) => { const c = $('ar-c'), r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+let arCan = false;
+document.addEventListener('pointerdown', (e) => {
+  if (!AR.def || !AR.run || AR.paused) return;
+  const k = e.target.closest && e.target.closest('[data-ark]');
+  if (k) { e.preventDefault(); AR.btn[k.dataset.ark] = true; if (AR.def.key) AR.def.key(AR.s, k.dataset.ark); return; }
+  if (e.target && e.target.id === 'ar-c') { e.preventDefault(); arCan = true; const [x, y] = arXY(e); if (AR.def.down) AR.def.down(AR.s, x, y); }
+}, { passive: false });
+document.addEventListener('pointermove', (e) => { if (!AR.def || !AR.run || AR.paused || !$('ar-c')) return; if (!arCan && e.pointerType !== 'mouse') return; const [x, y] = arXY(e); if (AR.def.move) AR.def.move(AR.s, x, y); }, { passive: true });
+const arUp = (e) => { AR.btn = {}; if (!arCan) return; arCan = false; if (AR.def && AR.run && AR.def.up && $('ar-c')) { const [x, y] = arXY(e); AR.def.up(AR.s, x, y); } };
+document.addEventListener('pointerup', arUp); document.addEventListener('pointercancel', arUp);
+const AR_KEYS = { ArrowLeft: 'L', ArrowRight: 'R', ArrowUp: 'U', ArrowDown: 'D', ' ': 'F' };
+document.addEventListener('keydown', (e) => {
+  if (!AR.def) return;
+  if (e.key === 'Escape') { e.preventDefault(); if (AR.run) arPause(true); else arMenu(); return; }
+  if (!AR.run) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); arStart(); } return; }
+  const k = AR_KEYS[e.key]; if (!k) return; e.preventDefault(); if (!AR.btn[k] && AR.def.key) AR.def.key(AR.s, k); AR.btn[k] = true;
+});
+document.addEventListener('keyup', (e) => { const k = AR_KEYS[e.key]; if (k) AR.btn[k] = false; });
+document.addEventListener('visibilitychange', () => { if (document.hidden && AR.run && !AR.paused) arPause(true); });
+window.addEventListener('resize', () => { if (AR.def && !AR.run && $('ar-c')) { arSize(); AR.s = AR.def.setup(); arDraw(); } });
 
 function featClick(c, b, id) {
   const v = b.dataset.v;
