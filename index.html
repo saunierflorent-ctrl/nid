@@ -2187,7 +2187,7 @@ async function photoLoad(pid) {
     clearTimeout(photoLoad.t); photoLoad.t = setTimeout(() => { if (tab === 'shop' && shopMode === 'rec') renderShop(); }, 120);
   } catch (e) { photoBusy[pid] = 0; }
 }
-const photoOf = (r) => { if (r.pid) { if (PHOTOS[r.pid]) return PHOTOS[r.pid]; photoLoad(r.pid); } if (!r.img && r.idea != null && typeof rimgGet === 'function') { const ph = rimgGet(Number(r.idea)); return ph ? ph.u : ''; } return safeImg(r.img); };
+const photoOf = (r) => { if (r.pid) { if (PHOTOS[r.pid]) return PHOTOS[r.pid]; photoLoad(r.pid); } if (!r.img && typeof rimgGet === 'function') { const ph = r.idea != null ? rimgGet(Number(r.idea)) : rimgByName(r); return ph ? ph.u : ''; } return safeImg(r.img); };
 const copyBusy = {};
 async function photoCopy(r) {
   if (!r || r.pid || !safeImg(r.img) || copyBusy[r.id] || !token) return; copyBusy[r.id] = 1;
@@ -2947,7 +2947,7 @@ function renderSet() {
     + srow('share', 'Installer sur un autre téléphone', 'Seules vos deux adresses e-mail peuvent se connecter')
     + srow('syncnow', 'Synchroniser maintenant', 'Envoie et récupère les dernières modifications')
     + '</section>';
-  h += '<p class="note" style="text-align:center">Le Nid · version du 13 déc. 2026 (12)</p>';
+  h += '<p class="note" style="text-align:center">Le Nid · version du 13 déc. 2026 (13)</p>';
   setHTML($('v-set'), h);
 }
 const calTried = {};
@@ -3440,18 +3440,34 @@ const RID_CATW = { Soupe: 'Potage', Gratin: 'Gratin', 'Pâtes': 'Pâtes alimenta
 const rimgC = () => store.get('rimg', {});
 const rimgBusy = {};
 const rimgEnc = (u) => String(u).replace(/\(/g, '%28').replace(/\)/g, '%29').replace(/'/g, '%27');
-function rimgGet(i) { const c = rimgC()[i]; if (c !== undefined) return c || null; if (!rimgBusy[i] && RID_W[i] && navigator.onLine !== false) rimgLoad(i); return null; }
-async function rimgLoad(i) {
-  rimgBusy[i] = 1; let rec = null, ok = false;
+function rimgGet(i) { const c = rimgC()[i]; if (c !== undefined) return c || null; if (!rimgBusy[i] && RID_W[i] != null && navigator.onLine !== false) rimgFetch(i, String(RID_W[i]).split('|').concat(RID_CATW[RID[i].cat] || []).filter(Boolean), i); return null; }
+// Recettes ajoutées à la main ou importées sans photo : photo d'illustration choisie par mots-clés du nom.
+const RKW = [[/macaroni/, 'Macaroni au fromage'], [/lasagn/, 'Lasagnes'], [/risotto/, 'Risotto'], [/tartiflette|croziflette/, 'Tartiflette'], [/raclette/, 'Raclette'], [/fondue/, 'Fondue savoyarde'], [/quiche/, 'Quiche'], [/pizza/, 'Pizza'], [/burger/, 'Hamburger'],
+  [/bolognaise|bolognese/, 'Spaghetti bolognaise'], [/carbonara/, 'Spaghetti alla carbonara'], [/pesto/, 'Pesto'], [/gnocchi/, 'Gnocchi'], [/raviole/, 'Raviole du Dauphiné'], [/couscous/, 'Couscous'], [/tajine/, 'Tajine'], [/chili/, 'Chili con carne'], [/\bdah?l\b/, 'Dal (cuisine)'], [/curry/, 'Poulet au curry'], [/fajita/, 'Fajita'], [/wok|nouille/, 'Wok'], [/riz cantonais|riz saut/, 'Riz cantonais'],
+  [/basquaise/, 'Poulet basquaise'], [/blanquette/, 'Blanquette de veau'], [/bourguignon/, 'Bœuf bourguignon'], [/pot-au-feu|pot au feu/, 'Pot-au-feu'], [/hachis|parmentier/, 'Hachis parmentier'], [/gratin dauphinois/, 'Gratin dauphinois'], [/ratatouille/, 'Ratatouille'], [/taboul/, 'Taboulé'], [/gaspacho|gazpacho/, 'Gaspacho'], [/minestrone/, 'Minestrone'], [/soupe à l.oignon/, 'Soupe à l\'oignon'],
+  [/(soupe|velout|potage).*(potiron|potimarron|butternut|courge)|(potiron|potimarron|butternut|courge).*(soupe|velout)/, 'Soupe au potiron'], [/poireaux?.*pommes? de terre|vichyssoise/, 'Vichyssoise'], [/soupe|velout|potage|bouillon/, 'Potage'],
+  [/moule/, 'Moules marinières'], [/papillote/, 'Cuisson en papillote'], [/brandade/, 'Brandade de morue'], [/saumon|cabillaud|poisson|truite|colin|thon|lieu noir|merlu/, 'Poisson (aliment)'], [/croque/, 'Croque-monsieur'], [/omelette|tortilla/, 'Tortilla de patatas'], [/brochette/, 'Brochette'],
+  [/steak|haché/, 'Steak haché'], [/boulette/, 'Boulette de viande'], [/pain de viande/, 'Pain de viande'], [/tomates? farcies?/, 'Tomates farcies'], [/chou farci/, 'Chou farci'], [/endive/, 'Endives au jambon'], [/carbonn?ade/, 'Carbonade flamande'], [/stoemp/, 'Stoemp'], [/polenta/, 'Polenta'], [/paupiette/, 'Paupiette'], [/filet mignon/, 'Filet mignon'],
+  [/escalope|pané/, 'Escalope panée'], [/caramel/, 'Porc au caramel'], [/navarin|agneau/, 'Navarin d\'agneau'], [/poulet/, 'Poulet rôti'], [/lentille/, 'Lentille cultivée'], [/quinoa/, 'Quinoa'], [/niçoise/, 'Salade niçoise'], [/brick/, 'Brick (cuisine)'], [/flamiche|poireau/, 'Flamiche'], [/tartine|bruschetta/, 'Bruschetta'],
+  [/tiramisu/, 'Tiramisu'], [/clafoutis/, 'Clafoutis'], [/crumble/, 'Crumble'], [/mousse au chocolat/, 'Mousse au chocolat'], [/fondant|moelleux/, 'Fondant au chocolat'], [/tarte aux pommes|tarte tatin/, 'Tarte aux pommes'], [/pain perdu/, 'Pain perdu'], [/riz au lait/, 'Riz au lait'], [/flan/, 'Flan pâtissier'], [/compote/, 'Compote'], [/salade de fruits/, 'Salade de fruits'],
+  [/banana bread/, 'Banana bread'], [/crêpe|galette/, 'Crêpe'], [/gaufre/, 'Gaufre'], [/pancake/, 'Pancake'], [/muffin/, 'Muffin'], [/cookie|biscuit|sablé/, 'Biscuit'], [/yaourt/, 'Gâteau au yaourt'], [/gâteau|cake/, 'Gâteau'], [/gratin/, 'Gratin'],
+  [/courgette/, 'Courgette'], [/chou-fleur/, 'Chou-fleur'], [/asperge/, 'Asperge'], [/pâtes|spaghetti|tagliatelle|penne|fusilli|linguine/, 'Pâtes alimentaires']];
+function rimgRec(r) {
+  const nm = String(r.name || '').toLowerCase(), hit = RKW.find((x) => x[0].test(nm)); if (!hit) return null;
+  const key = 'k:' + hit[1], c = rimgC()[key]; if (c !== undefined) return c || null;
+  if (!rimgBusy[key] && navigator.onLine !== false) rimgFetch(key, [hit[1]], null);
+  return null;
+}
+async function rimgFetch(key, want, i) {
+  rimgBusy[key] = 1; let rec = null, ok = false;
+  if (!want.length) { const c = rimgC(); c[key] = 0; store.set('rimg', c); delete rimgBusy[key]; return; }
   try {
-    const want = String(RID_W[i]).split('|').concat(RID_CATW[RID[i].cat] || []).filter(Boolean);
-    if (!want.length) { const c = rimgC(); c[i] = 0; store.set('rimg', c); delete rimgBusy[i]; return; }
     const j = await (await fetch('https://fr.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages&piprop=thumbnail%7Cname&pithumbsize=720&titles=' + encodeURIComponent(want.join('|')))).json();
     const q = j.query || {}, pages = Object.values(q.pages || {}), alias = {};
     (q.normalized || []).concat(q.redirects || []).forEach((x) => { alias[x.from] = x.to; });
     const fin = (t) => { let x = t, n = 0; while (alias[x] && n++ < 4) x = alias[x]; return x; };
     const p = want.map((t) => pages.find((pg) => pg.title === fin(t) && pg.thumbnail)).find(Boolean); ok = true;
-    if (p && p.thumbnail && /^https:\/\/upload\.wikimedia\.org\//.test(p.thumbnail.source)) {
+    if (p && /^https:\/\/upload\.wikimedia\.org\//.test(p.thumbnail.source)) {
       rec = { u: rimgEnc(p.thumbnail.source), f: String(p.pageimage || '').slice(0, 200), c: '' };
       try {
         const m = await (await fetch('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=extmetadata&titles=' + encodeURIComponent('File:' + rec.f))).json();
@@ -3461,20 +3477,60 @@ async function rimgLoad(i) {
       } catch (e) {}
     }
   } catch (e) {}
-  delete rimgBusy[i];
+  delete rimgBusy[key];
   if (!ok) return; // pas de réseau : on réessaiera
-  const c = rimgC(); c[i] = rec || 0; store.set('rimg', c);
-  if (rec) alive('recipe').filter((r) => Number(r.idea) === i && r.idea != null && !r.img).forEach((r) => putItem(Object.assign({}, r, { img: rec.u, note: (r.note || '') + rimgCredit(rec) })));
+  const c = rimgC(); c[key] = rec || 0; store.set('rimg', c);
+  if (rec && i != null) alive('recipe').filter((r) => !r.img && !r.pid && (r.idea != null ? Number(r.idea) === i : rimgNorm(r.name) === rimgNorm(RID[i].n))).forEach((r) => putItem(Object.assign({}, r, { img: rec.u, note: (r.note || '') + rimgCredit(rec) })));
   if (tab === 'shop') renderAll();
 }
 const rimgCredit = (rec) => ' Photo d\'illustration : ' + (rec.c || 'auteur sur Wikimedia Commons') + ' (Wikimedia Commons).';
+
+// Recettes sans photo qui ne viennent pas des idées : on cherche par le nom (idée du même nom, sinon article Wikipédia du même nom).
+const rimgNorm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]+/g, ' ').split(' ').filter(Boolean).map((w) => w.length > 3 ? w.replace(/[sx]$/, '') : w).join(' ');
+let rimgIdx = null;
+function rimgByName(r) {
+  if (!rimgIdx) { rimgIdx = {}; RID.forEach((x, i) => { rimgIdx[rimgNorm(x.n)] = i; }); }
+  const n = rimgNorm(r.name); if (!n) return null;
+  if (rimgIdx[n] != null) return rimgGet(rimgIdx[n]);
+  if (RKW.some((x) => x[0].test(String(r.name || '').toLowerCase()))) return rimgRec(r);
+  const k = 'n:' + n.slice(0, 60), c = rimgC()[k];
+  if (c !== undefined) return c || null;
+  if (!rimgBusy[k] && navigator.onLine !== false) rimgLoadName(k, String(r.name).trim().slice(0, 80));
+  return null;
+}
+async function rimgCred(f) {
+  try {
+    const m = await (await fetch('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=extmetadata&titles=' + encodeURIComponent('File:' + f))).json();
+    const pg = Object.values((m.query || {}).pages || {})[0], em = (pg && pg.imageinfo && pg.imageinfo[0] && pg.imageinfo[0].extmetadata) || {};
+    const txt = (v) => { const d = document.createElement('div'); d.innerHTML = String((v || {}).value || ''); return (d.textContent || '').replace(/\s+/g, ' ').trim(); };
+    return [txt(em.Artist).slice(0, 60), txt(em.LicenseShortName).slice(0, 30)].filter(Boolean).join(' · ');
+  } catch (e) { return ''; }
+}
+async function rimgLoadName(k, name) {
+  rimgBusy[k] = 1; let rec = null, ok = false;
+  try {
+    const cap = name.charAt(0).toUpperCase() + name.slice(1), want = [cap, cap.replace(/s$/, ''), cap.replace(/([^s])$/, '$1s')].filter((v, i, a) => a.indexOf(v) === i);
+    const j = await (await fetch('https://fr.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages%7Cpageprops&ppprop=disambiguation&piprop=thumbnail%7Cname&pithumbsize=720&titles=' + encodeURIComponent(want.join('|')))).json();
+    const q = j.query || {}, pages = Object.values(q.pages || {}), alias = {};
+    (q.normalized || []).concat(q.redirects || []).forEach((x) => { alias[x.from] = x.to; });
+    const fin = (t) => { let x = t, n = 0; while (alias[x] && n++ < 4) x = alias[x]; return x; };
+    const p = want.map((t) => pages.find((pg) => pg.title === fin(t) && pg.thumbnail && !(pg.pageprops && 'disambiguation' in pg.pageprops))).find(Boolean); ok = true;
+    if (p && /^https:\/\/upload\.wikimedia\.org\//.test(p.thumbnail.source)) rec = { u: rimgEnc(p.thumbnail.source), f: String(p.pageimage || '').slice(0, 200), c: await rimgCred(p.pageimage) };
+  } catch (e) {}
+  delete rimgBusy[k];
+  if (!ok) return;
+  const c = rimgC(); c[k] = rec || 0; store.set('rimg', c);
+  if (rec) alive('recipe').filter((r) => r.idea == null && !r.img && !r.pid && 'n:' + rimgNorm(r.name).slice(0, 60) === k).forEach((r) => putItem(Object.assign({}, r, { img: rec.u, note: (r.note || '') + rimgCredit(rec) })));
+  if (tab === 'shop') renderAll();
+}
 
 /* ===================== Idées de recettes à ajouter ===================== */
 const ridNo = () => { const o = items.ridea; return o && !o.del && typeof o.no === 'string' ? o.no : ''; };
 const ridOrder = (() => { const a = RID.map((_, i) => i); let s = 7; for (let i = a.length - 1; i > 0; i--) { s = (s * 9301 + 49297) % 233280; const j = Math.floor(s / 233280 * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; })();
 const SAISON = () => ['hiver', 'hiver', 'printemps', 'printemps', 'printemps', 'été', 'été', 'été', 'automne', 'automne', 'automne', 'hiver'][today.getMonth()];
 function ridNext() {
-  const no = ridNo(), took = new Set(alive('recipe').filter((r) => r.idea != null).map((r) => Number(r.idea))), s = SAISON();
+  const no = ridNo(), took = new Set(alive('recipe').filter((r) => r.idea != null).map((r) => Number(r.idea))), s = SAISON(), have = new Set(alive('recipe').map((r) => rimgNorm(r.name)));
+  RID.forEach((x, i) => { if (have.has(rimgNorm(x.n))) took.add(i); });
   const ok = ridOrder.filter((i) => no[i] !== '1' && !took.has(i));
   return { i: ok.find((i) => RID[i].sai === s) ?? ok.find((i) => RID[i].sai === 'toute') ?? ok[0], left: ok.length };
 }
