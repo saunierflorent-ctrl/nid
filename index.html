@@ -505,6 +505,27 @@ select.field{-webkit-appearance:none;appearance:none}
 .warn{background:#fdf1e6;color:#8a4a1c;border-radius:16px;padding:10px 12px;font-size:13px;font-weight:600;line-height:1.4;margin-bottom:12px}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){.opt{transition:none}}
+
+.mt-wxi{display:grid;place-items:center;width:58px;height:58px;flex:none;margin:-4px -4px -4px -6px}
+html.night{color-scheme:dark;--bg:#121815;--ink:#e4eae5;--mut:#a3aea8;--faint:#7c8680;--line:#2a332e;--soft:#1e2622;--track:#1b221e;--chip:#1a211d;--sage:#22382a;--green:#3d9469}
+:where(html.night) .round,:where(html.night) .day,:where(html.night) .card,:where(html.night) .qb,:where(html.night) nav,:where(html.night) .kpi,:where(html.night) .period button[aria-pressed=true],:where(html.night) .ins,:where(html.night) .avgt,:where(html.night) .nans div,:where(html.night) .nph.empty,:where(html.night) .nwk button,:where(html.night) .mesic,:where(html.night) .segc button[aria-pressed=true],:where(html.night) .rcard,:where(html.night) .rstep button,:where(html.night) .tpick button,:where(html.night) .other,:where(html.night) .code,:where(html.night) .btn.ghost,:where(html.night) .field,:where(html.night) .durs button,:where(html.night) .sndt,:where(html.night) .fruit,:where(html.night) .linkrow,:where(html.night) .kids button[aria-pressed=true],:where(html.night) .feedb.d,:where(html.night) .cbx,:where(html.night) .chip,:where(html.night) .addf,:where(html.night) .sugg button,:where(html.night) .plus,:where(html.night) .wk7 button,:where(html.night) .sw i,:where(html.night) .acct button,:where(html.night) .devr button,:where(html.night) .pushl button,:where(html.night) .segm button{background:#1b2320}
+:where(html.night) .njar,:where(html.night) .nch em,:where(html.night) .nch em.neg,:where(html.night) .nq,:where(html.night) .nph,:where(html.night) .mesrem,:where(html.night) .pnbig,:where(html.night) .pnbtn .no,:where(html.night) .pnbtn .mb,:where(html.night) .segc,:where(html.night) .nwc .item,:where(html.night) .napc .item,:where(html.night) .lrow,:where(html.night) .prog,:where(html.night) .ph-A,:where(html.night) .ph-N,:where(html.night) .ph-P,:where(html.night) .ess,:where(html.night) .sw,:where(html.night) .pushl,:where(html.night) .pushl.err,:where(html.night) .warn,:where(html.night) .fruiti,:where(html.night) .fruitn,:where(html.night) .bdg.D,:where(html.night) .bdg.B{background:#252f2a}
+:where(html.night) .leg,:where(html.night) .opt,:where(html.night) .split .t span,:where(html.night) .pnbtn .no,:where(html.night) .durs button,:where(html.night) .lab,:where(html.night) .kids button,:where(html.night) .box small,:where(html.night) .chip,:where(html.night) .dots,:where(html.night) .evr>b,:where(html.night) .segm button,:where(html.night) .pnbig small,:where(html.night) .segc button,:where(html.night) .irow .tg em,:where(html.night) .irow.done .tg>span,:where(html.night) .ph-A,:where(html.night) .bdg.B,:where(html.night) .pushl,:where(html.night) .up,:where(html.night) .bdg.D,:where(html.night) .ph-N,:where(html.night) .ph-P{color:var(--mut)}
+html.night .chip[aria-pressed=true]{color:#121815}
+html.night .kids button[aria-pressed=true]{background:#2c3832;color:var(--ink)}
+html.night .segc button[aria-pressed=true]{background:#33403a;color:var(--ink)}
+html.night .sw i{background:#e4eae5}html.night .sw[aria-pressed=true]{background:var(--green)}
+html.night .grip{background:#3a443e}
+html.night .sheet{background:rgba(0,0,0,.55)}
+html.night h1,html.night .rtitle{color:#e9efe9}
+html.night .card,html.night .linkrow,html.night .fruit{box-shadow:0 1px 0 #0b0f0d}
+html.night img{filter:brightness(.85)}
+html.night ::placeholder{color:#6f7a74}
+html.night .chip[style*="background:#"]{color:#26302b}
+html.night [style*="color:#143528"]{color:#cfe3cf!important}
+html.night .ess .r{border-bottom-color:#33403a}
+html.night .ess p,html.night .ess small{color:var(--mut)}
+html.night [style*="color:#22524e"]{color:#9fd3c9!important}html.night [style*="color:#5b6660"]{color:var(--mut)!important}
 </style>
 </head>
 <body>
@@ -2526,7 +2547,7 @@ function matinHTML() {
   txt += N_CLOSE[(n % N_CLOSE.length + N_CLOSE.length) % N_CLOSE.length];
   let h = '<div class="mt-in"><div class="mt-sun" aria-hidden="true"></div><small class="mt-k">' + esc(dayLabel(todayK).replace(/^aujourd'hui, /i, '').toUpperCase()) + '</small>'
     + '<h1>' + (hr >= 18 ? 'Bonsoir ' : 'Bonjour ') + esc(whoName(me)) + '</h1><p class="mt-p">' + txt + '</p>';
-  if (w) { const tip = w.rain != null ? 'Pluie vers ' + w.rain + ' h : un parapluie' : w.min <= 0 ? 'Gel possible : ' + frostTip() : w.max <= 8 ? 'Frais : une écharpe' : ''; h += '<div class="mt-wx"><b>' + Math.round(w.t) + '°</b><span>' + esc(wd[0]) + ' · ' + Math.round(w.min) + '° à ' + Math.round(w.max) + '°' + (tip ? '<br>' + esc(tip) : '') + (w.sunset ? '<br>Coucher du soleil à ' + esc(w.sunset.replace(':', ' h ')) : '') + '</span></div>'; }
+  if (w) { const tip = w.rain != null ? 'Pluie vers ' + w.rain + ' h : un parapluie' : w.min <= 0 ? 'Gel possible : ' + frostTip() : w.max <= 8 ? 'Frais : une écharpe' : ''; h += '<div class="mt-wx"><i class="mt-wxi">' + wxArt(w.code) + '</i><b>' + Math.round(w.t) + '°</b><span>' + esc(wd[0]) + ' · ' + Math.round(w.min) + '° à ' + Math.round(w.max) + '°' + (tip ? '<br>' + esc(tip) : '') + (w.sunset ? '<br>Coucher du soleil à ' + esc(w.sunset.replace(':', ' h ')) : '') + '</span></div>'; }
   matinExtras().forEach((x) => {
     if (x === 'mot') { const m = motOf(oth); h += '<div class="mt-card mot"><small>UN MOT DE ' + esc(whoName(oth).toUpperCase()) + '</small><div>« ' + esc(m.txt) + ' »</div></div>'; }
     if (x === 'since') { const s = coupleSince(); if (s) { const [y, mo, d] = ymd(parse(s), today), an = s.slice(5) === todayK.slice(5); h += '<div class="mt-card"><small>' + (an ? 'JOYEUX ANNIVERSAIRE' : 'VOUS DEUX') + '</small><div>' + (an ? 'Cela fait ' + plur(y, 'an') + ' aujourd\'hui ♥' : 'Ensemble depuis ' + [y ? plur(y, 'an') : '', mo ? mo + ' mois' : '', d ? plur(d, 'jour') : ''].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' et $1') + '.') + '</div></div>'; } else h += '<button type="button" class="mt-card" data-m="since"><small>VOUS DEUX</small><div>Depuis quand êtes-vous ensemble ? Touchez pour noter la date.</div></button>'; }
@@ -2703,6 +2724,7 @@ function renderSet() {
     + srow('fconf', 'Vous deux, rappels et agenda', 'Prénoms, adresses de connexion, heures des rappels, agenda Google')
     + srow('bdays', 'Anniversaires', (() => { const n = bdayPeople().map((w) => ({ w, n: bdayNext(bdayOf(w)) })).filter((x) => x.n).sort((a, b) => a.n.days - b.n.days)[0]; return n ? 'Prochain : ' + bName(n.w) + ', dans ' + plur(n.n.days, 'jour') : 'Vos dates, et des idées de cadeau'; })())
     + srow('matin', 'Écran du matin', 'Le revoir maintenant')
+    + srow('night', 'Mode nuit', { auto: 'Automatique, de 21 h à 6 h 30', on: 'Toujours', off: 'Jamais' }[nightPref()] || '')
     + srow('bk', 'Sauvegarde automatique', store.get('bk', '') ? 'Dernière : ' + fmt(parse(store.get('bk', ''))) : 'Chaque dimanche, dans votre Google Drive')
     + (needUpd() ? srow('upd', 'Mise à jour du script disponible', 'Menus, contractions, valises… : 5 minutes sur un ordinateur') : '')
     + '</section>'; }
@@ -2711,7 +2733,7 @@ function renderSet() {
     + srow('share', 'Installer sur un autre téléphone', 'Seules vos deux adresses e-mail peuvent se connecter')
     + srow('syncnow', 'Synchroniser maintenant', 'Envoie et récupère les dernières modifications')
     + '</section>';
-  h += '<p class="note" style="text-align:center">Le Nid · version du 13 déc. 2026 (4)</p>';
+  h += '<p class="note" style="text-align:center">Le Nid · version du 13 déc. 2026 (5)</p>';
   setHTML($('v-set'), h);
 }
 const calTried = {};
@@ -4398,8 +4420,50 @@ function scrInit() {
 }
 function matinFx() { scrInit(); fxStart(); }
 
+/* ===================== Météo illustrée (écran du matin) ===================== */
+function wxArt(code) {
+  const c = Number(code) || 0;
+  const sun = (x, y, r) => { let s = ''; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; s += '<line x1="' + (x + Math.cos(a) * (r + 4)).toFixed(1) + '" y1="' + (y + Math.sin(a) * (r + 4)).toFixed(1) + '" x2="' + (x + Math.cos(a) * (r + 9)).toFixed(1) + '" y2="' + (y + Math.sin(a) * (r + 9)).toFixed(1) + '" stroke="#f2b33d" stroke-width="3.4" stroke-linecap="round"/>'; } return s + '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#f7c64b"/>'; };
+  const cloud = (dx, dy, col) => '<g transform="translate(' + dx + ' ' + dy + ')"><path d="M14 46 C6 46 4 36 11 33 C10 24 20 20 26 25 C29 16 44 16 46 27 C54 26 58 34 54 40 C58 44 54 46 50 46Z" fill="' + (col || '#ffffff') + '" stroke="#c9d6cf" stroke-width="1.6"/></g>';
+  const drops = (n, col) => { let s = ''; for (let i = 0; i < n; i++) { const x = 18 + i * 9; s += '<path d="M' + x + ' 50 q-2 5 0 7 q2 -2 0 -7z" fill="' + col + '" stroke="' + col + '" stroke-width="2.6" stroke-linejoin="round"/>'; } return s; };
+  const flakes = (n) => { let s = ''; for (let i = 0; i < n; i++) { const x = 18 + i * 10, y = 54 + (i % 2) * 4; s += '<g stroke="#8fb4d9" stroke-width="2" stroke-linecap="round"><line x1="' + (x - 3) + '" y1="' + y + '" x2="' + (x + 3) + '" y2="' + y + '"/><line x1="' + x + '" y1="' + (y - 3) + '" x2="' + x + '" y2="' + (y + 3) + '"/></g>'; } return s; };
+  let a;
+  if (c === 0) a = sun(32, 32, 13);
+  else if (c <= 2) a = sun(40, 22, 10) + cloud(-2, 6);
+  else if (c === 3) a = cloud(4, -4, '#eef2ef') + cloud(-6, 6);
+  else if (c <= 48) a = cloud(0, -6, '#eef2ef') + '<g stroke="#b6c2bc" stroke-width="3.4" stroke-linecap="round"><line x1="10" y1="48" x2="54" y2="48"/><line x1="16" y1="55" x2="48" y2="55"/></g>';
+  else if (c <= 57) a = cloud(0, -6) + drops(3, '#8fb4d9');
+  else if (c <= 67) a = cloud(0, -6, '#eef2ef') + drops(4, '#5b8fd0');
+  else if (c <= 77) a = cloud(0, -8) + flakes(4);
+  else if (c <= 82) a = sun(42, 16, 8) + cloud(-2, -2) + drops(3, '#5b8fd0');
+  else if (c <= 86) a = sun(42, 16, 8) + cloud(-2, -4) + flakes(3);
+  else a = cloud(0, -8, '#dfe5e2') + '<path d="M34 42 l-8 10 h7 l-5 10 12 -14 h-7 l5 -6z" fill="#f2b33d"/>';
+  return '<svg viewBox="0 0 64 64" width="58" height="58" aria-hidden="true">' + a + '</svg>';
+}
+/* ===================== Mode nuit automatique ===================== */
+// Réglage 'nightMode' : 'auto' (21 h – 6 h 30), 'on' (toujours) ou 'off' (jamais).
+const nightPref = () => store.get('nightMode', 'auto');
+function nightNow() { const p = nightPref(); if (p === 'on') return true; if (p === 'off') return false; const d = new Date(), m = d.getHours() * 60 + d.getMinutes(); return m >= 21 * 60 || m < 6 * 60 + 30; }
+function nightApply() {
+  const on = nightNow(), h = document.documentElement;
+  if (h.classList.contains('night') !== on) {
+    h.classList.toggle('night', on);
+    const mc = document.querySelector('meta[name="theme-color"]'); if (mc) mc.setAttribute('content', on ? '#121815' : '#f7f3ea');
+  }
+}
+nightApply(); setInterval(nightApply, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) nightApply(); });
+function openNight() {
+  sh = { kind: 'night' };
+  const p = nightPref(), opt = [['auto', 'Automatique', 'De 21 h à 6 h 30'], ['on', 'Toujours', 'L\'app reste en tons sombres'], ['off', 'Jamais', 'L\'app reste claire']];
+  openSheet('<div class="grip"></div><h3 id="sh-t">Mode nuit</h3><p class="note" style="margin:0">Des tons sombres et doux le soir, pour les tétées et les couchers sans se faire éblouir.</p>'
+    + opt.map((o) => '<button class="srow" type="button" data-a="set" data-v="' + o[0] + '"><span><b>' + o[1] + '</b><small>' + o[2] + '</small></span><em>' + (p === o[0] ? '✓' : '') + '</em></button>').join('')
+    + '<button class="btn text" type="button" data-close>Fermer</button>');
+}
+SH.night = (a, b) => { if (a !== 'set') return; store.set('nightMode', b.dataset.v); nightApply(); openNight(); if (typeof renderSet === 'function' && tab === 'set') renderSet(); };
+
 function featClick(c, b, id) {
   const v = b.dataset.v;
+  if (c === 'night') { openNight(); return true; }
   if (c === 'snd') { openSnd(); return true; }
   if (nous2Click(c, b, id)) return true;
   if (c === 'medadd') openMed(id); else if (c === 'tempadd') openTemp(id); else if (c === 'sthist') openSthist(id);
