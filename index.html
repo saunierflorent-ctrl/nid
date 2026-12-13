@@ -218,6 +218,19 @@ nav div{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(
 .mt-card.mot{background:#fff;box-shadow:0 6px 20px rgba(150,70,70,.12)}
 .mt-lst{font-size:15px;line-height:1.9;padding:2px 4px}.mt-cap{display:block;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#a1574c;opacity:.8;line-height:1.4;margin-bottom:2px}
 .mt-lst span{color:#a1574c;font-weight:700;display:inline-block;min-width:66px;margin-right:8px}
+/* Écran du matin « Aube douce » : dégradé sauge vers crème, logo du Nid, accents verts (comme le reste de l'app) */
+.matin{background:linear-gradient(180deg,#cfe3cf 0%,#e3eedd 34%,var(--bg) 66%,var(--bg) 100%);color:var(--ink)}
+.mt-sun{width:58px;height:58px;border-radius:16px;background:var(--green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Ccircle cx='47' cy='58' r='16' fill='%23cfe3cf'/%3E%3Ccircle cx='76' cy='64' r='12' fill='%23f4b8a4'/%3E%3Cpath d='M24 74 Q60 104 96 74' stroke='%23f7f3ea' stroke-width='7' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") center/100% no-repeat;box-shadow:0 8px 24px rgba(31,77,58,.25)}
+.mt-k{color:var(--green);opacity:.75}
+.matin h1{color:var(--green);font:600 36px/1.08 Fraunces,Georgia,serif}
+.mt-p{font:400 18px/1.45 'DM Sans',system-ui,sans-serif;color:var(--mut)}.mt-p b{color:var(--ink)}
+.mt-wx{background:rgba(255,255,255,.75);border-radius:24px}.mt-wx b{color:var(--green)}
+.mt-card{background:#fff;border-radius:24px;box-shadow:0 1px 0 var(--soft)}.mt-card small{color:#4f8f5b}.mt-card div{font:italic 500 18px/1.35 Fraunces,Georgia,serif;color:var(--ink)}
+.mt-lst span,.mt-cap{color:#4f8f5b}
+.mt-foot{background:linear-gradient(180deg,rgba(247,243,234,0),var(--bg) 40%)}.mt-go{background:var(--green)!important}
+
+.mt-card.mot{background:#fff;box-shadow:0 6px 20px rgba(31,77,58,.10)}
+
 .mt-foot{position:fixed;left:0;right:0;bottom:0;padding:14px 26px calc(env(safe-area-inset-bottom,0px) + 18px);background:linear-gradient(180deg,rgba(248,239,230,0),#f8efe6 40%)}
 .mt-go{display:block;width:100%;max-width:468px;margin:0 auto;background:#5a2630;color:#fff4ec;border:0;border-radius:18px;padding:16px;font:700 16px 'DM Sans',system-ui,sans-serif}
 .nbig{font:600 36px Fraunces,Georgia,serif;color:#b5862a}
@@ -2697,7 +2710,7 @@ function renderSet() {
     + srow('share', 'Installer sur un autre téléphone', 'Seules vos deux adresses e-mail peuvent se connecter')
     + srow('syncnow', 'Synchroniser maintenant', 'Envoie et récupère les dernières modifications')
     + '</section>';
-  h += '<p class="note" style="text-align:center">Le Nid · version du 13 déc. 2026 (2)</p>';
+  h += '<p class="note" style="text-align:center">Le Nid · version du 13 déc. 2026 (3)</p>';
   setHTML($('v-set'), h);
 }
 const calTried = {};
@@ -4292,7 +4305,7 @@ function fxDraw(cv, dt) {
     ctx.save(); ctx.translate(p.x, p.y);
     if (k === 'neige' || k === 'noel') {
       if (p.star) { const tw = 0.5 + 0.5 * Math.sin(p.ph * 4); ctx.fillStyle = 'rgba(214,160,60,' + (0.5 + 0.5 * tw).toFixed(2) + ')'; ctx.rotate(p.a); ctx.beginPath(); for (let j = 0; j < 10; j++) { const rr = j % 2 ? p.z * 0.9 : p.z * 2.2, an = j * Math.PI / 5; ctx.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); } ctx.closePath(); ctx.fill(); }
-      else { ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.shadowColor = 'rgba(150,80,70,.35)'; ctx.shadowBlur = 3; ctx.beginPath(); ctx.arc(0, 0, p.z, 0, 6.28); ctx.fill(); }
+      else { ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.shadowColor = 'rgba(31,77,58,.35)'; ctx.shadowBlur = 3; ctx.beginPath(); ctx.arc(0, 0, p.z, 0, 6.28); ctx.fill(); }
     } else if (k === 'petales') { ctx.rotate(p.a); ctx.fillStyle = p.col; ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.ellipse(0, 0, p.z, p.z * 0.55, 0, 0, 6.28); ctx.fill(); }
     else if (k === 'feuilles') { ctx.rotate(p.a); ctx.fillStyle = p.col; ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.moveTo(0, -p.z); ctx.quadraticCurveTo(p.z * 0.8, 0, 0, p.z); ctx.quadraticCurveTo(-p.z * 0.8, 0, 0, -p.z); ctx.fill(); ctx.strokeStyle = 'rgba(90,40,20,.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, -p.z); ctx.lineTo(0, p.z); ctx.stroke(); }
     else if (k === 'lucioles') { const g = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(p.ph * 2.2)); ctx.fillStyle = 'rgba(240,180,60,' + g.toFixed(2) + ')'; ctx.shadowColor = '#f2b33d'; ctx.shadowBlur = 10; ctx.beginPath(); ctx.arc(0, 0, p.z, 0, 6.28); ctx.fill(); }
@@ -4322,9 +4335,9 @@ function scrInit() {
   const cv = $('scr-cv'), card = $('mt-scr'); if (!cv || !card) return;
   const d = window.devicePixelRatio || 1, W = card.clientWidth, H = card.clientHeight; cv.width = W * d; cv.height = H * d; cv.style.width = W + 'px'; cv.style.height = H + 'px';
   const ctx = cv.getContext('2d'); ctx.setTransform(d, 0, 0, d, 0, 0);
-  const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#d9c3b9'); g.addColorStop(0.5, '#efe2da'); g.addColorStop(1, '#cdb2a6'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#c9dcc6'); g.addColorStop(0.5, '#eef4ea'); g.addColorStop(1, '#b9cfb5'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = 'rgba(255,255,255,.35)'; for (let i = 0; i < 120; i++) ctx.fillRect(Math.random() * W, Math.random() * H, 2, 2);
-  ctx.fillStyle = '#7a4a4e'; ctx.font = '700 12px "DM Sans",system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('UNE SURPRISE À GRATTER', W / 2, H / 2 - 9); ctx.font = '600 15px Fraunces,Georgia,serif'; ctx.fillText('Gratte avec le doigt ✦', W / 2, H / 2 + 12);
+  ctx.fillStyle = '#1f4d3a'; ctx.font = '700 12px "DM Sans",system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('UNE SURPRISE À GRATTER', W / 2, H / 2 - 9); ctx.font = '600 15px Fraunces,Georgia,serif'; ctx.fillText('Gratte avec le doigt ✦', W / 2, H / 2 + 12);
   ctx.globalCompositeOperation = 'destination-out';
   let down = false, n = 0, last = null;
   const pos = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
