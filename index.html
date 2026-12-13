@@ -344,7 +344,7 @@ html.ttlock,html.ttlock body{overflow:hidden;overscroll-behavior:none}
 .fruit{display:flex;align-items:center;gap:14px;background:#fff;border-radius:20px;padding:12px 14px;margin-bottom:12px;box-shadow:0 1px 0 var(--soft)}.fruiti{display:grid;place-items:center;width:68px;height:68px;border-radius:34px;background:#fdecea;flex:none}.fruitk{display:block;font-size:11px!important;font-weight:700;letter-spacing:.08em;color:#9e352e!important;text-transform:uppercase}
 .fruitn{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:58px;height:58px;border-radius:29px;background:#fdecea;color:#9e352e;font:600 24px Fraunces,Georgia,serif;line-height:1}.fruitn small{font:700 10px 'DM Sans',system-ui,sans-serif;margin-top:2px;white-space:nowrap}.fruit>span:last-child{display:flex;flex-direction:column;gap:2px;min-width:0}.fruit b{font-size:15px}.fruit small{font-size:12px;color:var(--mut)}
 .ftr .evm{position:absolute;top:-5px;width:8px;height:8px;margin-left:-4px;border-radius:2px;transform:rotate(45deg);border:1.5px solid #fff;z-index:2}.ftr .evs{position:absolute;bottom:-5px;height:3px;border-radius:2px;background:#c8483f}
-.evd{display:inline-block;width:8px;height:8px;border-radius:2px;transform:rotate(45deg);margin:0 9px 1px 2px;vertical-align:middle}
+.evdot{display:inline-block;width:8px;height:8px;border-radius:2px;transform:rotate(45deg);margin:0 9px 1px 2px;vertical-align:middle}
 .ftr .s.aw{background:#f0a35e;border-radius:0;top:3px;bottom:3px}
 .ftr .s.nap{background:#6f7fd0}
 .ftr .s.now{background:#9aa5dd}
@@ -2733,7 +2733,7 @@ function renderSet() {
     + srow('share', 'Installer sur un autre téléphone', 'Seules vos deux adresses e-mail peuvent se connecter')
     + srow('syncnow', 'Synchroniser maintenant', 'Envoie et récupère les dernières modifications')
     + '</section>';
-  h += '<p class="note" style="text-align:center">Le Nid · version du 13 déc. 2026 (5)</p>';
+  h += '<p class="note" style="text-align:center">Le Nid · version du 13 déc. 2026 (6)</p>';
   setHTML($('v-set'), h);
 }
 const calTried = {};
@@ -3461,7 +3461,7 @@ function evRow(e, inDay) {
   if (e.k === 'sick') sub = o.end ? 'du ' + fmt(new Date(o.at)) + ' au ' + fmt(new Date(o.end)) + ' · ' + evDays(o) + ' jour' + (evDays(o) > 1 ? 's' : '') : 'depuis le ' + fmt(new Date(o.at)) + ' · en cours';
   else { const dk = key(new Date(e.at)); sub = (inDay ? '' : (dk === todayK ? 'aujourd\'hui' : dk === shiftK(todayK, -1) ? 'hier' : fmt(new Date(e.at))) + ' à ') + clock(e.at); }
   if (o && o.note) sub += ' · ' + esc(o.note);
-  return '<button class="srow" type="button" data-c="' + (e.t ? 'sthist' : 'evopen') + '" data-a="' + (e.t ? 'sthist' : 'evopen') + '" data-id="' + esc(e.t ? e.t.kid : o.id) + '"><span style="display:flex;flex-direction:column;gap:2px;min-width:0"><b style="display:flex;align-items:center;gap:10px"><i class="evd" style="background:' + c[1] + ';margin:0 0 0 2px;flex:none"></i>' + esc(txt) + '</b><small style="color:var(--mut)">' + sub + '</small></span><em style="color:var(--faint);font-style:normal">›</em></button>';
+  return '<button class="srow" type="button" data-c="' + (e.t ? 'sthist' : 'evopen') + '" data-a="' + (e.t ? 'sthist' : 'evopen') + '" data-id="' + esc(e.t ? e.t.kid : o.id) + '"><span style="display:flex;flex-direction:column;gap:2px;min-width:0"><b style="display:flex;align-items:center;gap:10px"><i class="evdot" style="background:' + c[1] + ';margin:0 0 0 2px;flex:none"></i>' + esc(txt) + '</b><small style="color:var(--mut)">' + sub + '</small></span><em style="color:var(--faint);font-style:normal">›</em></button>';
 }
 function evCard(k) {
   let h = '<section class="card"><div class="ch"><h2>Événements</h2>' + (evOk() ? '<button class="btn text" type="button" data-c="evhist" data-id="' + esc(k) + '" style="width:auto;height:30px;color:var(--green);font-weight:700;padding:0 4px">Historique</button>' : '') + '</div>';
