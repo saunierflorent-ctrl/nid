@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,500;9..40,600;9..40,700&family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,400;1,9..144,500;1,9..144,600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--bg:#f7f3ea;--ink:#1f2a24;--mut:#5b6660;--faint:#8a918c;--line:#e2dccd;--soft:#ebe5d6;--track:#f3efe6;--green:#1f4d3a;--sage:#dcebd9;--chip:#faf8f2;--night:#4a5aa8;--nightbtn:#2f3a78;--nink:#2b3566;--pd:#d9783d;--dej:#4f8f5b;--din:#7a68c6}
+:root{color-scheme:light;--bg:#f7f3ea;--ink:#1f2a24;--mut:#5b6660;--faint:#687069;--line:#e2dccd;--soft:#ebe5d6;--track:#f3efe6;--green:#1f4d3a;--sage:#dcebd9;--chip:#faf8f2;--night:#4a5aa8;--nightbtn:#2f3a78;--nink:#2b3566;--pd:#d9783d;--dej:#4f8f5b;--din:#7a68c6}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg)}
 *{touch-action:manipulation}
@@ -90,7 +90,7 @@ nav div{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(
 .kpi small{font-size:12px;font-weight:600;color:var(--mut)}
 .kpi b{font-size:24px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
 .kpis.three .kpi b{font-size:19px}
-.kpi em{font-style:normal;font-size:11px;font-weight:700;color:var(--mut)}
+.kpi em{font-style:normal;font-size:12px;font-weight:700;color:var(--mut)}
 .up{color:#2f7a45!important}.down{color:#b0442f!important}
 .frise .hdr,.frow{display:grid;grid-template-columns:44px minmax(0,1fr) 52px;gap:8px;align-items:center}
 .frise .hdr{padding-bottom:6px;align-items:end}
@@ -137,8 +137,8 @@ nav div{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(
 .nights i{display:block;border-radius:3px 3px 0 0;background:var(--night)}
 .nights i.none{background:transparent}
 .avgl{position:absolute;left:0;right:0;border-top:2px dashed var(--ink)}
-.avgt{position:absolute;right:0;font-size:11px;font-weight:700;background:#fff;padding:1px 4px;border-radius:4px}
-.ends{display:flex;justify-content:space-between;font-size:11px;font-weight:600;color:var(--faint);margin-top:5px}
+.avgt{position:absolute;right:0;font-size:12px;font-weight:700;background:#fff;padding:1px 4px;border-radius:4px}
+.ends{display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:var(--faint);margin-top:5px}
 .empty{color:var(--mut);font-size:14px;padding:10px 0}
 .note{font-size:12px;color:var(--mut);margin:6px 2px 0;line-height:1.45}
 .sheet{position:fixed;inset:0;background:rgba(31,42,36,.38);display:flex;align-items:flex-end;justify-content:center;z-index:10}
@@ -213,7 +213,7 @@ nav div{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(
 .mt-fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}.matin .mt-in{position:relative;z-index:1}.matin .mt-foot{z-index:2}
 .mt-scr{position:relative;overflow:hidden;min-height:92px}.scr-cv{position:absolute;left:0;top:0;touch-action:none;border-radius:20px;cursor:pointer}
 .mt-card{display:block;width:100%;text-align:left;border:0;font:inherit;color:inherit;background:rgba(255,255,255,.78);border-radius:20px;padding:13px 16px;margin-bottom:12px}
-.mt-card small{display:block;font-weight:700;font-size:11px;letter-spacing:.08em;color:#c4566b}
+.mt-card small{display:block;font-weight:700;font-size:12px;letter-spacing:.08em;color:#c4566b}
 .mt-card div{font:italic 500 18px/1.35 Fraunces,Georgia,serif;margin-top:4px}
 .mt-card.mot{background:#fff;box-shadow:0 6px 20px rgba(150,70,70,.12)}
 .mt-lst{font-size:15px;line-height:1.9;padding:2px 4px}.mt-cap{display:block;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#a1574c;opacity:.8;line-height:1.4;margin-bottom:2px}
@@ -319,7 +319,7 @@ textarea.field.big{min-height:150px}
 .armt{font:800 22px ui-monospace,Menlo,monospace;letter-spacing:.3em;color:#ff5ce1;text-shadow:0 0 12px #ff2fd0}.arlist{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:10px;padding:8px 2px 12px}
 .arg{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;padding:14px 16px;border-radius:18px;border:2px solid #31d8ff;background:rgba(49,216,255,.06);color:#e9f7ff;box-shadow:0 0 10px rgba(49,216,255,.3) inset,0 0 8px rgba(49,216,255,.25);font:inherit;flex:none}.arg:active{background:rgba(49,216,255,.2)}
 .arn{display:flex;flex-direction:column;gap:3px;min-width:0}.arn b{font:700 19px ui-monospace,Menlo,monospace;color:#5ef3ff;text-shadow:0 0 8px #31d8ff}.arn small{font-size:12px;opacity:.7}
-.arsc{display:grid;grid-template-columns:auto auto;gap:1px 8px;align-items:baseline;flex:none;text-align:right}.arsc small{font-size:11px;opacity:.65}.arsc b{font:700 14px ui-monospace,Menlo,monospace;color:#5ef3ff}.arsc b.pk{color:#ff5ce1;text-shadow:0 0 6px #ff2fd0}
+.arsc{display:grid;grid-template-columns:auto auto;gap:1px 8px;align-items:baseline;flex:none;text-align:right}.arsc small{font-size:12px;opacity:.65}.arsc b{font:700 14px ui-monospace,Menlo,monospace;color:#5ef3ff}.arsc b.pk{color:#ff5ce1;text-shadow:0 0 6px #ff2fd0}
 .ttlink{border:0;background:none;color:#5ef3ff;font:600 15px 'DM Sans',system-ui,sans-serif;text-decoration:underline;padding:6px}
 html.ttlock,html.ttlock body{overflow:hidden;overscroll-behavior:none}
 .brand{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -370,7 +370,7 @@ html.ttlock,html.ttlock body{overflow:hidden;overscroll-behavior:none}
 .subt.c button[aria-selected=true]{border-bottom-color:#c8483f}
 nav div{grid-template-columns:repeat(var(--nt,5),minmax(0,1fr))!important}
 .c h1,.ch1{color:#9e352e}
-.pill{font-size:11px;font-weight:700;border-radius:10px;padding:3px 8px;flex:none;white-space:nowrap}
+.pill{font-size:12px;font-weight:700;border-radius:10px;padding:3px 8px;flex:none;white-space:nowrap}
 .box{border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:3px;margin-bottom:10px}
 .box small{font-size:13px;font-weight:600;color:#3d4741}
 .box b{font-size:20px}
@@ -441,7 +441,7 @@ nav div{grid-template-columns:repeat(var(--nt,5),minmax(0,1fr))!important}
 .ess .r{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid #d5e2d3}
 .ess .r>span{flex:1;display:flex;flex-direction:column;gap:3px}
 .ess .r b{font-size:15px}.ess .r b em{font-style:normal;font-weight:600;color:var(--mut)}
-.dots{display:flex;align-items:center;gap:3px;font-size:11px;font-weight:600;color:#3d4741}
+.dots{display:flex;align-items:center;gap:3px;font-size:12px;font-weight:600;color:#3d4741}
 .dots i{width:6px;height:6px;border-radius:3px;background:#c9d3c6}.dots i.on{background:var(--green)}
 .dots em{font-style:normal;margin-left:5px}
 .plus{width:40px;height:40px;border-radius:20px;border:0;background:#fff;color:var(--green);font-size:20px;font-weight:700;flex:none}
@@ -545,8 +545,8 @@ html.night [style*="color:#22524e"]{color:#9fd3c9!important}html.night [style*="
 .fxl b{display:block;font-size:14px}.fxl small{display:block;font-size:12px;color:var(--mut);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fxages{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;margin:0 -2px;scrollbar-width:none}
 .fxages .chip{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;height:46px;line-height:1.1}
-.fxages .chip small{font-size:11px;font-weight:600;color:var(--mut)}
-.fxages .chip[aria-pressed="true"]{background:var(--green);border-color:var(--green);color:#fff}.fxages .chip[aria-pressed="true"] small{color:#d6e6dc}
+.fxages .chip small{font-size:12px;font-weight:600;color:var(--mut)}
+.fxages .chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}.fxages .chip[aria-pressed="true"] small{color:#e4e8e5}
 .fxml{display:flex;gap:11px;align-items:flex-start;width:100%;border:0;background:none;font:inherit;color:var(--ink);text-align:left;padding:9px 0;border-bottom:1px solid #f0ebe0}
 .fxml i{width:22px;height:22px;border-radius:7px;border:2px solid var(--line);flex:none;margin-top:1px;display:grid;place-items:center}
 .fxml[aria-pressed="true"] i{background:var(--green);border-color:var(--green)}.fxml[aria-pressed="true"] i::after{content:"";width:9px;height:5px;border:2.5px solid #fff;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
@@ -559,7 +559,7 @@ html.night [style*="color:#22524e"]{color:#9fd3c9!important}html.night [style*="
 .nch em{font-style:normal;font-size:12px;font-weight:700;margin-left:auto;flex:none}
 .fxurg{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
 .fxurg a{display:block;text-decoration:none;color:#fff;background:#c8483f;border-radius:14px;padding:9px 10px}
-.fxurg a b{display:block;font-size:19px;line-height:1.1}.fxurg a small{display:block;font-size:11px;opacity:.92;line-height:1.25;margin-top:2px}
+.fxurg a b{display:block;font-size:19px;line-height:1.1}.fxurg a small{display:block;font-size:12px;opacity:.92;line-height:1.25;margin-top:2px}
 .fxct{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #f0ebe0}.fxct span{flex:1;min-width:0}.fxct b{display:block;font-size:15px}.fxct small{display:block;font-size:12px;color:var(--mut)}
 .fxct a.chip{display:inline-flex;align-items:center;text-decoration:none;color:var(--green)}
 .fxpc{display:block;font-size:12px;color:var(--mut);margin-top:2px}
@@ -578,10 +578,10 @@ html.fxlock,html.fxlock body{overflow:hidden}
 .fxdoc p{font-size:14px;line-height:1.5;margin:6px 0}
 .fxpre{white-space:pre-wrap}
 .fxk{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px;margin-bottom:10px}
-.fxk div{background:#fff;border-radius:14px;padding:9px 11px}.fxk small{display:block;font-size:11px;font-weight:700;color:var(--mut)}.fxk b{display:block;font-size:18px;margin:2px 0}.fxk em{font-style:normal;font-size:11px;color:var(--faint)}
+.fxk div{background:#fff;border-radius:14px;padding:9px 11px}.fxk small{display:block;font-size:12px;font-weight:700;color:var(--mut)}.fxk b{display:block;font-size:18px;margin:2px 0}.fxk em{font-style:normal;font-size:11px;color:var(--faint)}
 .fxtw{overflow-x:auto;margin:0 -16px;padding:0 16px}
 .fxt{border-collapse:collapse;font-size:12.5px;width:100%;min-width:620px;background:#fff;border-radius:12px;overflow:hidden}
-.fxt th{text-align:left;font-size:11px;color:var(--mut);font-weight:700;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.fxt th{text-align:left;font-size:12px;color:var(--mut);font-weight:700;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
 .fxt td{padding:6px 8px;border-bottom:1px solid #f0ebe0;white-space:nowrap;font-variant-numeric:tabular-nums}
 .fxul{margin:4px 0;padding-left:18px;font-size:14px;line-height:1.5}
 .fxpq{min-height:80px;background:#fff;border:1px dashed var(--line);border-radius:12px;padding:10px 12px;font-size:14px;white-space:pre-wrap;outline:none}
@@ -617,11 +617,30 @@ html.night .fxbar button{background:#1b2320;color:var(--ink)}html.night .fxbar b
   .fxurg a{background:#fff!important;color:#000!important;border:1px solid #c8483f}
   .fxpq{border:1px solid #ccc}.fxpq:empty{display:none}
 }
+
+/* ===== Rangement du 13 déc. ===== */
+.kids button{height:38px;font-size:14px}
+.period button{font-weight:700}.period button[aria-pressed=true]{box-shadow:0 1px 2px rgba(31,42,36,.12)}
+.ringt{width:100%;border:0;background:none;font:inherit;color:inherit;padding:0;text-align:left;margin-bottom:8px}
+.ringt span{font-size:13px;font-weight:700;color:var(--green)}
+.ringc.closed{padding-bottom:12px}.ringc.closed .ringt{margin-bottom:0}.ringc.closed #ringb{display:none}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}.three .lb{padding:0 4px;font-size:12.5px;white-space:nowrap;letter-spacing:-.01em}
+.hlinks{margin-top:10px;font-size:13px;color:var(--mut)}.hlinks button{border:0;background:none;padding:4px 2px;font:inherit;font-weight:700;color:var(--green)}
+.fxsec{font-size:13px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;margin:18px 4px 8px;font-family:inherit}
+.sechb{width:100%;border:0;background:none;font:inherit;color:inherit;text-align:left;padding:0 0 4px}
+.chev{width:9px;height:9px;border-right:2.5px solid var(--mut);border-bottom:2.5px solid var(--mut);transform:rotate(45deg);margin:0 4px 4px 2px;flex:none;transition:transform .15s}
+.tdg:not(.closed) .chev{transform:rotate(-135deg);margin-bottom:-2px}
+.tdbar{height:4px;border-radius:2px;background:var(--track);overflow:hidden;margin:4px 0 6px}.tdbar i{display:block;height:100%;border-radius:2px}
+.tdnx{display:block;font-size:13px;color:var(--mut);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.topline .tlr{gap:2px}
+html.night svg text[fill="#1f2a24"],html.night svg text[fill="#3d4741"]{fill:#e4eae5}html.night svg text[fill="#5b6660"]{fill:#aab3ad}
+html.night .box[style*="#fdecea"]{background:#3d2826!important}html.night .box[style*="#eef6ef"]{background:#22342a!important}html.night .box[style*="#f1eefa"]{background:#2b2840!important}
+html.night .ringt span,html.night .hlinks button{color:#7cc49b}
 </style>
 </head>
 <body>
 <div class="app">
-  <div class="topline"><span class="brand"><svg width="22" height="22" viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="27" fill="#1f4d3a"/><circle cx="47" cy="58" r="16" fill="#cfe3cf"/><circle cx="76" cy="64" r="12" fill="#e0574c"/><path d="M22 66 Q60 108 98 66 Z" fill="#e9c98f"/></svg>Le Nid</span><span class="tlr"><button class="sync" type="button"><i></i><span>…</span></button><button class="gear" id="gear" type="button" aria-label="Réglages" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></span></div>
+  <div class="topline"><span class="brand"><svg width="22" height="22" viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="27" fill="#1f4d3a"/><circle cx="47" cy="58" r="16" fill="#cfe3cf"/><circle cx="76" cy="64" r="12" fill="#e0574c"/><path d="M22 66 Q60 108 98 66 Z" fill="#e9c98f"/></svg>Le Nid</span><span class="tlr"><button class="sync" type="button"><i></i><span>…</span></button><button class="gear" id="famb" type="button" aria-label="Famille" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M12 17.5s-3.2-1.9-3.2-4a1.8 1.8 0 0 1 3.2-1.1 1.8 1.8 0 0 1 3.2 1.1c0 2.1-3.2 4-3.2 4z"/></svg></button><button class="gear" id="gear" type="button" aria-label="Réglages" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></span></div>
   <div id="kidsbar">
     <div class="kids" role="group" aria-label="Enfant"><button type="button" id="k-k1" aria-pressed="true"><i style="background:#1f4d3a"></i><span id="k-k1name">Enfant</span></button><button type="button" id="k-cocci" class="c" aria-pressed="false"><i style="background:#c8483f"></i><span id="k-cname">Bébé</span></button></div>
     <div class="subt" id="subt" role="tablist" aria-label="Vue"><button type="button" role="tab" data-s="today" aria-selected="true">Jour</button><button type="button" role="tab" data-s="week" aria-selected="false">Semaine</button><button type="button" role="tab" data-s="evo" aria-selected="false">Évolution</button></div>
@@ -633,8 +652,17 @@ html.night .fxbar button{background:#1b2320;color:var(--ink)}html.night .fxbar b
     </header>
     <div class="strip" id="strip" role="group" aria-label="Choisir le jour"></div>
     <div id="mesrem"></div>
-    <section class="card">
-      <div class="ch"><h2>Rythme du jour</h2></div>
+    <div id="fx-next"></div>
+    <div class="quick">
+      <button class="qb" id="q-wake" type="button"></button>
+      <button class="qb main" id="q-bed" type="button"></button>
+    </div>
+    <section class="card nwc" id="nwcard" aria-label="Réveils nocturnes"></section>
+    <section class="card napc" id="napcard" aria-label="Siestes"></section>
+    <section class="card meals" id="meals" aria-label="Repas"></section>
+    <section class="card ringc closed" id="ringc">
+      <button class="ch ringt" id="ringt" type="button" aria-expanded="false" aria-controls="ringb"><h2>Rythme du jour</h2><span>Voir l'horloge</span></button>
+      <div id="ringb">
       <div class="rythme"><div id="ring"></div>
         <div class="leg">
           <span><i class="seg" style="width:14px;height:6px;border-radius:3px;background:var(--night)"></i>Sommeil</span>
@@ -645,15 +673,7 @@ html.night .fxbar button{background:#1b2320;color:var(--ink)}html.night .fxbar b
           <small>Point plein = noté</small>
         </div>
       </div>
-    </section>
-    <div id="fx-next"></div>
-    <div class="quick">
-      <button class="qb" id="q-wake" type="button"></button>
-      <button class="qb main" id="q-bed" type="button"></button>
-    </div>
-    <section class="card nwc" id="nwcard" aria-label="Réveils nocturnes"></section>
-    <section class="card napc" id="napcard" aria-label="Siestes"></section>
-    <section class="card meals" id="meals" aria-label="Repas"></section>
+    </div></section>
     <div id="sante-e"></div>
     <div id="fx-kid"></div>
   </main>
@@ -705,12 +725,13 @@ html.night .fxbar button{background:#1b2320;color:var(--ink)}html.night .fxbar b
   <main id="v-cal" hidden></main>
   <main id="v-todo" hidden></main>
   <main id="v-set" hidden></main>
+  <main id="v-fam" hidden></main>
 </div>
 
 <nav aria-label="Navigation">
   <div>
     <button class="tab" data-v="kids" aria-current="page" type="button"><span class="ti"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="10" r="2.2"/><path d="M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5M14 19c.3-2 1.6-3.4 3-3.4s2.8 1.4 3 3.4"/></svg></span>Enfants</button>
-    <button class="tab" data-v="shop" type="button"><span class="ti"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v8M5 3v4a2 2 0 0 0 4 0V3M7 11v10"/><path d="M17 21V3c-2 1.5-3 4-3 7 0 1.5 1 2.5 3 2.5"/></svg></span>Repas</button>
+    <button class="tab" data-v="shop" type="button"><span class="ti"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v8M5 3v4a2 2 0 0 0 4 0V3M7 11v10"/><path d="M17 21V3c-2 1.5-3 4-3 7 0 1.5 1 2.5 3 2.5"/></svg></span>Cuisine</button>
     <button class="tab" data-v="nous" type="button"><span class="ti"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-8-4.9-8-11A4.5 4.5 0 0 1 12 6.6 4.5 4.5 0 0 1 20 9.5c0 6.1-8 11-8 11z" fill="currentColor"/></svg></span>Nous</button>
     <button class="tab" data-v="cal" type="button"><span class="ti"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></span>Agenda</button>
     <button class="tab" data-v="todo" type="button"><span class="ti"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg></span>À faire</button>
@@ -1403,7 +1424,7 @@ const conf = () => Object.assign({ kids: 1, k2: 1, shop: 1, nous: 1, cal: 1, tod
 const kidsOn = () => conf().kids !== 0;
 const k2On = () => kidsOn() && conf().k2 !== 0;
 const TABS = ['kids', 'shop', 'nous', 'cal', 'todo'];
-const tabOn = (t) => t === 'set' || (t === 'kids' ? kidsOn() : t === 'cal' ? conf().cal !== 0 && fam().calOn !== 0 : conf()[t] !== 0);
+const tabOn = (t) => t === 'set' || t === 'fam' || (t === 'kids' ? kidsOn() : t === 'cal' ? conf().cal !== 0 && fam().calOn !== 0 : conf()[t] !== 0);
 const needWiz = () => !!(token && me && nidId() && !(items.conf && !items.conf.del));
 // Enfants : deux places. Chacun a un type (« enfant » : repas et sommeil ; « bebe » : tétées et dodos).
 const kidObj = (id) => {
@@ -1547,7 +1568,7 @@ function renderCToday() {
   h += s24.length ? '<div class="lab" style="margin:2px 0 4px;color:var(--mut);font-size:12px">Dernières 24 h</div>' + s24.slice().reverse().map((x) => '<button class="srow" type="button" data-c="editsleep" data-id="' + esc(x.id) + '"><span>' + clock(x.s) + ' → ' + (x.e == null ? '…' : clock(x.e)) + '</span><b' + (x.e == null ? ' style="color:#4a5aa8"' : '') + '>' + (x.e == null ? 'en cours' : durM((x.e - x.s) / 60000)) + '</b></button>').join('') : '';
   h += '</section>';
   { const b = bk().born; if (b && (Date.now() - b) / 864e5 >= 150) h += '<button class="linkrow" type="button" data-c="kfiche" data-id="' + bkid + '"><span><b>' + esc(bname()) + ' mange des repas ?</b><small>Passer au suivi Enfant : repas, coucher, siestes</small></span><em>Changer ›</em></button>'; }
-  h += santeCard(bkid);
+  h += santeCard(bkid) + sndRow();
   $('c-today').innerHTML = h;
 }
 /* --- chrono de tétée --- */
@@ -1900,11 +1921,14 @@ function renderTodo() {
   h += '<div class="chips" style="margin-bottom:8px">' + [['all', 'Tout']].concat(tls.map((l) => [l.id, esc(l.name)])).map((x) => '<button class="chip" type="button" data-c="tph" data-v="' + esc(x[0]) + '" aria-pressed="' + (todoL === x[0]) + '">' + x[1] + ' · ' + cnt[x[0]] + '</button>').join('') + '</div>';
   h += '<div class="chips" style="margin-bottom:12px">' + [['F', esc(fam().p1)], ['M', esc(fam().p2)], ['none', 'Pas attribuées']].map((x) => '<button class="chip s" type="button" data-c="twho" data-v="' + x[0] + '" aria-pressed="' + (todoWho === x[0]) + '">' + x[1] + '</button>').join('') + '</div>';
   if (!all.length) h += '<div class="nonebox">La liste arrive à la première synchronisation.</div>';
-  CATS.forEach((c) => {
-    const ts = vis.filter((t) => (t.cat || 'autre') === c[0] || (c[0] === 'autre' && !CATS.some((x) => x[0] === t.cat)));
-    if (!ts.length) return;
+  h += todoNext(vis);
+  const groups = CATS.map((c) => ({ c, ts: vis.filter((t) => (t.cat || 'autre') === c[0] || (c[0] === 'autre' && !CATS.some((x) => x[0] === t.cat))) })).filter((g) => g.ts.length), TO = todoOpen();
+  groups.forEach((g) => {
+    const c = g.c, ts = g.ts, isOpen = groups.length === 1 || !!TO[c[0]];
     const open = ts.filter((t) => !t.done).sort(taskSort), closed = ts.filter((t) => t.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
-    h += '<section class="card" style="padding:12px 14px 4px"><div class="sech"><i style="background:' + c[2] + '"></i><h2>' + c[1] + '</h2><span>' + closed.length + ' / ' + ts.length + '</span></div>' + open.concat(closed).map(taskRow).join('') + '</section>';
+    h += '<section class="card tdg' + (isOpen ? '' : ' closed') + '" style="padding:12px 14px ' + (isOpen ? 4 : 12) + 'px"><button type="button" class="sech sechb" data-c="tdg" data-v="' + esc(c[0]) + '" aria-expanded="' + isOpen + '"><i style="background:' + c[2] + '"></i><h2>' + c[1] + '</h2><span>' + closed.length + ' / ' + ts.length + '</span><b class="chev" aria-hidden="true"></b></button>'
+      + '<div class="tdbar"><i style="width:' + Math.round(closed.length / ts.length * 100) + '%;background:' + c[2] + '"></i></div>'
+      + (isOpen ? open.concat(closed).map(taskRow).join('') : (open[0] ? '<small class="tdnx">Prochaine : ' + esc(open[0].title) + (open.length > 1 ? ' · et ' + (open.length - 1) + ' autre' + (open.length > 2 ? 's' : '') : '') + '</small>' : '<small class="tdnx">Tout est fait</small>')) + '</section>';
   });
   if (all.length && !vis.length) h += '<div class="nonebox">Aucune tâche avec ces filtres.</div>';
   setHTML($('v-todo'), h);
@@ -1994,7 +2018,7 @@ function renderShop() {
   const its = alive('shop').filter((s) => s.list === curList);
   const todo = its.filter((s) => !s.done), cart = its.filter((s) => s.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
   const count = (id) => alive('shop').filter((s) => s.list === id && !s.done).length;
-  let h = '<div class="hdr2"><h1>Repas</h1></div>' + segShop();
+  let h = '<div class="hdr2"><h1>Cuisine</h1></div>' + segShop();
   h += '<div class="chips" style="margin-bottom:12px">' + ls.map((l) => '<button class="chip" type="button" data-c="slist" data-id="' + esc(l.id) + '" aria-pressed="' + (l.id === curList) + '" style="height:38px">' + esc(l.name) + ' · ' + count(l.id) + '</button>').join('') + '<button class="chip" type="button" data-c="slnew" aria-label="Nouvelle liste" style="height:38px;width:38px;padding:0;color:var(--green);font-size:18px">+</button></div>';
   const names = {}; alive('buy').forEach((b) => { names[b.disp] = 1; }); alive('shop').forEach((s) => { names[s.name] = 1; });
   h += '<form class="addf" id="s-form"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5b6660" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><input id="s-add" placeholder="Ajouter un article… (ex. lait 2 L)" autocomplete="off" aria-label="Ajouter un article"><button type="submit">Ajouter</button></form><div class="sugg" id="s-sug" hidden></div>';
@@ -2172,7 +2196,7 @@ function renderRec() {
   const all = recipes(), cats = recCats();
   all.forEach(photoCopy);
   if (recCat && !cats.some((c) => c[0] === recCat)) recCat = '';
-  let h = '<div class="hdr2"><h1>Repas</h1></div>' + segShop();
+  let h = '<div class="hdr2"><h1>Cuisine</h1></div>' + segShop();
   if (recMsg) h += '<div class="pushl" style="margin-bottom:12px"><span>' + esc(recMsg) + '</span></div>';
   h += ridCard();
   if (all.length) h += '<div class="addf" style="padding-left:14px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5b6660" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="r-q" placeholder="Rechercher une recette ou un ingrédient" value="' + esc(recQ) + '" autocomplete="off" enterkeyhint="search"></div>';
@@ -2430,26 +2454,28 @@ function renderNous() {
   if (nousView === 'pj') return renderNPj();
   const wk = wkOf(today), defs = nDefs(wk), done = defs.filter((i) => ndefDone(wk, i)).length, st = nStreak(), P = nPoints(), qs = nQState(todayK);
   let h = '<div class="hdr2"><h1>Nous deux</h1></div><p class="sub" style="margin:-6px 0 14px">Semaine du ' + fmt(monday(today)) + ' au ' + fmt(addDays(monday(today), 6)) + '</p>';
-  h += '<div class="nhero"><span class="nfl"><svg width="24" height="24" viewBox="0 0 24 24" fill="#ffd27a" aria-hidden="true"><path d="M12 2c1 4 5 5.5 5 10.5A5 5 0 0 1 7 13c0-2 1-3.5 2-4.5 0 2 1 3 2 3-1-3 0-6.5 1-9.5z"/></svg></span><span><small>SÉRIE DE COMPLICITÉ</small><b>' + st + ' semaine' + (st > 1 ? 's' : '') + '</b><small>' + done + ' défi' + (done > 1 ? 's' : '') + ' sur 3 cette semaine · 2 pour garder la série</small></span></div>';
+  const hero = '<div class="nhero"><span class="nfl"><svg width="24" height="24" viewBox="0 0 24 24" fill="#ffd27a" aria-hidden="true"><path d="M12 2c1 4 5 5.5 5 10.5A5 5 0 0 1 7 13c0-2 1-3.5 2-4.5 0 2 1 3 2 3-1-3 0-6.5 1-9.5z"/></svg></span><span><small>SÉRIE DE COMPLICITÉ</small><b>' + st + ' semaine' + (st > 1 ? 's' : '') + '</b><small>' + done + ' défi' + (done > 1 ? 's' : '') + ' sur 3 cette semaine · 2 pour garder la série</small></span></div>';
   const ready = P.p >= N_GOAL && nGoal('F') && nGoal('M'), wM = me || 'F';
-  h += wrCard() + moodCard();
-  h += '<button type="button" class="card ncard" data-c="nview" data-v="pot"><div class="row2"><h2>Notre cagnotte</h2><span class="ngold">' + Math.min(P.p, 9999) + ' / ' + N_GOAL + '</span></div><div class="njar"><i style="width:' + Math.min(100, P.p / N_GOAL * 100) + '%"></i></div>'
+  const wrH = wrCard(), moodH = moodCard();
+  const pot = '<button type="button" class="card ncard" data-c="nview" data-v="pot"><div class="row2"><h2>Notre cagnotte</h2><span class="ngold">' + Math.min(P.p, 9999) + ' / ' + N_GOAL + '</span></div><div class="njar"><i style="width:' + Math.min(100, P.p / N_GOAL * 100) + '%"></i></div>'
     + [wM, otherOf(wM)].map((w) => '<div class="ngl">' + nAv(w) + '<span><small>' + (w === me ? 'Toi' : esc(whoName(w))) + '</small>' + (nGoal(w) ? esc(nGoal(w).name) : '<i>Pas encore choisie</i>') + '</span></div>').join('')
     + '<small class="nmut" style="display:block;margin-top:8px">' + (ready ? 'Palier atteint : débloquez vos récompenses !' : P.p >= N_GOAL ? 'Palier atteint : il manque une récompense à choisir' : 'Encore ' + (N_GOAL - P.p) + ' points avant vos récompenses') + '</small></button>';
-  h += '<section class="card"><div class="row2" style="margin-bottom:2px"><h2>Défis de la semaine</h2><span class="nmut">' + done + '/3</span></div>'
+  const defsH = '<section class="card"><div class="row2" style="margin-bottom:2px"><h2>Défis de la semaine</h2><span class="nmut">' + done + '/3</span></div>'
     + defs.map((i) => { const by = ndefBy(wk, i); return '<button type="button" class="nch" data-c="ndef" data-i="' + i + '"><i class="nck' + (by ? ' on' : '') + '"></i><span>' + esc(N_DEF[i]) + '</span>' + (by ? nAvs(by) : '<em>+' + N_PTS.def + '</em>') + '</button>'; }).join('')
     + '<p class="note" style="margin:6px 0 0">Touchez un défi quand vous l\'avez fait. Nouveaux défis chaque lundi.</p></section>';
-  h += '<button type="button" class="nq' + (qSpicy(todayK) ? ' hot' : '') + '" data-c="nview" data-v="quiz"><small>' + qLabel(todayK) + ' · TU ME CONNAIS ?</small><b>' + esc(qText(todayK)) + '</b><span class="nqs ' + qs.c + '">' + esc(qs.t) + ' ›</span></button>';
+  const qH = '<button type="button" class="nq' + (qSpicy(todayK) ? ' hot' : '') + '" data-c="nview" data-v="quiz"><small>' + qLabel(todayK) + ' · TU ME CONNAIS ?</small><b>' + esc(qText(todayK)) + '</b><span class="nqs ' + qs.c + '">' + esc(qs.t) + ' ›</span></button>';
   const mineJ = me ? njour(todayK, me) : null, othJ = me ? njour(todayK, otherOf(me)) : null, wkd = today.getDay() >= 1 && today.getDay() <= 5;
-  { const Q = nQStats(), T = nPtsStats(); if (Q.n || T.total) h += '<button type="button" class="card ncard" data-c="nview" data-v="stats"><div class="row2"><h2>Nos stats</h2><span class="nmut">Voir ›</span></div><small class="nmut" style="display:block;margin-top:4px">' + [Q.n ? 'Vu juste ' + Q.pct + ' % (' + Q.ok + '/' + Q.n + ')' : '', T.total ? T.total + ' points gagnés' : ''].filter(Boolean).join(' · ') + '</small></button>'; }
-  h += projCard();
+  let statsH = ''; { const Q = nQStats(), T = nPtsStats(); if (Q.n || T.total) statsH = '<button type="button" class="card ncard" data-c="nview" data-v="stats"><div class="row2"><h2>Nos stats</h2><span class="nmut">Voir ›</span></div><small class="nmut" style="display:block;margin-top:4px">' + [Q.n ? 'Vu juste ' + Q.pct + ' % (' + Q.ok + '/' + Q.n + ')' : '', T.total ? T.total + ' points gagnés' : ''].filter(Boolean).join(' · ') + '</small></button>'; }
+  const projH = projCard();
   // Le week-end : pas de photo du jour (vous êtes ensemble), on revoit la semaine, déjà dévoilée vendredi 20 h.
   const wkPh = wkd ? [] : [0, 1, 2, 3, 4].map((i) => key(addDays(monday(today), i))).reduce((a, d) => a.concat([njour(d, me || 'F'), njour(d, otherOf(me || 'F'))].filter(Boolean)), []);
-  if (!wkd) h += '<button type="button" class="card ncard" data-c="nview" data-v="jours"><div class="row2"><h2>Nos journées</h2><span class="nmut">La semaine en images ›</span></div>'
+  let jourH = '';
+  if (!wkd) jourH = '<button type="button" class="card ncard" data-c="nview" data-v="jours"><div class="row2"><h2>Nos journées</h2><span class="nmut">La semaine en images ›</span></div>'
     + (wkPh.length ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' + wkPh.map((o) => '<div class="nph" style="width:52px;height:52px;flex:0 0 52px;min-height:0;border-radius:12px' + (nPhStyle(o).match(/style="([^"]*)"/) || ['', ''])[1].replace(/^/, ';') + '"></div>').join('') + '</div>' : '')
     + '<small class="nmut" style="display:block;margin-top:8px">' + (wkPh.length ? wkPh.length + ' photo' + (wkPh.length > 1 ? 's' : '') + ' cette semaine. Pause photo le week-end : rendez-vous lundi.' : 'Pause photo le week-end : rendez-vous lundi.') + '</small></button>';
-  else h += '<button type="button" class="card ncard" data-c="nview" data-v="jours"><div class="row2"><h2>Nos journées</h2><span class="nmut">' + (mineJ ? 'Ta photo est partagée' : 'Ta photo du jour ›') + '</span></div>'
+  else jourH = '<button type="button" class="card ncard" data-c="nview" data-v="jours"><div class="row2"><h2>Nos journées</h2><span class="nmut">' + (mineJ ? 'Ta photo est partagée' : 'Ta photo du jour ›') + '</span></div>'
     + '<div class="nstrip">' + [mineJ, othJ].map((o, i) => '<div class="nph"' + nPhStyle(o) + '>' + (o ? (nHidden(o) ? '<span>' + LOCK + '<br>Surprise<br>vendredi 20 h</span>' : '<small>' + esc(o.cap || '') + '</small>') : '<span>' + (i ? (me ? esc(whoName(otherOf(me))) : '') + '<br>pas encore' : 'Toi<br>pas encore') + '</span>') + '</div>').join('') + '</div></button>';
+  h += wrH + '<h2 class="fxsec" style="margin-top:0">Aujourd\'hui</h2>' + qH + moodH + (wkd ? jourH : '') + '<h2 class="fxsec">Cette semaine</h2>' + defsH + hero + pot + (wkd ? '' : jourH) + '<h2 class="fxsec">À deux</h2>' + projH + statsH;
   if (nMsg) h += '<div class="pushl"><span>' + esc(nMsg) + '</span></div>';
   setHTML($('v-nous'), h);
 }
@@ -2882,15 +2908,6 @@ function renderSet() {
     + (!tabOn('nous') ? '' : '<div class="tog"><span><b>Nous deux, vers 12 h 30</b><small>' + (pushOn() ? 'En semaine, si la question ou la photo du jour manque. Vendredi 20 h : la semaine en images' : 'Active d\'abord la notification ci-dessus') + '</small></span><button class="sw" type="button" data-c="pushmid" aria-pressed="' + (pushOn() && !(pushSt && pushSt.mid === 0)) + '" aria-label="Rappel Nous deux"' + (pushOn() && !pushBusy ? '' : ' disabled') + '><i></i></button></div>')
     + [['weekly', 'Résumé de la semaine', 'E-mail le dimanche soir : la semaine qui vient et les tâches à échéance'], ['tasks', 'Tâches à échéance', 'E-mail 3 jours avant, pour la liste À faire']].map((x) => '<div class="tog"><span><b>' + x[1] + '</b><small>' + x[2] + '</small></span><button class="sw" type="button" data-c="rem" data-k="' + x[0] + '" aria-pressed="' + !!s[x[0]] + '" aria-label="' + x[1] + '"><i></i></button></div>').join('')
     + '<p class="note" style="margin:6px 0 0">Les e-mails partent à chaque personne qui a mis son adresse dans « Ce téléphone ». Destinataires : ' + esc(mailTo(s)) + '.</p></section>';
-  const kSub = (id) => { const o = kidObj(id), t = 'Suivi ' + (kType(id) === 'bebe' ? 'bébé' : 'enfant'); if (id === 'cocci' && !o.born) return t + ' · terme ' + (o.due ? 'prévu le ' + fmt(parse(o.due)) : 'à renseigner'); return t + (o.born ? ' · né' + EF(id) + ' le ' + fmt(new Date(o.born)) : ''); };
-  h += '<section class="card"><h2 style="margin-bottom:2px">Enfants</h2>'
-    + (kidsOn() ? srow('kfiche', esc(kidName('k1')), kSub('k1'), ' data-id="k1"') : '<p class="note" style="margin:6px 0">Aucun enfant suivi.</p>')
-    + (k2On() ? srow('kfiche', esc(cLong()), kSub('cocci'), ' data-id="cocci"') : '')
-    + (!k2On() ? srow('wiz', kidsOn() ? '+ Ajouter un enfant' : '+ Suivre un enfant', 'Dans « Personnaliser le Nid »') : !k.born ? srow('born', '+ Ajouter', 'Naissance : date, heure, prénom, poids, taille') : srow('kid', 'Naissance de ' + esc(cname()), fmt(new Date(k.born)) + (k.w ? ' · ' + k.w + ' g' : '') + (k.h ? ' · ' + k.h + ' cm' : '')))
-    + (k2On() && !k.born ? srow('fxbp', 'Projet de naissance', Object.keys(bplan()).some((x) => BPF.some((f) => f[0] === x && bplan()[x])) ? 'Vos souhaits, à imprimer pour la maternité' : 'À préparer avec la sage-femme') : '')
-    + (kidsOn() ? srow('fxsit', 'Fiche baby-sitter', 'Rituels, repas, règles, contacts : à imprimer ou partager') : '')
-    + srow('fxct', 'Contacts utiles', 'Pédiatre, pharmacie, crèche… et numéros d\'urgence')
-    + '</section>';
   h += '<section class="card"><h2 style="margin-bottom:2px">Listes de courses</h2>'
     + lists().map((l) => { const n = alive('shop').filter((x) => x.list === l.id && !x.done).length; return srow('sledit', esc(l.name), n + ' article' + (n > 1 ? 's' : '') + ' à acheter', ' data-id="' + esc(l.id) + '"'); }).join('')
     + srow('slnew', '+ Nouvelle liste', '') + '</section>';
@@ -2900,20 +2917,17 @@ function renderSet() {
   { const C = conf(); h += '<section class="card"><h2 style="margin-bottom:2px">Votre Nid</h2>'
     + srow('wiz', 'Personnaliser le Nid', 'Enfants, ville' + (C.city ? ' (' + esc(C.city) + ')' : '') + ', onglets, Nous deux')
     + srow('fconf', 'Vous deux, rappels et agenda', 'Prénoms, adresses de connexion, heures des rappels, agenda Google')
-    + srow('bdays', 'Anniversaires', (() => { const n = bdayPeople().map((w) => ({ w, n: bdayNext(bdayOf(w)) })).filter((x) => x.n).sort((a, b) => a.n.days - b.n.days)[0]; return n ? 'Prochain : ' + bName(n.w) + ', dans ' + plur(n.n.days, 'jour') : 'Vos dates, et des idées de cadeau'; })())
     + srow('matin', 'Écran du matin', 'Le revoir maintenant')
-    + srow('fxwr', 'Votre année au Nid', 'Vos chiffres de ' + wrYear() + ', en quelques écrans')
     + srow('night', 'Mode nuit', { auto: 'Automatique, de 21 h à 6 h 30', on: 'Toujours', off: 'Jamais' }[nightPref()] || '')
     + srow('bk', 'Sauvegarde automatique', store.get('bk', '') ? 'Dernière : ' + fmt(parse(store.get('bk', ''))) : 'Chaque dimanche, dans votre Google Drive')
     + (needUpd() ? srow('upd', 'Mise à jour du script disponible', 'Menus, contractions, valises… : 5 minutes sur un ordinateur') : '')
     + '</section>'; }
   h += '<section class="card"><h2 style="margin-bottom:2px">Partage et accès</h2>'
     + srow('devs', 'Appareils connectés', 'Voir et retirer les téléphones qui ont accès')
-    + srow('fxguest', 'Accès invité', 'Grands-parents, nounou : voir la journée, sans rien modifier')
     + srow('share', 'Installer sur un autre téléphone', 'Seules vos deux adresses e-mail peuvent se connecter')
     + srow('syncnow', 'Synchroniser maintenant', 'Envoie et récupère les dernières modifications')
     + '</section>';
-  h += '<p class="note" style="text-align:center">Le Nid · version du 13 déc. 2026 (7)</p>';
+  h += '<p class="note" style="text-align:center">Le Nid · version du 13 déc. 2026 (8)</p>';
   setHTML($('v-set'), h);
 }
 const calTried = {};
@@ -3020,7 +3034,7 @@ function wizShow() {
   } else {
     const calOk = fam().calOn !== 0;
     h += '<p>Les onglets de votre Nid.</p>'
-      + wzTog('shop', 'Repas', 'Recettes, menus de la semaine, listes de courses', sh.m.shop)
+      + wzTog('shop', 'Cuisine', 'Recettes, menus de la semaine, listes de courses', sh.m.shop)
       + wzTog('nous', 'Nous deux', 'Question du jour, défis, photos, cagnotte de récompenses', sh.m.nous)
       + (sh.m.nous ? '<div style="margin:0 0 4px 14px;display:flex;flex-direction:column;gap:8px">' + wzTog('spicy', 'Questions coquines', 'De temps en temps, découvertes le jour même', sh.spicy)
         + '<div class="lab">Palier des récompenses</div>' + wzChips('goal', 0, [[100, '100 pts'], [200, '200 pts'], [300, '300 pts']], sh.goal) + '</div>' : '')
@@ -3204,7 +3218,7 @@ function santeCard(k) {
   const now = Date.now(), w = now - 72 * 3600e3;
   const meds = alive('med').filter((o) => o.kid === k && o.at >= w).sort((a, b) => b.at - a.at);
   const temps = alive('temp').filter((o) => o.kid === k && o.at >= w).sort((a, b) => b.at - a.at);
-  let h = '<section class="card"><div class="ch"><h2>Santé</h2>' + (meds.length || temps.length ? '<button class="btn text" type="button" data-c="sthist" data-id="' + esc(k) + '" style="width:auto;height:30px;color:var(--green);font-weight:700;padding:0 4px">Historique</button>' : '') + '</div>';
+  let h = '<section class="card"><div class="ch"><h2>Santé et événements</h2></div>';
   const last = {}; meds.forEach((o) => { if (!last[o.name]) last[o.name] = o; });
   Object.values(last).filter((o) => now - o.at < 36 * 3600e3).forEach((o) => {
     const gap = Number(o.gap) || 0, nx = o.at + gap * 3600e3;
@@ -3212,8 +3226,11 @@ function santeCard(k) {
       + (gap ? '<small>' + (nx > now ? 'Prochaine prise possible à <b>' + clock(nx) + '</b>, dans ' + durM((nx - now) / 60000) : 'Délai de ' + gap + ' h passé depuis ' + clock(nx)) + '</small>' : '<small>il y a ' + ago(o.at) + '</small>') + '</div>';
   });
   if (temps[0]) { const t = temps[0], v = Number(t.v); h += '<div class="box" style="background:' + (v >= 38 ? '#fdecea' : '#eef6ef') + ';margin-bottom:8px"><small style="color:#5b6660">Dernière température</small><b>' + String(v).replace('.', ',') + ' °C</b><small>à ' + clock(t.at) + ' · il y a ' + ago(t.at) + '</small></div>'; }
-  h += '<div class="two"><button class="lb ghost" type="button" data-c="medadd" data-id="' + esc(k) + '">+ Médicament</button><button class="lb ghost" type="button" data-c="tempadd" data-id="' + esc(k) + '">+ Température</button></div>';
-  return h + '</section>' + evCard(k) + sndRow();
+  h += evCard(k, 1);
+  h += '<div class="three">' + (evOk() ? '<button class="lb ghost" type="button" data-c="evadd" data-id="' + esc(k) + '">+ Événement</button>' : '') + '<button class="lb ghost" type="button" data-c="medadd" data-id="' + esc(k) + '">+ Médicament</button><button class="lb ghost" type="button" data-c="tempadd" data-id="' + esc(k) + '">+ Température</button></div>';
+  const hs = [meds.length || temps.length || alive('med').some((o) => o.kid === k) || alive('temp').some((o) => o.kid === k) ? '<button type="button" data-c="sthist" data-id="' + esc(k) + '">santé</button>' : '', evOk() ? '<button type="button" data-c="evhist" data-id="' + esc(k) + '">événements</button>' : ''].filter(Boolean);
+  if (hs.length) h += '<div class="hlinks">Historique : ' + hs.join(' · ') + '</div>';
+  return h + '</section>';
 }
 function renderSanteE() { const el = $('sante-e'); if (el) setHTML(el, kidsOn() ? santeCard(ek) : ''); renderFxKid(); }
 function openMed(k) {
@@ -3337,7 +3354,7 @@ function pickIdea() {
 }
 function renderMenu() {
   const ws = addDays(monday(today), 7 * menuWk), days = [0, 1, 2, 3, 4, 5, 6].map((i) => key(addDays(ws, i)));
-  let h = '<div class="hdr2"><h1>Repas</h1></div>' + segShop();
+  let h = '<div class="hdr2"><h1>Cuisine</h1></div>' + segShop();
   const tm = menuOf(todayK);
   h += '<section class="card"><div class="ch"><h2>Ce soir</h2></div>';
   if (tm) h += '<button class="linkrow" type="button" style="margin:6px 0 0;background:#f4f1e8" data-c="mday" data-v="' + todayK + '"><span><b>' + esc(menuName(tm)) + '</b><small>Changer</small></span></button>';
@@ -3643,14 +3660,16 @@ function evRow(e, inDay) {
   if (o && o.note) sub += ' · ' + esc(o.note);
   return '<button class="srow" type="button" data-c="' + (e.t ? 'sthist' : 'evopen') + '" data-a="' + (e.t ? 'sthist' : 'evopen') + '" data-id="' + esc(e.t ? e.t.kid : o.id) + '"><span style="display:flex;flex-direction:column;gap:2px;min-width:0"><b style="display:flex;align-items:center;gap:10px"><i class="evdot" style="background:' + c[1] + ';margin:0 0 0 2px;flex:none"></i>' + esc(txt) + '</b><small style="color:var(--mut)">' + sub + '</small></span><em style="color:var(--faint);font-style:normal">›</em></button>';
 }
-function evCard(k) {
-  let h = '<section class="card"><div class="ch"><h2>Événements</h2>' + (evOk() ? '<button class="btn text" type="button" data-c="evhist" data-id="' + esc(k) + '" style="width:auto;height:30px;color:var(--green);font-weight:700;padding:0 4px">Historique</button>' : '') + '</div>';
+function evCard(k, inner) {
+  let h = inner ? '' : '<section class="card"><div class="ch"><h2>Événements</h2>' + (evOk() ? '<button class="btn text" type="button" data-c="evhist" data-id="' + esc(k) + '" style="width:auto;height:30px;color:var(--green);font-weight:700;padding:0 4px">Historique</button>' : '') + '</div>';
+  if (!evOk() && inner) return '<p class="note" style="margin:4px 0 8px">Pour noter malade, angoisse, selles liquides… le script Google du Nid doit d\'abord être mis à jour.</p>';
   if (!evOk()) return h + '<p class="note" style="margin:0 0 8px">Pour noter des événements (malade, angoisse, selles liquides…), le script Google de votre Nid doit d\'abord être mis à jour.</p>' + (nidId() ? '<button class="lb ghost" type="button" data-c="upd">Voir comment faire</button>' : '') + '</section>';
   const s = evSickOn(k);
   if (s) h += '<div class="box" style="background:#fdecea"><small style="color:#5b6660">Malade' + (s.note ? ' · ' + esc(s.note) : '') + '</small><b>' + (evDays(s) > 1 ? 'Depuis ' + evDays(s) + ' jours' : 'Depuis aujourd\'hui') + '</b><button class="btn text" type="button" data-c="evend" data-id="' + esc(s.id) + '" style="width:auto;height:32px;color:#9e352e;font-weight:700;padding:0;align-self:flex-start">C\'est fini, ' + pr(k) + ' va mieux</button></div>';
   const now = Date.now(), rec = evList(k, now - 48 * 3600e3, now + 60000).filter((e) => !(s && e.o === s)).slice(0, 5);
   h += rec.map((e) => evRow(e)).join('');
   if (!rec.length && !s) h += '<p class="note" style="margin:0 0 8px">Rien de noté ces deux derniers jours.</p>';
+  if (inner) return h;
   return h + '<button class="lb ghost" type="button" data-c="evadd" data-id="' + esc(k) + '" style="margin-top:8px">+ Noter un événement</button></section>';
 }
 function openEvPick(k) {
@@ -4858,7 +4877,7 @@ function renderFxKid() {
     + '<button type="button" class="fxl" data-c="fxsit"><b>Baby-sitter</b><small>Fiche à partager</small></button>'
     + '</div>';
   if (!ok) h += '<p class="note" style="margin:8px 0 0">Question de la semaine, jalons et aliments : il faut d\'abord mettre à jour le script Google du Nid (Réglages).</p>';
-  setHTML(el, h + '</section>');
+  setHTML(el, h + '</section>' + '<h2 class="fxsec">Outils</h2>' + sndRow());
 }
 
 /* ---------- Écran plein (rapports imprimables, année) ---------- */
@@ -5132,8 +5151,46 @@ function fxClick(c, b, id) {
   return true;
 }
 
+/* ===================== Rangement du 13 déc. (audit) ===================== */
+// Horloge « Rythme du jour » repliable (ce téléphone)
+function ringApply() { const o = store.get('ringOpen', 0) === 1, c = $('ringc'), t = $('ringt'); if (!c || !t) return; c.classList.toggle('closed', !o); t.setAttribute('aria-expanded', String(o)); t.lastElementChild.textContent = o ? 'Replier' : 'Voir l\'horloge'; }
+$('ringt').addEventListener('click', () => { store.set('ringOpen', store.get('ringOpen', 0) === 1 ? 0 : 1); ringApply(); });
+ringApply();
+// Page Famille
+function renderFam() {
+  const k = cocci();
+  let h = '<div class="hdr2"><div><h1>Famille</h1><div class="sub">Les enfants, les proches et les moments à garder</div></div></div>';
+  const kSub = (id) => { const o = kidObj(id), t = 'Suivi ' + (kType(id) === 'bebe' ? 'bébé' : 'enfant'); if (id === 'cocci' && !o.born) return t + ' · terme ' + (o.due ? 'prévu le ' + fmt(parse(o.due)) : 'à renseigner'); return t + (o.born ? ' · né' + EF(id) + ' le ' + fmt(new Date(o.born)) : ''); };
+  h += '<section class="card"><h2 style="margin-bottom:2px">Les enfants</h2>'
+    + (kidsOn() ? srow('kfiche', esc(kidName('k1')), kSub('k1'), ' data-id="k1"') : '<p class="note" style="margin:6px 0">Aucun enfant suivi.</p>')
+    + (k2On() ? srow('kfiche', esc(cLong()), kSub('cocci'), ' data-id="cocci"') : '')
+    + (!k2On() ? srow('wiz', kidsOn() ? '+ Ajouter un enfant' : '+ Suivre un enfant', 'Dans « Personnaliser le Nid »') : !k.born ? srow('born', '+ Ajouter', 'Naissance : date, heure, prénom, poids, taille') : srow('kid', 'Naissance de ' + esc(cname()), fmt(new Date(k.born)) + (k.w ? ' · ' + k.w + ' g' : '') + (k.h ? ' · ' + k.h + ' cm' : '')))
+    + (k2On() && !k.born ? srow('fxbp', 'Projet de naissance', Object.keys(bplan()).some((x) => BPF.some((f) => f[0] === x && bplan()[x])) ? 'Vos souhaits, à imprimer pour la maternité' : 'À préparer avec la sage-femme') : '')
+    + '</section>';
+  h += '<section class="card"><h2 style="margin-bottom:2px">Pour les proches</h2>'
+    + (kidsOn() ? srow('fxsit', 'Fiche baby-sitter', 'Rituels, repas, règles, contacts : à imprimer ou partager') : '')
+    + srow('fxct', 'Contacts utiles', 'Pédiatre, pharmacie, crèche… et numéros d\'urgence')
+    + srow('fxguest', 'Accès invité', 'Grands-parents, nounou : voir la journée, sans rien modifier')
+    + '</section>';
+  h += '<section class="card"><h2 style="margin-bottom:2px">Moments</h2>'
+    + srow('bdays', 'Anniversaires', (() => { const n = bdayPeople().map((w) => ({ w, n: bdayNext(bdayOf(w)) })).filter((x) => x.n).sort((a, b) => a.n.days - b.n.days)[0]; return n ? 'Prochain : ' + bName(n.w) + ', dans ' + plur(n.n.days, 'jour') : 'Vos dates, et des idées de cadeau'; })())
+    + srow('fxwr', 'Votre année au Nid', 'Vos chiffres de ' + wrYear() + ', en quelques écrans')
+    + '</section>';
+  setHTML($('v-fam'), h);
+}
+$('famb').addEventListener('click', () => setTab(tab === 'fam' ? 'kids' : 'fam'));
+// À faire : groupes repliés, prochaines échéances en tête
+const todoOpen = () => store.get('todoOpen', {});
+function todoToggle(c) { const o = todoOpen(); if (o[c]) delete o[c]; else o[c] = 1; store.set('todoOpen', o); renderTodo(); }
+function todoNext(vis) {
+  const L = vis.filter((t) => !t.done && t.due).sort(taskSort).slice(0, 5);
+  if (!L.length) return '';
+  return '<section class="card" style="padding:12px 14px 4px"><div class="sech"><i style="background:#b0442f"></i><h2>Prochaines échéances</h2><span>' + L.length + '</span></div>' + L.map(taskRow).join('') + '</section>';
+}
+
 function featClick(c, b, id) {
   const v = b.dataset.v;
+  if (c === 'tdg') { todoToggle(v); return true; }
   if (fxClick(c, b, id)) return true;
   if (c === 'night') { openNight(); return true; }
   if (c === 'snd') { openSnd(); return true; }
@@ -5168,8 +5225,8 @@ function onC(e) {
   if (featClick(c, b, id)) return;
   if (c === 'mesnew') { openMesure(null); return; }
   if (c === 'mesedit') { openMesure(id); return; }
-  if (c === 'kid') { if (tab === 'set') bkid = 'cocci'; openKid(); }
-  else if (c === 'born') { if (tab === 'set') bkid = 'cocci'; openKid(true); }
+  if (c === 'kid') { if (tab === 'set' || tab === 'fam') bkid = 'cocci'; openKid(); }
+  else if (c === 'born') { if (tab === 'set' || tab === 'fam') bkid = 'cocci'; openKid(true); }
   else if (c === 'todo') setTab('todo');
   else if (c === 'start') startFeed(b.dataset.side);
   else if (c === 'run') openRun();
@@ -5226,7 +5283,7 @@ function onC(e) {
   else if (c === 'pushmid') { if (!pushOn()) return; const mid = pushSt.mid === 0 ? 1 : 0; pushSt = Object.assign({}, pushSt, { mid }); store.set('push', pushSt); renderAll(); postPush({ id: pushSt.id, mid }).catch(() => {}); }
   else if (c === 'rem') { const s = settings(), k = b.dataset.k; putItem(Object.assign({}, s, { id: 'rem', t: 'set', [k]: s[k] ? 0 : 1 })); }
 }
-['c-pre', 'c-today', 'c-week', 'c-evo', 'v-shop', 'v-nous', 'v-cal', 'v-todo', 'v-set', 'mesrem', 'growth', 'sante-e', 'fx-kid', 'fx-next'].forEach((id) => $(id).addEventListener('click', onC));
+['c-pre', 'c-today', 'c-week', 'c-evo', 'v-shop', 'v-nous', 'v-cal', 'v-todo', 'v-set', 'v-fam', 'mesrem', 'growth', 'sante-e', 'fx-kid', 'fx-next'].forEach((id) => $(id).addEventListener('click', onC));
 let shopNames = [];
 function showSugg() {
   const inp = $('s-add'), box = $('s-sug'); if (!inp || !box) return;
@@ -5244,7 +5301,7 @@ $('c-pre').addEventListener('change', (e) => { if (e.target.id === 'c-due' && DA
 $('runbox').addEventListener('click', (e) => { const b = e.target.closest('[data-r]'); if (b) runAction(b.dataset.r, b); });
 
 /* ---------- Rendu global ---------- */
-const VIEWS = ['v-today', 'v-week', 'v-evo', 'c-pre', 'c-today', 'c-week', 'c-evo', 'v-shop', 'v-nous', 'v-cal', 'v-todo', 'v-set'];
+const VIEWS = ['v-today', 'v-week', 'v-evo', 'c-pre', 'c-today', 'c-week', 'c-evo', 'v-shop', 'v-nous', 'v-cal', 'v-todo', 'v-set', 'v-fam'];
 function showViews() {
   const on = TABS.filter(tabOn);
   document.querySelectorAll('.tab').forEach((t) => { t.hidden = !tabOn(t.dataset.v); });
@@ -5264,7 +5321,7 @@ function showViews() {
   $('k-cocci').setAttribute('aria-pressed', String(kid === 'cocci'));
   $('k-cname').textContent = cname();
   $('subt').querySelectorAll('button').forEach((x) => x.setAttribute('aria-selected', String(x.dataset.s === sub)));
-  $('gear').setAttribute('aria-pressed', String(tab === 'set'));
+  $('gear').setAttribute('aria-pressed', String(tab === 'set')); $('famb').setAttribute('aria-pressed', String(tab === 'fam'));
   document.querySelectorAll('.tab').forEach((t) => { if (t.dataset.v === tab) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); });
 }
 function renderAll() {
@@ -5273,9 +5330,9 @@ function renderAll() {
   if (tab === 'kids' && kType(kid) === 'enfant') {
     if (sub === 'today') {
       const h = new Date().getHours();
-      $('hello').textContent = h >= 18 || h < 4 ? 'Bonsoir !' : 'Bonjour !';
-      const sd = parse(sel), short = J3[sd.getDay()].toLowerCase() + '. ' + fmt(sd);
-      $('sub').textContent = kidName(ek) + ' · ' + (sel === todayK ? 'aujourd\'hui, ' : sel === shiftK(todayK, -1) ? 'hier, ' : '') + short;
+      $('hello').textContent = kidName(ek);
+      const sd = parse(sel), short = J3[sd.getDay()].toLowerCase() + '. ' + fmt(sd), ag = fxAge(ek);
+      $('sub').textContent = (ag ? ag + ' · ' : '') + (sel === todayK ? 'aujourd\'hui, ' : sel === shiftK(todayK, -1) ? 'hier, ' : '') + short;
       renderStrip(); renderMesRem(); $('ring').innerHTML = ringSVG(sel); renderQuick(); renderNw(); renderNaps(); renderMeals(); renderSanteE();
     } else if (sub === 'week') renderWeek();
     else { renderEvo(); renderGrowth(); }
@@ -5288,6 +5345,7 @@ function renderAll() {
   else if (tab === 'nous') renderNous();
   else if (tab === 'cal') renderCal();
   else if (tab === 'set') renderSet();
+  else if (tab === 'fam') renderFam();
   else renderTodo();
   if (!$('run').hidden) renderRun();
   if (ts) renderTime();
