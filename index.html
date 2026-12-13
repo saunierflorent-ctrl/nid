@@ -210,6 +210,8 @@ nav div{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(
 .mt-p{font:italic 400 19px/1.45 Fraunces,Georgia,serif;margin:0 0 16px}.mt-p b{font-style:normal;font-weight:600}
 .mt-wx{display:flex;gap:14px;align-items:center;background:rgba(255,255,255,.55);border-radius:20px;padding:12px 16px;margin-bottom:12px}
 .mt-wx b{font:600 34px Fraunces,Georgia,serif;color:#8a4f45}.mt-wx span{font-size:14px;line-height:1.4}
+.mt-fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}.matin .mt-in{position:relative;z-index:1}.matin .mt-foot{z-index:2}
+.mt-scr{position:relative;overflow:hidden;min-height:92px}.scr-cv{position:absolute;left:0;top:0;touch-action:none;border-radius:20px;cursor:pointer}
 .mt-card{display:block;width:100%;text-align:left;border:0;font:inherit;color:inherit;background:rgba(255,255,255,.78);border-radius:20px;padding:13px 16px;margin-bottom:12px}
 .mt-card small{display:block;font-weight:700;font-size:11px;letter-spacing:.08em;color:#c4566b}
 .mt-card div{font:italic 500 18px/1.35 Fraunces,Georgia,serif;margin-top:4px}
@@ -2524,6 +2526,7 @@ function matinHTML() {
     if (x === 'defi') { const wk = wkOf(today), i = nDefs(wk).filter((j) => !ndefDone(wk, j))[0]; h += '<div class="mt-card"><small>DÉFI DE LA SEMAINE</small><div>' + esc(N_DEF[i]) + '</div></div>'; }
     if (x === 'invite') h += '<button type="button" class="mt-card" data-m="mot"><small>UN MOT POUR DEMAIN</small><div>Laisse un mot à ' + esc(whoName(oth)) + ' : ' + gOf(oth) + ' le découvrira demain matin.</div></button>';
   });
+  h += scrCard();
   { const d = contrSoon(); if (d) h += '<button type="button" class="mt-card" data-m="contr"><small>' + (d > 0 ? 'J-' + d : 'LE TERME EST PASSÉ') + '</small><div>Le chrono des contractions est prêt, dans la fiche de ' + esc(kidName('cocci')) + '.</div></button>'; }
   { const b = bdaySoon(); if (b) h += '<button type="button" class="mt-card" data-m="bday"><small>' + (b.n.days === 0 ? 'AUJOURD\'HUI' : 'DANS ' + plur(b.n.days, 'JOUR').toUpperCase()) + '</small><div>L\'anniversaire de ' + esc(bName(b.w)) + (b.n.age > 0 && b.n.age < 120 ? ' (' + plur(b.n.age, 'an') + ')' : '') + '. ' + (gifts(b.w).length ? plur(gifts(b.w).length, 'idée') + ' de cadeau notée' + (gifts(b.w).length > 1 ? 's' : '') + '.' : 'Une idée de cadeau ?') + '</div></button>'; }
   const lines = evs.slice(0, 5).map((e, i) => (i ? '' : '<small class="mt-cap">Dans l\'agenda partagé</small>') + '<span>' + (e.all ? 'journée' : clock(e.s)) + '</span>' + esc(e.title || '(sans titre)'));
@@ -2535,8 +2538,8 @@ function matinHTML() {
 function matinTick() {
   if (me === 'F' && todayK === '2026-12-13' && !store.get('matinRe1', 0)) { store.set('matinRe1', 1); if (store.get('matinDay', '') === todayK) store.set('matinDay', ''); }
   const el = $('matin'); if (!el) return;
-  if (!el.hidden) { setHTML(el, matinHTML()); return; }
-  if (token && me && !needWiz() && store.get('matinDay', '') !== todayK && !$('login')?.offsetParent) { el.hidden = false; setHTML(el, matinHTML()); }
+  if (!el.hidden) { setHTML(el, matinHTML()); matinFx(); return; }
+  if (token && me && !needWiz() && store.get('matinDay', '') !== todayK && !$('login')?.offsetParent) { el.hidden = false; setHTML(el, matinHTML()); matinFx(); }
 }
 function openMot() {
   if (!me) return; const o = motOf(me);
@@ -2694,7 +2697,7 @@ function renderSet() {
     + srow('share', 'Installer sur un autre téléphone', 'Seules vos deux adresses e-mail peuvent se connecter')
     + srow('syncnow', 'Synchroniser maintenant', 'Envoie et récupère les dernières modifications')
     + '</section>';
-  h += '<p class="note" style="text-align:center">Le Nid · version du 13 déc. 2026</p>';
+  h += '<p class="note" style="text-align:center">Le Nid · version du 13 déc. 2026 (2)</p>';
   setHTML($('v-set'), h);
 }
 const calTried = {};
@@ -4242,6 +4245,97 @@ function fruitLine(due) {
   return '<div class="fruit"><span class="fruitn">' + sa + '<small>SA' + (j ? ' + ' + j + ' j' : '') + '</small></span><span><b>' + esc(bLong()) + ' a la taille d\'' + FRUIT[Math.min(40, sa)].replace(/^un /, 'un ').replace(/^une /, 'une ') + '</b><small>' + (days > 0 ? 'Encore ' + days + ' jour' + (days > 1 ? 's' : '') + ' avant le terme · comparaison indicative' : 'Terme atteint : à très vite !') + '</small></span></div>';
 }
 
+/* ===================== Écran du matin : ambiance de saison et carte à gratter ===================== */
+// Ambiance : neige (déc.-fév.), pétales (mars-mai), lucioles dorées (juin-août), feuilles (sept.-nov.).
+// Jours spéciaux : Noël (24-25 déc.), Nouvel An (31 déc.-1er janv.), anniversaire du jour (confettis), naissance du jour (cœurs).
+function fxKind() {
+  const md = todayK.slice(5), m = Number(todayK.slice(5, 7));
+  try { if (k2On && k2On() && kidObj('cocci').born === todayK) return 'coeurs'; } catch (e) { /* pas de bébé */ }
+  try { if (bdayPeople().some((w) => { const n = bdayNext(bdayOf(w)); return n && n.days === 0; })) return 'confettis'; } catch (e) { /* pas d'anniversaires */ }
+  if (md === '12-31' || md === '01-01') return 'confettis';
+  if (md === '12-24' || md === '12-25') return 'noel';
+  return m === 12 || m <= 2 ? 'neige' : m <= 5 ? 'petales' : m <= 8 ? 'lucioles' : 'feuilles';
+}
+const FX = { raf: 0, ps: [], kind: '', W: 0, H: 0 };
+function fxStart() {
+  const host = $('matin'); if (!host || host.hidden) return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let cv = $('mt-fx'); if (!cv) { cv = document.createElement('canvas'); cv.id = 'mt-fx'; cv.className = 'mt-fx'; cv.setAttribute('aria-hidden', 'true'); host.prepend(cv); }
+  const d = window.devicePixelRatio || 1; FX.W = window.innerWidth; FX.H = window.innerHeight; cv.width = FX.W * d; cv.height = FX.H * d;
+  FX.kind = fxKind(); const n = { neige: 46, noel: 50, petales: 22, lucioles: 26, feuilles: 18, confettis: 70, coeurs: 26 }[FX.kind] || 30;
+  FX.ps = []; for (let i = 0; i < n; i++) FX.ps.push(fxP(true));
+  cancelAnimationFrame(FX.raf); let last = 0;
+  const loop = (t) => {
+    const m = $('matin'); if (!m || m.hidden || !$('mt-fx')) { cancelAnimationFrame(FX.raf); return; }
+    const dt = Math.min(0.05, (t - (last || t)) / 1000); last = t; fxDraw(cv, dt); FX.raf = requestAnimationFrame(loop);
+  };
+  FX.raf = requestAnimationFrame(loop);
+}
+function fxP(init) {
+  const k = FX.kind, W = FX.W, H = FX.H, r = Math.random;
+  const p = { x: r() * W, y: init ? r() * H : -20, a: r() * 6.28, s: r() * 2 - 1, ph: r() * 6.28 };
+  if (k === 'neige' || k === 'noel') { p.z = 1.5 + r() * 3; p.vy = 18 + p.z * 9; p.vx = 0; p.star = k === 'noel' && r() < 0.25; }
+  else if (k === 'petales') { p.z = 5 + r() * 4; p.vy = 22 + r() * 18; p.vx = 10 + r() * 14; p.col = ['#f7b6c4', '#f9cfd8', '#f3a5b8'][Math.floor(r() * 3)]; }
+  else if (k === 'feuilles') { p.z = 7 + r() * 6; p.vy = 26 + r() * 22; p.vx = -6 + r() * 12; p.col = ['#d9822b', '#c4561e', '#e0a33a', '#a5491f'][Math.floor(r() * 4)]; }
+  else if (k === 'lucioles') { p.z = 1.5 + r() * 2.5; p.vy = -4 - r() * 6; p.vx = 0; p.y = init ? r() * H : H + 10; }
+  else if (k === 'confettis') { p.z = 4 + r() * 4; p.vy = 60 + r() * 60; p.vx = -10 + r() * 20; p.col = ['#f0645a', '#ffcf4d', '#5fb8e6', '#8fd17a', '#c88ef0'][Math.floor(r() * 5)]; }
+  else { p.z = 6 + r() * 6; p.vy = -(18 + r() * 22); p.vx = 0; p.y = init ? r() * H : H + 20; p.col = ['#e7848f', '#f2a5ad', '#d95f6b'][Math.floor(r() * 3)]; }
+  return p;
+}
+function fxDraw(cv, dt) {
+  const ctx = cv.getContext('2d'), d = window.devicePixelRatio || 1, k = FX.kind;
+  ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, FX.W, FX.H);
+  FX.ps.forEach((p, i) => {
+    p.ph += dt; p.a += p.s * dt * 2;
+    p.x += (p.vx + Math.sin(p.ph * 1.3) * (k === 'lucioles' ? 8 : 14)) * dt; p.y += p.vy * dt;
+    const out = p.vy > 0 ? p.y > FX.H + 20 : p.y < -20; if (out || p.x < -30 || p.x > FX.W + 30) { FX.ps[i] = fxP(false); return; }
+    ctx.save(); ctx.translate(p.x, p.y);
+    if (k === 'neige' || k === 'noel') {
+      if (p.star) { const tw = 0.5 + 0.5 * Math.sin(p.ph * 4); ctx.fillStyle = 'rgba(214,160,60,' + (0.5 + 0.5 * tw).toFixed(2) + ')'; ctx.rotate(p.a); ctx.beginPath(); for (let j = 0; j < 10; j++) { const rr = j % 2 ? p.z * 0.9 : p.z * 2.2, an = j * Math.PI / 5; ctx.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); } ctx.closePath(); ctx.fill(); }
+      else { ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.shadowColor = 'rgba(150,80,70,.35)'; ctx.shadowBlur = 3; ctx.beginPath(); ctx.arc(0, 0, p.z, 0, 6.28); ctx.fill(); }
+    } else if (k === 'petales') { ctx.rotate(p.a); ctx.fillStyle = p.col; ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.ellipse(0, 0, p.z, p.z * 0.55, 0, 0, 6.28); ctx.fill(); }
+    else if (k === 'feuilles') { ctx.rotate(p.a); ctx.fillStyle = p.col; ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.moveTo(0, -p.z); ctx.quadraticCurveTo(p.z * 0.8, 0, 0, p.z); ctx.quadraticCurveTo(-p.z * 0.8, 0, 0, -p.z); ctx.fill(); ctx.strokeStyle = 'rgba(90,40,20,.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, -p.z); ctx.lineTo(0, p.z); ctx.stroke(); }
+    else if (k === 'lucioles') { const g = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(p.ph * 2.2)); ctx.fillStyle = 'rgba(240,180,60,' + g.toFixed(2) + ')'; ctx.shadowColor = '#f2b33d'; ctx.shadowBlur = 10; ctx.beginPath(); ctx.arc(0, 0, p.z, 0, 6.28); ctx.fill(); }
+    else if (k === 'confettis') { ctx.rotate(p.a); ctx.fillStyle = p.col; ctx.fillRect(-p.z / 2, -p.z / 4, p.z, p.z / 2); }
+    else { ctx.fillStyle = p.col; ctx.globalAlpha = 0.8; const s = p.z / 10; ctx.scale(s, s); ctx.beginPath(); ctx.moveTo(0, 3); ctx.bezierCurveTo(0, 0, -5, -2, -5, 2); ctx.bezierCurveTo(-5, 6, 0, 8, 0, 11); ctx.bezierCurveTo(0, 8, 5, 6, 5, 2); ctx.bezierCurveTo(5, -2, 0, 0, 0, 3); ctx.fill(); }
+    ctx.restore();
+  });
+}
+// Carte à gratter : environ deux matins par semaine, jours tirés au sort (différents pour chaque parent).
+const SCR = ['Bon pour une grasse matinée ce week-end. À faire valoir auprès de {O}.', 'Bon pour choisir le film ce soir, sans négociation.', 'Bon pour échapper à une corvée cette semaine (à négocier avec {O}).', 'Bon pour un café en terrasse, même dix minutes, rien que pour toi.', 'Bon pour une sieste de vingt minutes ce week-end.', 'Bon pour un dessert que tu choisis.', 'Bon pour une soirée sans vaisselle.',
+  'Envoie un message à {O} à 11 h, juste pour dire merci.', 'Dis à {O} une chose que tu admires chez {E}, ce soir.', 'Glisse un petit mot quelque part où {O} le trouvera aujourd\'hui.', 'Propose à {O} une balade à deux de dix minutes, même autour du pâté de maisons.', 'Ce soir, demande à {O} : « Qu\'est-ce qui t\'a fait sourire aujourd\'hui ? »', 'Prépare la boisson préférée de {O} sans prévenir.', 'Prends une photo de {O} aujourd\'hui, sans qu\'{E} s\'y attende.',
+  'Défi : fais rire {K} avant le départ du matin.', 'Défi : pas de téléphone pendant le dîner.', 'Défi : danse trente secondes dans la cuisine. Bonus si quelqu\'un te voit.', 'Défi : trois choses positives sur ta journée, à dire au coucher.', 'Défi : boire un grand verre d\'eau maintenant.', 'Défi : cinq minutes dehors au soleil, ou sous la pluie, sans écran.', 'Défi : invente une chanson sur le petit-déjeuner de {K}.',
+  'Pourquoi les plongeurs plongent-ils toujours en arrière ? Parce que sinon, ils tombent dans le bateau.', 'Que dit une imprimante dans l\'eau ? « J\'ai papier. »', 'Quel est le comble pour un électricien ? Ne pas être au courant.', 'Pourquoi les poissons détestent l\'ordinateur ? À cause du filet.', 'Quel est le fruit préféré des profs d\'histoire ? Les dattes.', 'Quel est le comble pour un jardinier ? Raconter des salades.', 'Pourquoi le livre de maths est triste ? Il a trop de problèmes.',
+  'Rappel du jour : tu fais de ton mieux, et c\'est déjà beaucoup.', 'Aujourd\'hui, un truc à ne pas faire : te dépêcher pour rien.', 'Un câlin de vingt secondes à {O} aujourd\'hui, chrono en main.', 'Petite victoire du jour : remarque-la et raconte-la à {O} ce soir.', 'Ce soir, au coucher de {K}, une histoire de plus que d\'habitude.', 'Mission secrète : trouve un souvenir drôle avec {O} et reparles-en au dîner.'];
+function scrHash(s) { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; }
+const scrToday = () => todayK === '2026-12-13' || (scrHash('jour' + todayK + (me || '')) % 7) < 2; // 13/12/2026 : première carte pour tous
+function scrText() {
+  const pool = SCR.filter((t) => kidsOn() || !t.includes('{K}')), o = otherOf(me || 'F');
+  return pool[scrHash('carte' + todayK + (me || '')) % pool.length].replace(/\{O\}/g, whoName(o)).replace(/\{E\}/g, isF(o) ? 'elle' : 'lui').replace(/\{K\}/g, kidsOn() ? kidName('k1') : '');
+}
+const scrDone = () => store.get('scr', '') === todayK + (me || '');
+function scrCard() {
+  if (!me || !scrToday()) return '';
+  return '<div class="mt-card mt-scr" id="mt-scr"><small>UNE SURPRISE À GRATTER</small><div>' + esc(scrText()) + '</div>' + (scrDone() ? '' : '<canvas class="scr-cv" id="scr-cv" aria-label="Gratte avec le doigt pour découvrir la surprise"></canvas>') + '</div>';
+}
+function scrInit() {
+  const cv = $('scr-cv'), card = $('mt-scr'); if (!cv || !card) return;
+  const d = window.devicePixelRatio || 1, W = card.clientWidth, H = card.clientHeight; cv.width = W * d; cv.height = H * d; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  const ctx = cv.getContext('2d'); ctx.setTransform(d, 0, 0, d, 0, 0);
+  const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#d9c3b9'); g.addColorStop(0.5, '#efe2da'); g.addColorStop(1, '#cdb2a6'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(255,255,255,.35)'; for (let i = 0; i < 120; i++) ctx.fillRect(Math.random() * W, Math.random() * H, 2, 2);
+  ctx.fillStyle = '#7a4a4e'; ctx.font = '700 12px "DM Sans",system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('UNE SURPRISE À GRATTER', W / 2, H / 2 - 9); ctx.font = '600 15px Fraunces,Georgia,serif'; ctx.fillText('Gratte avec le doigt ✦', W / 2, H / 2 + 12);
+  ctx.globalCompositeOperation = 'destination-out';
+  let down = false, n = 0, last = null;
+  const pos = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const scratch = (x, y) => { ctx.lineWidth = 34; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(last ? last[0] : x, last ? last[1] : y); ctx.lineTo(x, y); ctx.stroke(); last = [x, y]; if (++n % 8 === 0) check(); };
+  const check = () => { const img = ctx.getImageData(0, 0, cv.width, cv.height).data; let clear = 0, tot = 0; for (let i = 3; i < img.length; i += 4 * 37) { tot++; if (img[i] < 40) clear++; } if (clear / tot > 0.5) { store.set('scr', todayK + (me || '')); cv.style.transition = 'opacity .5s'; cv.style.opacity = '0'; setTimeout(() => cv.remove(), 520); } };
+  cv.addEventListener('pointerdown', (e) => { e.preventDefault(); down = true; last = null; const [x, y] = pos(e); scratch(x, y); });
+  cv.addEventListener('pointermove', (e) => { if (!down) return; e.preventDefault(); const [x, y] = pos(e); scratch(x, y); });
+  const up = () => { down = false; last = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('pointerleave', up);
+}
+function matinFx() { scrInit(); fxStart(); }
+
 function featClick(c, b, id) {
   const v = b.dataset.v;
   if (c === 'snd') { openSnd(); return true; }
@@ -4264,7 +4358,7 @@ function featClick(c, b, id) {
   else if (c === 'pkrm') { if (!pkRmSure) { pkRmSure = 1; b.textContent = 'Toucher encore pour supprimer la valise'; return true; } const t = items[pkTrip]; putMany(pkLines(pkTrip).map((l) => Object.assign({}, l, { del: 1 })).concat(t ? [Object.assign({}, t, { del: 1 })] : [])); pkTrip = null; pkRmSure = 0; }
   else if (c === 'evadd') openEvPick(id); else if (c === 'evopen') openEv(id); else if (c === 'evhist') openEvhist(id);
   else if (c === 'evend') { const o = items[id]; if (o) putItem(Object.assign({}, o, { end: Date.now() })); }
-  else if (c === 'bdays') openBday(); else if (c === 'bk') openBk(); else if (c === 'matin') { store.set('matinDay', ''); const el = $('matin'); if (el) { el.hidden = false; setHTML(el, matinHTML()); el.scrollTop = 0; } } else if (c === 'upd') openUpd();
+  else if (c === 'bdays') openBday(); else if (c === 'bk') openBk(); else if (c === 'matin') { store.set('matinDay', ''); const el = $('matin'); if (el) { el.hidden = false; setHTML(el, matinHTML()); matinFx(); el.scrollTop = 0; } } else if (c === 'upd') openUpd();
   else return false;
   return true;
 }
