@@ -653,6 +653,8 @@ html.night .scrw{background:#3a3220;color:#f0dcae}
 .fxsk-end{width:100%;margin-top:8px;background:var(--green);border-color:var(--green);color:#fff}
 .fxfn{background:#f3eefb!important;margin-top:8px}.fxfn small{color:#5b6660}.fxfn-l{color:#6a4fb3;display:inline!important;font-size:inherit!important;margin:0!important}
 html.night .fxsick{background:#3a2624;border-color:#5a3430}html.night .fxsk-ch,html.night .fxsk-m,html.night .fxsk-b button{background:#1b2320}html.night .fxfn{background:#2b2840!important}
+
+.ridph{border-radius:16px;margin:6px 0 4px;aspect-ratio:16/10}.ridcr{display:block;font-size:12px;color:var(--mut);margin-bottom:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -2185,7 +2187,7 @@ async function photoLoad(pid) {
     clearTimeout(photoLoad.t); photoLoad.t = setTimeout(() => { if (tab === 'shop' && shopMode === 'rec') renderShop(); }, 120);
   } catch (e) { photoBusy[pid] = 0; }
 }
-const photoOf = (r) => { if (r.pid) { if (PHOTOS[r.pid]) return PHOTOS[r.pid]; photoLoad(r.pid); } return safeImg(r.img); };
+const photoOf = (r) => { if (r.pid) { if (PHOTOS[r.pid]) return PHOTOS[r.pid]; photoLoad(r.pid); } if (!r.img && r.idea != null && typeof rimgGet === 'function') { const ph = rimgGet(Number(r.idea)); return ph ? ph.u : ''; } return safeImg(r.img); };
 const copyBusy = {};
 async function photoCopy(r) {
   if (!r || r.pid || !safeImg(r.img) || copyBusy[r.id] || !token) return; copyBusy[r.id] = 1;
@@ -2945,7 +2947,7 @@ function renderSet() {
     + srow('share', 'Installer sur un autre téléphone', 'Seules vos deux adresses e-mail peuvent se connecter')
     + srow('syncnow', 'Synchroniser maintenant', 'Envoie et récupère les dernières modifications')
     + '</section>';
-  h += '<p class="note" style="text-align:center">Le Nid · version du 13 déc. 2026 (11)</p>';
+  h += '<p class="note" style="text-align:center">Le Nid · version du 13 déc. 2026 (12)</p>';
   setHTML($('v-set'), h);
 }
 const calTried = {};
@@ -3430,6 +3432,43 @@ SH.mshop = (a, b) => {
   renderAll(); setTimeout(() => { menuMsg = ''; if (tab === 'shop' && shopMode === 'menu') renderShop(); }, 6000);
 };
 
+/* ===================== Photos des idées de recettes (Wikipédia / Wikimedia Commons) ===================== */
+// Une photo d'illustration du plat, prise de l'article Wikipédia correspondant ; gardée en cache sur le téléphone.
+const RID_W = ["Gratin dauphinois", "Soupe au potiron|Potiron", "Hachis parmentier", "Quiche lorraine", "Poulet rôti", "Spaghetti bolognaise", "Lasagnes", "Risotto", "Chana masala|Pois chiche", "Cuisson en papillote", "Croque-monsieur", "Tartiflette", "Potage", "Chili con carne", "Blanquette de veau", "Bœuf bourguignon", "Gratin", "Gnocchi|Gnocchis", "Tarte à la tomate", "Salade niçoise", "Ratatouille", "Hachis parmentier", "Fajita", "Croquette (cuisine)", "Pesto|Pesto alla genovese", "Soupe à l'oignon", "Chou farci", "Couscous", "Moules marinières", "Tortilla de patatas|Tortilla espagnole", "Gratin de pâtes|Macaroni au fromage", "Dal (cuisine)|Lentille cultivée", "Poulet basquaise", "Galette de pommes de terre|Rösti|Latke", "Tajine", "Gratin de courgettes|Courgette", "Steak haché", "Pizza", "Cabillaud|Morue (cuisine)", "Spaghetti alla carbonara", "Soupe aux pois|Petit pois", "Asperge (aliment)|Asperge", "Navarin d'agneau", "Taboulé", "Gaspacho", "Brochette|Chachlik", "Salade de pâtes|Pâtes alimentaires", "Parmigiana", "Wok", "Riz cantonais", "Endives au jambon", "Carbonade flamande", "Stoemp", "Minestrone", "Polenta", "Saucisse aux lentilles|Saucisse de Morteau", "Pot-au-feu", "Crozet|Crozets", "Fondue savoyarde", "Raclette", "Filet mignon|Filet mignon de porc", "Paupiette|Paupiettes de veau", "Gratin de poireaux|Poireau", "Dal (cuisine)|Dal", "Gratin", "Chili sin carne|Chili con carne", "Bruschetta|Tartine", "Fish and chips|Poisson pané", "Tomates farcies", "Courgette", "Bouillon (cuisine)", "Œuf cocotte|Œufs cocotte", "Crêpe", "Crêpe", "Macaroni au fromage", "Courgette", "Pain de viande", "Boulette de viande", "Poulet au curry", "Crumble", "Pâtes au saumon|Pâtes alimentaires", "Sauce tomate|Spaghetti", "Flamiche|Tarte aux poireaux", "Quiche", "", "Brandade de morue|Brandade", "Curry|Curry de légumes", "Escalope panée|Escalope milanaise", "Porc au caramel", "Lentille cultivée", "Raviole du Dauphiné|Ravioles du Dauphiné", "Chou-fleur", "Vichyssoise", "Brick (cuisine)|Brick à l'œuf", "Gâteau au yaourt", "Fondant au chocolat", "Crumble", "Tarte aux pommes", "Crêpe", "Mousse au chocolat", "Clafoutis", "Banana bread", "Biscuit", "Riz au lait", "Compote|Compote de pommes", "Muffin", "Pancake", "Gaufre", "Gâteau poire-chocolat|Poire Belle-Hélène", "Salade de fruits", "Gratin de fruits|Sabayon", "Pain perdu", "Flan pâtissier", "Tiramisu", "Rocher coco|Rocher à la noix de coco", "Soupe au potiron", "Quiche", "Quinoa", "Pasta primavera|Pâtes alimentaires", "Hamburger"];
+// Plusieurs titres possibles (« A|B ») ; en dernier recours, une photo générique de la catégorie.
+const RID_CATW = { Soupe: 'Potage', Gratin: 'Gratin', 'Pâtes': 'Pâtes alimentaires', Poisson: 'Poisson (aliment)', Dessert: 'Dessert', 'Goûter': 'Gâteau', 'Végé': 'Légume', Plat: '' };
+const rimgC = () => store.get('rimg', {});
+const rimgBusy = {};
+const rimgEnc = (u) => String(u).replace(/\(/g, '%28').replace(/\)/g, '%29').replace(/'/g, '%27');
+function rimgGet(i) { const c = rimgC()[i]; if (c !== undefined) return c || null; if (!rimgBusy[i] && RID_W[i] && navigator.onLine !== false) rimgLoad(i); return null; }
+async function rimgLoad(i) {
+  rimgBusy[i] = 1; let rec = null, ok = false;
+  try {
+    const want = String(RID_W[i]).split('|').concat(RID_CATW[RID[i].cat] || []).filter(Boolean);
+    if (!want.length) { const c = rimgC(); c[i] = 0; store.set('rimg', c); delete rimgBusy[i]; return; }
+    const j = await (await fetch('https://fr.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages&piprop=thumbnail%7Cname&pithumbsize=720&titles=' + encodeURIComponent(want.join('|')))).json();
+    const q = j.query || {}, pages = Object.values(q.pages || {}), alias = {};
+    (q.normalized || []).concat(q.redirects || []).forEach((x) => { alias[x.from] = x.to; });
+    const fin = (t) => { let x = t, n = 0; while (alias[x] && n++ < 4) x = alias[x]; return x; };
+    const p = want.map((t) => pages.find((pg) => pg.title === fin(t) && pg.thumbnail)).find(Boolean); ok = true;
+    if (p && p.thumbnail && /^https:\/\/upload\.wikimedia\.org\//.test(p.thumbnail.source)) {
+      rec = { u: rimgEnc(p.thumbnail.source), f: String(p.pageimage || '').slice(0, 200), c: '' };
+      try {
+        const m = await (await fetch('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=extmetadata&titles=' + encodeURIComponent('File:' + rec.f))).json();
+        const pg = Object.values((m.query || {}).pages || {})[0], em = (pg && pg.imageinfo && pg.imageinfo[0] && pg.imageinfo[0].extmetadata) || {};
+        const txt = (v) => { const d = document.createElement('div'); d.innerHTML = String((v || {}).value || ''); return (d.textContent || '').replace(/\s+/g, ' ').trim(); };
+        rec.c = [txt(em.Artist).slice(0, 60), txt(em.LicenseShortName).slice(0, 30)].filter(Boolean).join(' · ');
+      } catch (e) {}
+    }
+  } catch (e) {}
+  delete rimgBusy[i];
+  if (!ok) return; // pas de réseau : on réessaiera
+  const c = rimgC(); c[i] = rec || 0; store.set('rimg', c);
+  if (rec) alive('recipe').filter((r) => Number(r.idea) === i && r.idea != null && !r.img).forEach((r) => putItem(Object.assign({}, r, { img: rec.u, note: (r.note || '') + rimgCredit(rec) })));
+  if (tab === 'shop') renderAll();
+}
+const rimgCredit = (rec) => ' Photo d\'illustration : ' + (rec.c || 'auteur sur Wikimedia Commons') + ' (Wikimedia Commons).';
+
 /* ===================== Idées de recettes à ajouter ===================== */
 const ridNo = () => { const o = items.ridea; return o && !o.del && typeof o.no === 'string' ? o.no : ''; };
 const ridOrder = (() => { const a = RID.map((_, i) => i); let s = 7; for (let i = a.length - 1; i > 0; i--) { s = (s * 9301 + 49297) % 233280; const j = Math.floor(s / 233280 * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; })();
@@ -3441,15 +3480,16 @@ function ridNext() {
 }
 function ridCard() {
   const n = ridNext(); if (n.i == null) return '';
-  const r = RID[n.i];
+  const r = RID[n.i], ph = rimgGet(n.i);
   return '<section class="card" style="background:#fdf6ec"><div class="ch"><h2>Une idée de recette</h2><span class="nmut">' + n.left + ' à découvrir</span></div>'
+    + (ph ? '<div class="rph ridph" style="background-image:url(\'' + esc(ph.u) + '\')" role="img" aria-label="Photo d\'illustration"></div><small class="ridcr">Photo d\'illustration : ' + esc(ph.c || 'Wikimedia Commons') + ' · Wikimedia Commons</small>' : '')
     + '<b style="display:block;font:600 21px Fraunces,Georgia,serif;margin:4px 0 2px">' + esc(r.n) + '</b><p style="margin:0 0 6px;font-size:15px">' + esc(r.d) + '</p>'
     + '<p class="note" style="margin:0 0 10px">' + esc(r.t) + ' · ' + r.por + ' parts · ' + esc(r.cat) + (r.sai !== 'toute' ? ' · de saison en ' + esc(r.sai) : '') + '</p>'
     + '<div class="two"><button class="lb ghost" type="button" data-c="ridno">Non merci</button><button class="lb" type="button" data-c="ridyes" style="background:var(--green)">Oui, je l\'ajoute</button></div></section>';
 }
 function ridAnswer(yes) {
   const n = ridNext(); if (n.i == null) return;
-  if (yes) { const r = RID[n.i], id = uid('r'); putItem({ id, t: 'recipe', name: r.n, cat: r.cat, por: r.por, ing: r.ing, st: r.st, img: '', src: '', note: r.d + ' (' + r.t + ')', idea: n.i }); recMsg = '« ' + r.n + ' » ajoutée à vos recettes.'; setTimeout(() => { recMsg = ''; if (tab === 'shop' && shopMode === 'rec') renderShop(); }, 4000); }
+  if (yes) { const r = RID[n.i], id = uid('r'); const ph = rimgGet(n.i); putItem({ id, t: 'recipe', name: r.n, cat: r.cat, por: r.por, ing: r.ing, st: r.st, img: ph ? ph.u : '', src: '', note: r.d + ' (' + r.t + ')' + (ph ? rimgCredit(ph) : ''), idea: n.i }); recMsg = '« ' + r.n + ' » ajoutée à vos recettes.'; setTimeout(() => { recMsg = ''; if (tab === 'shop' && shopMode === 'rec') renderShop(); }, 4000); }
   else { const no = ridNo().padEnd(RID.length, '0').split(''); no[n.i] = '1'; putItem({ id: 'ridea', t: 'set', no: no.join('').slice(0, 490) }); }
 }
 
