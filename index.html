@@ -203,7 +203,7 @@ nav div{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(
 .gcs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 4px}.gcs small{font-size:12px;font-weight:600;color:var(--mut)}
 .gch{width:100%;height:auto;display:block}.gax{font:600 10px 'DM Sans',system-ui,sans-serif;fill:#8b918c}
 .matin{position:fixed;inset:0;z-index:60;overflow-y:auto;background:linear-gradient(180deg,#f6c7b6 0%,#f3dccf 40%,#f8efe6 72%,#f8efe6 100%);color:#4a2a2e}
-.mt-in{padding:calc(env(safe-area-inset-top,0px) + 54px) 26px 120px;max-width:520px;margin:0 auto}
+.mt-in{padding:calc(env(safe-area-inset-top,0px) + 54px) 26px calc(env(safe-area-inset-bottom,0px) + 150px);max-width:520px;margin:0 auto}
 .mt-sun{width:66px;height:66px;border-radius:33px;background:radial-gradient(circle at 40% 40%,#ffe2b8,#f4a483);margin-bottom:16px;box-shadow:0 0 50px 18px rgba(255,214,170,.6)}
 .mt-k{font-weight:700;font-size:12px;letter-spacing:.1em;color:#8a4f45}
 .matin h1{font:italic 600 36px/1.08 Fraunces,Georgia,serif;color:#5a2630;margin:6px 0 12px}
@@ -214,7 +214,8 @@ nav div{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(
 .mt-card small{display:block;font-weight:700;font-size:11px;letter-spacing:.08em;color:#c4566b}
 .mt-card div{font:italic 500 18px/1.35 Fraunces,Georgia,serif;margin-top:4px}
 .mt-card.mot{background:#fff;box-shadow:0 6px 20px rgba(150,70,70,.12)}
-.mt-lst{font-size:15px;line-height:1.9;padding:2px 4px}.mt-lst span{color:#a1574c;font-weight:700;display:inline-block;min-width:56px}
+.mt-lst{font-size:15px;line-height:1.9;padding:2px 4px}.mt-cap{display:block;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#a1574c;opacity:.8;line-height:1.4;margin-bottom:2px}
+.mt-lst span{color:#a1574c;font-weight:700;display:inline-block;min-width:66px;margin-right:8px}
 .mt-foot{position:fixed;left:0;right:0;bottom:0;padding:14px 26px calc(env(safe-area-inset-bottom,0px) + 18px);background:linear-gradient(180deg,rgba(248,239,230,0),#f8efe6 40%)}
 .mt-go{display:block;width:100%;max-width:468px;margin:0 auto;background:#5a2630;color:#fff4ec;border:0;border-radius:18px;padding:16px;font:700 16px 'DM Sans',system-ui,sans-serif}
 .nbig{font:600 36px Fraunces,Georgia,serif;color:#b5862a}
@@ -319,6 +320,13 @@ html.ttlock,html.ttlock body{overflow:hidden;overscroll-behavior:none}
 .ttbtn{height:54px;padding:0 34px;border-radius:27px;border:2px solid #ff5ce1;background:rgba(255,92,225,.12);color:#ff9cf0;font:700 17px 'DM Sans',system-ui,sans-serif;box-shadow:0 0 14px rgba(255,47,208,.45)}
 .tthelp{font-size:12px;opacity:.6;max-width:220px}
 .ttctl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;flex:none}.ttctl button{height:62px;border-radius:18px;border:2px solid #31d8ff;background:rgba(49,216,255,.06);color:#5ef3ff;font-size:24px;box-shadow:0 0 10px rgba(49,216,255,.35) inset,0 0 8px rgba(49,216,255,.3);-webkit-touch-callout:none}.ttctl button:active{background:rgba(49,216,255,.22)}
+.sndbar{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:6;display:flex;gap:8px;align-items:center;background:#1f2a4a;color:#fff;border-radius:20px;padding:8px 8px 8px 12px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.sndopen{flex:1;display:flex;align-items:center;gap:12px;border:0;background:none;color:#fff;font:inherit;text-align:left;min-width:0}.sndopen>span:last-child{display:flex;flex-direction:column;min-width:0}.sndopen b{font-size:14px}.sndopen small{font-size:12px;opacity:.75}
+.sndx{width:40px;height:40px;border-radius:20px;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:14px;flex:none}
+.sndwave{display:flex;gap:3px;align-items:flex-end;height:18px}.sndwave i{width:4px;border-radius:2px;background:#9fb4ff;animation:sndw 1.2s ease-in-out infinite}.sndwave i:nth-child(2){animation-delay:.2s}.sndwave i:nth-child(3){animation-delay:.4s}
+@keyframes sndw{0%,100%{height:5px}50%{height:18px}}
+.sndgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.sndt{display:flex;flex-direction:column;gap:3px;text-align:left;padding:12px;border-radius:16px;border:1px solid var(--line);background:#fff;font:inherit;color:var(--ink);min-width:0}.sndt b{font-size:14px}.sndt small{font-size:11.5px;color:var(--mut)}.sndt.on{background:#1f2a4a;border-color:#1f2a4a;color:#fff}.sndt.on small{color:#c9d3ff}
+.fruit{display:flex;align-items:center;gap:14px;background:#fff;border-radius:20px;padding:12px 14px;margin-bottom:12px;box-shadow:0 1px 0 var(--soft)}.fruitn{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:58px;height:58px;border-radius:29px;background:#fdecea;color:#9e352e;font:600 24px Fraunces,Georgia,serif;line-height:1}.fruitn small{font:700 10px 'DM Sans',system-ui,sans-serif;margin-top:2px;white-space:nowrap}.fruit>span:last-child{display:flex;flex-direction:column;gap:2px;min-width:0}.fruit b{font-size:15px}.fruit small{font-size:12px;color:var(--mut)}
 .ftr .evm{position:absolute;top:-5px;width:8px;height:8px;margin-left:-4px;border-radius:2px;transform:rotate(45deg);border:1.5px solid #fff;z-index:2}.ftr .evs{position:absolute;bottom:-5px;height:3px;border-radius:2px;background:#c8483f}
 .evd{display:inline-block;width:8px;height:8px;border-radius:2px;transform:rotate(45deg);margin:0 9px 1px 2px;vertical-align:middle}
 .ftr .s.aw{background:#f0a35e;border-radius:0;top:3px;bottom:3px}
@@ -1450,6 +1458,7 @@ function renderPre() {
   if (k.due) { const d = parse(k.due), w = Math.ceil((d - today) / 864e5 / 7); dueTxt = d.getDate() + ' ' + MOIS[d.getMonth()] + ' ' + d.getFullYear(); dueSub = w > 0 ? 'dans ' + w + ' semaine' + (w > 1 ? 's' : '') + ' · modifier' : 'Modifier la date'; }
   let h = '<header class="top">' + LADY + '<div class="who"><h1>' + esc(bLong()) + '</h1><div class="sub">En attendant' + (k.due ? ' le ' + fmt(parse(k.due)) : '') + '</div></div></header>';
   h += '<div class="redcard"><small>Terme prévu</small><b>' + dueTxt + '</b><label>' + dueSub + '<input type="date" id="c-due" value="' + (k.due || '') + '" aria-label="Date du terme"></label></div>';
+  h += fruitLine(k.due);
   { const r = contrRun(), st = contrStats(); h += '<button class="linkrow" type="button" data-c="contr"><span><b>Contractions</b><small>' + (r ? 'Contraction en cours…' : st.all.length ? st.all.length + ' notée' + (st.all.length > 1 ? 's' : '') + ' en 24 h' + (st.aIv ? ' · écart moyen ' + Math.round(st.aIv) + ' min' : '') : 'Chrono début et fin, écart et durée') + '</small></span><em>›</em></button>'; }
   { const M = pMatches(); h += '<button class="linkrow" type="button" data-c="pren"><span><b>Le prénom</b><small>' + (M.both.length ? M.both.length + ' coup' + (M.both.length > 1 ? 's' : '') + ' de cœur à deux' : pCount() + ' ' + pKind() + ' à découvrir chacun de son côté') + '</small></span><em>›</em></button>'; }
   h += '<section class="card"><div class="ch" style="margin-bottom:0"><h2>À faire avant</h2><span class="tot" style="color:var(--green)">' + done + ' / ' + av.length + '</span></div><div class="prog"><i style="width:' + (av.length ? Math.round(done / av.length * 100) : 0) + '%"></i></div>'
@@ -2493,10 +2502,10 @@ function matinHTML() {
   const oth = otherOf(me), n = dayNum(todayK), hr = new Date().getHours();
   const evs = (evc.events || []).filter((e) => e.all ? key(new Date(e.s)) <= todayK && key(new Date(e.e - 1)) >= todayK : key(new Date(e.s)) === todayK).sort((a, b) => (b.all || 0) - (a.all || 0) || a.s - b.s);
   alive('newev').forEach((x) => { if (x.day === todayK) evs.push({ title: x.title, all: x.all || !x.time, s: x.all || !x.time ? 0 : atTime(parse(x.day).getTime(), x.time) }); });
+  { const seen = new Set(); for (let i = evs.length - 1; i >= 0; i--) { const k = (evs[i].all ? 'J' : evs[i].s) + '|' + String(evs[i].title || '').trim().toLowerCase(); if (seen.has(k)) evs.splice(i, 1); else seen.add(k); } evs.sort((a, b) => (b.all || 0) - (a.all || 0) || a.s - b.s); }
   const tasks = alive('task').filter((t) => !t.done && t.due && t.due <= todayK), meal = menuRec(menuOf(todayK));
   const w = wx && wx.day === todayK ? wx : null, wd = w ? WX(w.code) : null;
   let txt = (w ? (wd[1] === 'sun' ? 'Une belle journée s\'annonce' : wd[1] === 'rain' ? 'Une journée de pluie s\'annonce, parfaite pour se serrer un peu' : wd[1] === 'snow' ? 'Une journée blanche s\'annonce' : 'Une journée douce s\'annonce') : 'Une nouvelle journée commence');
-  txt += evs.length ? ', avec <b>' + (evs.length === 1 ? 'un rendez-vous' : evs.length + ' rendez-vous') + '</b>' : tabOn('cal') ? ', sans rendez-vous à l\'agenda' : '';
   txt += meal ? ' et <b>' + esc(meal.name.toLowerCase()) + '</b> ce soir. ' : '. ';
   txt += N_CLOSE[(n % N_CLOSE.length + N_CLOSE.length) % N_CLOSE.length];
   let h = '<div class="mt-in"><div class="mt-sun" aria-hidden="true"></div><small class="mt-k">' + esc(dayLabel(todayK).replace(/^aujourd'hui, /i, '').toUpperCase()) + '</small>'
@@ -2517,13 +2526,14 @@ function matinHTML() {
   });
   { const d = contrSoon(); if (d) h += '<button type="button" class="mt-card" data-m="contr"><small>' + (d > 0 ? 'J-' + d : 'LE TERME EST PASSÉ') + '</small><div>Le chrono des contractions est prêt, dans la fiche de ' + esc(kidName('cocci')) + '.</div></button>'; }
   { const b = bdaySoon(); if (b) h += '<button type="button" class="mt-card" data-m="bday"><small>' + (b.n.days === 0 ? 'AUJOURD\'HUI' : 'DANS ' + plur(b.n.days, 'JOUR').toUpperCase()) + '</small><div>L\'anniversaire de ' + esc(bName(b.w)) + (b.n.age > 0 && b.n.age < 120 ? ' (' + plur(b.n.age, 'an') + ')' : '') + '. ' + (gifts(b.w).length ? plur(gifts(b.w).length, 'idée') + ' de cadeau notée' + (gifts(b.w).length > 1 ? 's' : '') + '.' : 'Une idée de cadeau ?') + '</div></button>'; }
-  const lines = evs.slice(0, 5).map((e) => '<span>' + (e.all ? 'journée' : clock(e.s)) + '</span>' + esc(e.title || '(sans titre)'));
+  const lines = evs.slice(0, 5).map((e, i) => (i ? '' : '<small class="mt-cap">Dans l\'agenda partagé</small>') + '<span>' + (e.all ? 'journée' : clock(e.s)) + '</span>' + esc(e.title || '(sans titre)'));
   if (tasks.length) lines.push('<span>✓</span>' + plur(tasks.length, 'tâche') + ' à faire' + (tasks.some((t) => t.due < todayK) ? ' (dont en retard)' : ''));
   if (tabOn('nous') && qKnown(todayK)) { const q = nQState(todayK); if (q.c === 'todo') lines.push('<span>♥</span>' + (qSpicy(todayK) ? 'Question coquine du jour' : 'Question du jour') + ' : ' + esc(q.t.toLowerCase())); }
   if (lines.length) h += '<div class="mt-lst">' + lines.join('<br>') + '</div>';
   return h + '</div><div class="mt-foot"><button type="button" class="mt-go" data-m="go">Entrer dans le Nid</button></div>';
 }
 function matinTick() {
+  if (me === 'F' && todayK === '2026-12-13' && !store.get('matinRe1', 0)) { store.set('matinRe1', 1); if (store.get('matinDay', '') === todayK) store.set('matinDay', ''); }
   const el = $('matin'); if (!el) return;
   if (!el.hidden) { setHTML(el, matinHTML()); return; }
   if (token && me && !needWiz() && store.get('matinDay', '') !== todayK && !$('login')?.offsetParent) { el.hidden = false; setHTML(el, matinHTML()); }
@@ -2675,6 +2685,7 @@ function renderSet() {
     + srow('wiz', 'Personnaliser le Nid', 'Enfants, ville' + (C.city ? ' (' + esc(C.city) + ')' : '') + ', onglets, Nous deux')
     + srow('fconf', 'Vous deux, rappels et agenda', 'Prénoms, adresses de connexion, heures des rappels, agenda Google')
     + srow('bdays', 'Anniversaires', (() => { const n = bdayPeople().map((w) => ({ w, n: bdayNext(bdayOf(w)) })).filter((x) => x.n).sort((a, b) => a.n.days - b.n.days)[0]; return n ? 'Prochain : ' + bName(n.w) + ', dans ' + plur(n.n.days, 'jour') : 'Vos dates, et des idées de cadeau'; })())
+    + srow('matin', 'Écran du matin', 'Le revoir maintenant')
     + srow('bk', 'Sauvegarde automatique', store.get('bk', '') ? 'Dernière : ' + fmt(parse(store.get('bk', ''))) : 'Chaque dimanche, dans votre Google Drive')
     + (needUpd() ? srow('upd', 'Mise à jour du script disponible', 'Menus, contractions, valises… : 5 minutes sur un ordinateur') : '')
     + '</section>'; }
@@ -2683,7 +2694,7 @@ function renderSet() {
     + srow('share', 'Installer sur un autre téléphone', 'Seules vos deux adresses e-mail peuvent se connecter')
     + srow('syncnow', 'Synchroniser maintenant', 'Envoie et récupère les dernières modifications')
     + '</section>';
-  h += '<p class="note" style="text-align:center">Le Nid · version du 12 déc. 2026 (10)</p>';
+  h += '<p class="note" style="text-align:center">Le Nid · version du 13 déc. 2026</p>';
   setHTML($('v-set'), h);
 }
 const calTried = {};
@@ -2983,7 +2994,7 @@ function santeCard(k) {
   });
   if (temps[0]) { const t = temps[0], v = Number(t.v); h += '<div class="box" style="background:' + (v >= 38 ? '#fdecea' : '#eef6ef') + ';margin-bottom:8px"><small style="color:#5b6660">Dernière température</small><b>' + String(v).replace('.', ',') + ' °C</b><small>à ' + clock(t.at) + ' · il y a ' + ago(t.at) + '</small></div>'; }
   h += '<div class="two"><button class="lb ghost" type="button" data-c="medadd" data-id="' + esc(k) + '">+ Médicament</button><button class="lb ghost" type="button" data-c="tempadd" data-id="' + esc(k) + '">+ Température</button></div>';
-  return h + '</section>' + evCard(k);
+  return h + '</section>' + evCard(k) + sndRow();
 }
 function renderSanteE() { const el = $('sante-e'); if (el) setHTML(el, kidsOn() ? santeCard(ek) : ''); }
 function openMed(k) {
@@ -4129,8 +4140,111 @@ document.addEventListener('keyup', (e) => { const k = AR_KEYS[e.key]; if (k) AR.
 document.addEventListener('visibilitychange', () => { if (document.hidden && AR.run && !AR.paused) arPause(true); });
 window.addEventListener('resize', () => { if (AR.def && !AR.run && $('ar-c')) { arSize(); AR.s = AR.def.setup(); arDraw(); } });
 
+/* ===================== Bruit blanc et berceuses ===================== */
+// Sons fabriqués dans le téléphone (rien à télécharger) : boucle WAV jouée par un lecteur audio, avec minuteur d'arrêt.
+const SND = [['white', 'Bruit blanc', 'Le classique, régulier'], ['pink', 'Bruit doux', 'Plus feutré que le blanc'], ['brown', 'Bruit grave', 'Comme un grondement lointain'], ['rain', 'Pluie', 'Averse douce avec gouttes'], ['waves', 'Vagues', 'Ressac lent, toutes les 8 s'], ['shush', 'Chut-chut', 'Le « chhh » des parents'], ['heart', 'Cœur', 'Battements comme dans le ventre'], ['lune', 'Au clair de la lune', 'Berceuse traditionnelle'], ['jacques', 'Frère Jacques', 'Comptine traditionnelle, lente']];
+const SN = { kind: '', end: 0, min: 30, cache: {}, timer: null, busy: false };
+const SND_SR = 22050;
+function sndWav(f) {
+  const n = f.length, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf), w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, SND_SR, true); v.setUint32(28, SND_SR * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+  let peak = 0; for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(f[i]));
+  const k = peak > 0 ? 0.8 / peak : 0; for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, f[i] * k)) * 32767, true);
+  return new Blob([buf], { type: 'audio/wav' });
+}
+function sndNoise(n, type) {
+  const f = new Float32Array(n); let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0, br = 0;
+  for (let i = 0; i < n; i++) {
+    const w = Math.random() * 2 - 1;
+    if (type === 'white') f[i] = w;
+    else if (type === 'brown') { br = (br + 0.02 * w) / 1.02; f[i] = br; }
+    else { b0 = 0.99886 * b0 + w * 0.0555179; b1 = 0.99332 * b1 + w * 0.0750759; b2 = 0.969 * b2 + w * 0.153852; b3 = 0.8665 * b3 + w * 0.3104856; b4 = 0.55 * b4 + w * 0.5329522; b5 = -0.7616 * b5 - w * 0.016898; f[i] = b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362; b6 = w * 0.115926; }
+  }
+  return f;
+}
+// Fondu sur la jonction de la boucle pour qu'on n'entende pas la reprise.
+function sndSeam(f, sec) { const m = Math.floor(SND_SR * sec), n = f.length; for (let i = 0; i < m; i++) { const a = i / m; f[i] = f[i] * a + f[n - m + i] * (1 - a); } return f.subarray(0, n - m); }
+const sndNote = (m) => 440 * Math.pow(2, (m - 69) / 12);
+function sndTune(notes, beat) {
+  const total = notes.reduce((s, x) => s + x[1], 0) * beat + 1.2, n = Math.floor(total * SND_SR), f = new Float32Array(n); let t = 0.3;
+  notes.forEach(([m, b]) => {
+    const fr = sndNote(m), d = b * beat, i0 = Math.floor(t * SND_SR), len = Math.floor((d + 0.6) * SND_SR);
+    for (let i = 0; i < len && i0 + i < n; i++) { const s = i / SND_SR, env = Math.min(1, s / 0.03) * Math.exp(-s * 2.2); f[i0 + i] += env * (Math.sin(2 * Math.PI * fr * s) + 0.25 * Math.sin(4 * Math.PI * fr * s) + 0.08 * Math.sin(6 * Math.PI * fr * s)); }
+    t += d;
+  });
+  const dl = Math.floor(0.33 * SND_SR); for (let i = dl; i < n; i++) f[i] += f[i - dl] * 0.28;
+  return f;
+}
+function sndMake(kind) {
+  const L = 24, n = L * SND_SR;
+  if (kind === 'white' || kind === 'pink' || kind === 'brown') return sndSeam(sndNoise(n + SND_SR, kind), 1);
+  if (kind === 'rain') { const f = sndNoise(n + SND_SR, 'pink'); for (let k = 0; k < 900; k++) { const i0 = Math.floor(Math.random() * (n - 2000)), fr = 1800 + Math.random() * 2600, a = 0.4 + Math.random() * 1.2; for (let i = 0; i < 700; i++) f[i0 + i] += a * Math.exp(-i / 90) * Math.sin(2 * Math.PI * fr * i / SND_SR); } return sndSeam(f, 1); }
+  if (kind === 'waves') { const f = sndNoise(n, 'brown'); for (let i = 0; i < n; i++) { const p = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (8 * SND_SR)); f[i] *= 0.12 + 0.88 * p * p; } return f; }
+  if (kind === 'shush') { const f = sndNoise(n, 'white'); let y1 = 0, y2 = 0, x1 = 0, x2 = 0; const w0 = 2 * Math.PI * 3000 / SND_SR, q = 1.2, al = Math.sin(w0) / (2 * q), a0 = 1 + al, b0 = al / a0, b2 = -al / a0, a1 = -2 * Math.cos(w0) / a0, a2 = (1 - al) / a0;
+    for (let i = 0; i < n; i++) { const x = f[i], y = b0 * x + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = y; const ph = (i / SND_SR) % 1.2, env = ph < 0.9 ? Math.sin(Math.PI * ph / 0.9) : 0; f[i] = y * (0.08 + env); } return f; }
+  if (kind === 'heart') { const f = new Float32Array(n), per = 0.8; for (let t = 0; t < L; t += per) [[t, 1], [t + 0.28, 0.7]].forEach(([s0, a]) => { const i0 = Math.floor(s0 * SND_SR); for (let i = 0; i < 0.25 * SND_SR && i0 + i < n; i++) { const s = i / SND_SR; f[i0 + i] += a * Math.exp(-s * 22) * Math.sin(2 * Math.PI * (52 + 30 * Math.exp(-s * 30)) * s); } }); const br = sndNoise(n, 'brown'); for (let i = 0; i < n; i++) f[i] += br[i] * 0.15; return f; }
+  // Mélodies traditionnelles (domaine public), jouées lentement.
+  const C = 60, D = 62, E = 64, F = 65, G = 67, A = 69;
+  if (kind === 'lune') return sndTune([[C, 1], [C, 1], [C, 1], [D, 1], [E, 2], [D, 2], [C, 1], [E, 1], [D, 1], [D, 1], [C, 4], [C, 1], [C, 1], [C, 1], [D, 1], [E, 2], [D, 2], [C, 1], [E, 1], [D, 1], [D, 1], [C, 4], [D, 1], [D, 1], [D, 1], [D, 1], [57, 2], [57, 2], [D, 1], [C, 1], [59, 1], [57, 1], [55, 4], [C, 1], [C, 1], [C, 1], [D, 1], [E, 2], [D, 2], [C, 1], [E, 1], [D, 1], [D, 1], [C, 6]], 0.62);
+  if (kind === 'jacques') return sndTune([[C, 1], [D, 1], [E, 1], [C, 1], [C, 1], [D, 1], [E, 1], [C, 1], [E, 1], [F, 1], [G, 2], [E, 1], [F, 1], [G, 2], [G, 0.5], [A, 0.5], [G, 0.5], [F, 0.5], [E, 1], [C, 1], [G, 0.5], [A, 0.5], [G, 0.5], [F, 0.5], [E, 1], [C, 1], [C, 1], [G - 12, 1], [C, 2], [C, 1], [G - 12, 1], [C, 3]], 0.7);
+  return sndNoise(n, 'pink');
+}
+function sndUrl(kind) { if (!SN.cache[kind]) SN.cache[kind] = URL.createObjectURL(sndWav(sndMake(kind))); return SN.cache[kind]; }
+function sndAudio() { let a = $('snd-a'); if (!a) { a = document.createElement('audio'); a.id = 'snd-a'; a.loop = true; a.setAttribute('playsinline', ''); a.preload = 'auto'; document.body.appendChild(a); } return a; }
+function sndPlay(kind) {
+  const a = sndAudio(), def = SND.find((x) => x[0] === kind); if (!def) return;
+  SN.busy = true; sndBar();
+  setTimeout(() => {
+    try { a.src = sndUrl(kind); } catch (e) { SN.busy = false; return; }
+    SN.kind = kind; SN.end = SN.min ? Date.now() + SN.min * 60000 : 0; SN.busy = false;
+    const p = a.play(); if (p && p.catch) p.catch(() => { SN.kind = ''; sndBar(); });
+    if ('mediaSession' in navigator) { try { navigator.mediaSession.metadata = new MediaMetadata({ title: def[1], artist: 'Le Nid' }); navigator.mediaSession.setActionHandler('pause', () => sndStop()); navigator.mediaSession.setActionHandler('stop', () => sndStop()); } catch (e) { /* lecteur sans écran de verrouillage */ } }
+    clearInterval(SN.timer); SN.timer = setInterval(sndTick, 1000); sndBar(); if (sh && sh.kind === 'snd') sndShow();
+  }, 30);
+}
+function sndStop() { const a = $('snd-a'); if (a) { a.pause(); a.currentTime = 0; } SN.kind = ''; SN.end = 0; clearInterval(SN.timer); sndBar(); if (sh && sh.kind === 'snd') sndShow(); }
+function sndTick() { if (!SN.kind) return; if (SN.end && Date.now() >= SN.end) { sndStop(); return; } sndBar(); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) sndTick(); });
+const sndLeft = () => (SN.end ? Math.max(1, Math.ceil((SN.end - Date.now()) / 60000)) + ' min' : 'sans arrêt');
+function sndBar() {
+  let b = $('sndbar');
+  if (!SN.kind && !SN.busy) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement('div'); b.id = 'sndbar'; b.className = 'sndbar'; document.body.appendChild(b); }
+  const def = SND.find((x) => x[0] === SN.kind);
+  b.innerHTML = '<button type="button" class="sndopen" data-snd="open"><span class="sndwave"><i></i><i></i><i></i></span><span><b>' + (SN.busy ? 'Préparation du son…' : esc(def ? def[1] : '')) + '</b><small>' + (SN.busy ? '' : 'Arrêt : ' + sndLeft()) + '</small></span></button><button type="button" class="sndx" data-snd="stop" aria-label="Arrêter le son">■</button>';
+}
+function openSnd() { sh = { kind: 'snd' }; sndShow(); }
+function sndShow() {
+  const chips = [[15, '15 min'], [30, '30 min'], [45, '45 min'], [60, '1 h'], [0, 'Sans arrêt']];
+  openSheet('<div class="grip"></div><h3 id="sh-t">Bruit blanc et berceuses</h3>'
+    + '<div class="sndgrid">' + SND.map((x) => '<button type="button" class="sndt' + (SN.kind === x[0] ? ' on' : '') + '" data-a="play" data-v="' + x[0] + '"><b>' + esc(x[1]) + '</b><small>' + esc(x[2]) + '</small></button>').join('') + '</div>'
+    + '<div class="lab">Arrêt automatique</div><div class="chips">' + chips.map((c) => '<button class="chip" type="button" data-a="min" data-v="' + c[0] + '" aria-pressed="' + (SN.min === c[0]) + '">' + c[1] + '</button>').join('') + '</div>'
+    + (SN.kind ? '<button class="btn" type="button" data-a="stop" style="background:#9e352e">Arrêter · ' + sndLeft() + '</button>' : '')
+    + '<p class="note" style="margin:0">Volume avec les boutons du téléphone. Garde le téléphone loin du lit et le volume modéré. Le son continue si tu fermes cette fenêtre ; une barre en bas permet de l\'arrêter.</p>'
+    + '<button class="btn text" type="button" data-close>Fermer</button>');
+}
+SH.snd = (a, b) => {
+  if (a === 'play') { const k = b.dataset.v; if (SN.kind === k) sndStop(); else sndPlay(k); return; }
+  if (a === 'min') { SN.min = Number(b.dataset.v); if (SN.kind) SN.end = SN.min ? Date.now() + SN.min * 60000 : 0; sndBar(); sndShow(); return; }
+  if (a === 'stop') sndStop();
+};
+document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-snd]'); if (!b) return; if (b.dataset.snd === 'stop') sndStop(); else openSnd(); });
+const sndRow = () => '<button class="linkrow" type="button" data-c="snd"><span><b>Bruit blanc et berceuses</b><small>' + (SN.kind ? 'En cours : ' + esc((SND.find((x) => x[0] === SN.kind) || ['', ''])[1]) + ' · arrêt ' + sndLeft() : 'Pluie, vagues, chut-chut, cœur, berceuses · minuteur') + '</small></span><em>›</em></button>';
+
+/* ===================== Compte à rebours fruité ===================== */
+// Comparaisons de taille usuelles, semaine par semaine (en semaines d'aménorrhée). Indicatif.
+const FRUIT = { 4: 'une graine de pavot', 5: 'une graine de sésame', 6: 'une lentille', 7: 'une myrtille', 8: 'une framboise', 9: 'une cerise', 10: 'une fraise', 11: 'une figue', 12: 'un citron vert', 13: 'une gousse de petits pois', 14: 'un citron', 15: 'une pomme', 16: 'un avocat', 17: 'un navet', 18: 'un poivron', 19: 'une tomate', 20: 'une banane', 21: 'une carotte', 22: 'une courge spaghetti', 23: 'une grosse mangue', 24: 'un épi de maïs', 25: 'un rutabaga', 26: 'une laitue', 27: 'un chou-fleur', 28: 'une aubergine', 29: 'une courge butternut', 30: 'un gros chou', 31: 'une noix de coco', 32: 'un chou chinois', 33: 'un ananas', 34: 'un melon', 35: 'un melon miel', 36: 'une laitue romaine', 37: 'une botte de blettes', 38: 'un poireau', 39: 'une petite pastèque', 40: 'une petite citrouille' };
+function fruitLine(due) {
+  if (!DAY_RE.test(due || '')) return '';
+  const days = Math.round((parse(due) - parse(todayK)) / 864e5), g = 280 - days, sa = Math.floor(g / 7), j = g - sa * 7;
+  if (sa < 4 || sa > 42) return '';
+  return '<div class="fruit"><span class="fruitn">' + sa + '<small>SA' + (j ? ' + ' + j + ' j' : '') + '</small></span><span><b>' + esc(bLong()) + ' a la taille d\'' + FRUIT[Math.min(40, sa)].replace(/^un /, 'un ').replace(/^une /, 'une ') + '</b><small>' + (days > 0 ? 'Encore ' + days + ' jour' + (days > 1 ? 's' : '') + ' avant le terme · comparaison indicative' : 'Terme atteint : à très vite !') + '</small></span></div>';
+}
+
 function featClick(c, b, id) {
   const v = b.dataset.v;
+  if (c === 'snd') { openSnd(); return true; }
   if (nous2Click(c, b, id)) return true;
   if (c === 'medadd') openMed(id); else if (c === 'tempadd') openTemp(id); else if (c === 'sthist') openSthist(id);
   else if (c === 'contr') openContr(); else if (c === 'pren') openPren();
@@ -4150,7 +4264,7 @@ function featClick(c, b, id) {
   else if (c === 'pkrm') { if (!pkRmSure) { pkRmSure = 1; b.textContent = 'Toucher encore pour supprimer la valise'; return true; } const t = items[pkTrip]; putMany(pkLines(pkTrip).map((l) => Object.assign({}, l, { del: 1 })).concat(t ? [Object.assign({}, t, { del: 1 })] : [])); pkTrip = null; pkRmSure = 0; }
   else if (c === 'evadd') openEvPick(id); else if (c === 'evopen') openEv(id); else if (c === 'evhist') openEvhist(id);
   else if (c === 'evend') { const o = items[id]; if (o) putItem(Object.assign({}, o, { end: Date.now() })); }
-  else if (c === 'bdays') openBday(); else if (c === 'bk') openBk(); else if (c === 'upd') openUpd();
+  else if (c === 'bdays') openBday(); else if (c === 'bk') openBk(); else if (c === 'matin') { store.set('matinDay', ''); const el = $('matin'); if (el) { el.hidden = false; setHTML(el, matinHTML()); el.scrollTop = 0; } } else if (c === 'upd') openUpd();
   else return false;
   return true;
 }
