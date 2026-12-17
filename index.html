@@ -2020,7 +2020,8 @@ const guessRay = (n) => { for (const g of GUESS) if (g[1].test(n)) return g[0]; 
 const DEF_LISTS = [{ id: 'l-maison', name: 'Maison', ord: 1 }, { id: 'l-bebe', name: 'Bébé', ord: 2 }, { id: 'l-pharma', name: 'Pharmacie', ord: 3 }];
 function lists() {
   const m = {};
-  DEF_LISTS.forEach((l) => { m[l.id] = l; });
+  const noBb = !kidsOn() && !Object.values(items).some((o) => o && o.t === 'shop' && !o.del && o.list === 'l-bebe');
+  DEF_LISTS.forEach((l) => { if (!(noBb && l.id === 'l-bebe')) m[l.id] = l; });
   Object.values(items).forEach((o) => { if (o && o.t === 'list') { if (o.del) delete m[o.id]; else m[o.id] = o; } });
   return Object.values(m).sort((a, b) => (a.ord || 0) - (b.ord || 0));
 }
@@ -3003,7 +3004,7 @@ function renderSet() {
     + srow('share', 'Installer sur un autre téléphone', 'Seules vos deux adresses e-mail peuvent se connecter')
     + srow('syncnow', 'Synchroniser maintenant', 'Envoie et récupère les dernières modifications')
     + '</section>';
-  h += '<p class="note" style="text-align:center">Le Nid · version du 17 déc. 2026 (1)</p>';
+  h += '<p class="note" style="text-align:center">Le Nid · version du 17 déc. 2026 (2)</p>';
   setHTML($('v-set'), h);
 }
 const calTried = {};
@@ -3593,7 +3594,7 @@ async function rimgFind(id) {
   photoOf(items[id] || r);
   await new Promise((res) => setTimeout(res, 3500));
   const u = photoOf(items[id] || r);
-  recMsg = u ? 'Photo trouvée.' : 'Pas de photo trouvée pour « ' + (r.name || '') + ' ». Wikipédia joignable : ' + net + (rimgLast ? ' · ' + rimgLast : '') + ' · version 17 déc. 2026 (1).';
+  recMsg = u ? 'Photo trouvée.' : 'Pas de photo trouvée pour « ' + (r.name || '') + ' ». Wikipédia joignable : ' + net + (rimgLast ? ' · ' + rimgLast : '') + ' · version 17 déc. 2026 (2).';
   renderAll();
 }
 
@@ -5440,23 +5441,25 @@ ringApply();
 // Page Famille
 function renderFam() {
   const k = cocci();
-  let h = '<div class="hdr2"><div><h1>Famille</h1><div class="sub">Les enfants, les proches et les moments à garder</div></div></div>';
+  let h = '<div class="hdr2"><div><h1>Famille</h1><div class="sub">' + (kidsOn() ? 'Les enfants, les proches' : 'Les proches') + ' et les moments à garder</div></div></div>';
   const kSub = (id) => { const o = kidObj(id), t = 'Suivi ' + (kType(id) === 'bebe' ? 'bébé' : 'enfant'); if (id === 'cocci' && !o.born) return t + ' · terme ' + (o.due ? 'prévu le ' + fmt(parse(o.due)) : 'à renseigner'); return t + (o.born ? ' · né' + EF(id) + ' le ' + fmt(new Date(o.born)) : ''); };
-  h += '<section class="card"><h2 style="margin-bottom:2px">Les enfants</h2>'
-    + (kidsOn() ? srow('kfiche', esc(kidName('k1')), kSub('k1'), ' data-id="k1"') : '<p class="note" style="margin:6px 0">Aucun enfant suivi.</p>')
+  const kidCard = '<section class="card"><h2 style="margin-bottom:2px">' + (kidsOn() ? 'Les enfants' : 'Enfants') + '</h2>'
+    + (kidsOn() ? srow('kfiche', esc(kidName('k1')), kSub('k1'), ' data-id="k1"') : '')
     + (k2On() ? srow('kfiche', esc(cLong()), kSub('cocci'), ' data-id="cocci"') : '')
-    + (!k2On() ? srow('wiz', kidsOn() ? '+ Ajouter un enfant' : '+ Suivre un enfant', 'Dans « Personnaliser le Nid »') : !k.born ? srow('born', '+ Ajouter', 'Naissance : date, heure, prénom, poids, taille') : srow('kid', 'Naissance de ' + esc(cname()), fmt(new Date(k.born)) + (k.w ? ' · ' + k.w + ' g' : '') + (k.h ? ' · ' + k.h + ' cm' : '')))
+    + (!k2On() ? srow('wiz', kidsOn() ? '+ Ajouter un enfant' : '+ Suivre un enfant', kidsOn() ? 'Dans « Personnaliser le Nid »' : 'Bébé en route ? L\'onglet Enfants apparaîtra') : !k.born ? srow('born', '+ Ajouter', 'Naissance : date, heure, prénom, poids, taille') : srow('kid', 'Naissance de ' + esc(cname()), fmt(new Date(k.born)) + (k.w ? ' · ' + k.w + ' g' : '') + (k.h ? ' · ' + k.h + ' cm' : '')))
     + (k2On() && !k.born ? srow('fxbp', 'Projet de naissance', Object.keys(bplan()).some((x) => BPF.some((f) => f[0] === x && bplan()[x])) ? 'Vos souhaits, à imprimer pour la maternité' : 'À préparer avec la sage-femme') : '')
     + '</section>';
+  if (kidsOn()) h += kidCard;
   h += '<section class="card"><h2 style="margin-bottom:2px">Pour les proches</h2>'
     + (kidsOn() ? srow('fxsit', 'Fiche baby-sitter', 'Rituels, repas, règles, contacts : à imprimer ou partager') : '')
-    + srow('fxct', 'Contacts utiles', 'Pédiatre, pharmacie, crèche… et numéros d\'urgence')
-    + srow('fxguest', 'Accès invité', 'Grands-parents, nounou : voir la journée, sans rien modifier')
+    + srow('fxct', 'Contacts utiles', kidsOn() ? 'Pédiatre, pharmacie, crèche… et numéros d\'urgence' : 'Médecin, pharmacie… et numéros d\'urgence')
+    + (kidsOn() ? srow('fxguest', 'Accès invité', 'Grands-parents, nounou : voir la journée, sans rien modifier') : '')
     + '</section>';
   h += '<section class="card"><h2 style="margin-bottom:2px">Moments</h2>'
     + srow('bdays', 'Anniversaires', (() => { const n = bdayPeople().map((w) => ({ w, n: bdayNext(bdayOf(w)) })).filter((x) => x.n).sort((a, b) => a.n.days - b.n.days)[0]; return n ? 'Prochain : ' + bName(n.w) + ', dans ' + plur(n.n.days, 'jour') : 'Vos dates, et des idées de cadeau'; })())
     + srow('fxwr', 'Votre année au Nid', 'Vos chiffres de ' + wrYear() + ', en quelques écrans')
     + '</section>';
+  if (!kidsOn()) h += kidCard;
   setHTML($('v-fam'), h);
 }
 $('famb').addEventListener('click', () => setTab(tab === 'fam' ? 'kids' : 'fam'));
