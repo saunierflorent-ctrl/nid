@@ -705,6 +705,25 @@ html.night svg text[fill="#4a5aa8"]{fill:#aab4f2}
 .mt-cs ul{list-style:none;margin:6px 0 0;padding:0;font-size:15px;line-height:1.55;font-weight:500}
 .mt-cs .no small{color:#c4566b}.mt-cs .yes small{color:#2f7a52}
 .mt-p small{display:block;font:500 15px/1.4 'DM Sans',system-ui,sans-serif;margin-top:10px;opacity:.85}
+
+/* Recettes : import, photo perso (18 déc.) */
+.rimp{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:20px;background:var(--soft)}
+.rimp-t{margin:0;font-size:14px;line-height:1.45;color:var(--mut)}
+.rmore summary{font-size:14px;font-weight:700;color:var(--green);cursor:pointer;list-style:none;padding:4px 0}
+.rmore summary::-webkit-details-marker{display:none}
+.rmore summary::before{content:'+ '}
+.rmore[open] summary::before{content:'– '}
+.rlink{background:none;border:0;padding:2px 0;color:var(--green);font-weight:700;font-size:14px;text-align:left;align-self:flex-start}
+.lab-h{font-weight:500;color:var(--mut);font-size:13px;margin-left:4px}
+.rphed{display:flex;flex-direction:column}
+.rphed #r-prev{aspect-ratio:16/9;border-radius:18px;display:grid;place-items:center;background-color:var(--soft);background-size:cover;background-position:center;font-size:14px}
+.rphed #r-prev span,.rphempty>span{color:var(--mut);font:600 14px 'DM Sans',system-ui,sans-serif}
+.rphed #r-prev:not([style]){aspect-ratio:auto;height:96px}
+.rphbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;justify-content:center}
+.rphbar .chip{height:40px;padding:0 15px;display:inline-flex;align-items:center;cursor:pointer;font-size:14px;color:var(--green)}
+.rphempty{border:1.5px dashed var(--line);border-radius:22px;padding:22px 14px 16px;margin:4px 0 14px;display:flex;flex-direction:column;align-items:center;color:var(--mut);font-weight:600;font-size:14px}
+.rhwrap{position:relative}
+.rhchg{position:absolute;right:12px;bottom:26px;background:rgba(20,26,22,.6);color:#fff;border-radius:16px;padding:7px 12px;font-size:13px;font-weight:700;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 </style>
 </head>
 <body>
@@ -2284,7 +2303,8 @@ function renderRecipe(r) {
   photoCopy(r);
   const ings = recIngs(r), sts = stepLines(r), n = recPor[r.id] || recBase(r);
   const src = safeImg(r.src); let dom = ''; try { dom = src ? new URL(src).hostname.replace(/^www\./, '') : ''; } catch (e) {}
-  let h = '<button type="button" class="rback" data-c="rback">‹ Recettes</button>' + (photoOf(r) ? recPh(r, 'rhero') : '<button type="button" class="lb ghost" data-c="rphfind" data-id="' + esc(r.id) + '" style="margin:6px 0 10px">Chercher une photo d\'illustration</button>');
+  let h = '<button type="button" class="rback" data-c="rback">‹ Recettes</button>' + (photoOf(r) ? '<div class="rhwrap">' + recPh(r, 'rhero') + '<label class="rhchg">Changer la photo<input type="file" id="rv-f" data-id="' + esc(r.id) + '" accept="image/*" style="display:none"></label></div>'
+    : '<div class="rphempty"><span>Pas encore de photo</span><div class="rphbar"><label class="chip">Choisir une photo<input type="file" id="rv-f" data-id="' + esc(r.id) + '" accept="image/*" style="display:none"></label><button class="chip" type="button" data-c="rphpaste" data-id="' + esc(r.id) + '">Coller une image</button></div></div>');
   h += '<h1 class="rtitle">' + esc(r.name) + '</h1><div class="rmeta">' + [recPlan(r) ? '<span style="color:var(--green)">Prévu ' + esc(dayLong(recPlan(r)).toLowerCase()) + '</span>' : '', r.cat ? esc(r.cat) : '', dom ? '<a href="' + esc(src) + '" target="_blank" rel="noopener">' + esc(dom) + '</a>' : ''].filter(Boolean).join(' · ') + '</div>';
   if (recMsg) h += '<div class="pushl" style="margin-bottom:12px"><span>' + esc(recMsg) + '</span></div>';
   h += '<section class="card"><div class="rstep"><span>' + n + ' part' + (n > 1 ? 's' : '') + '</span><div><button type="button" data-c="rminus" aria-label="Moins de parts">−</button><button type="button" data-c="rplus" aria-label="Plus de parts">+</button></div></div>'
@@ -2299,23 +2319,33 @@ function openRecipe(id) {
   const r = id ? items[id] : { name: '', cat: '', por: 4, ing: '', st: '', img: '', src: '', note: '' };
   sh = { kind: 'recipe', id: id || null, sure: 0 };
   const cats = recCats().map((c) => '<option value="' + esc(c[0]) + '">').join('');
+  const ph = id ? photoOf(r) : '';
   openSheet('<div class="grip"></div><h3 id="sh-t">' + (id ? 'Modifier la recette' : 'Nouvelle recette') + '</h3>'
-    + '<label class="lab" for="r-src">Lien de la recette (site, blog…)</label><div style="display:flex;gap:8px"><input class="field" id="r-src" type="url" inputmode="url" value="' + esc(r.src || '') + '" placeholder="Colle le lien : photo et recette se remplissent" autocomplete="off" style="flex:1;min-width:0"><button class="chip" type="button" data-a="imp" style="height:48px;flex:none">Importer</button></div><div class="note" id="r-imst" style="margin:-4px 2px 0;min-height:0"></div>'
-    + '<button class="btn ghost" type="button" data-a="pasteopen" id="r-pbtn" style="min-height:44px;font-size:15px">Coller le texte de la recette (Instagram, message…)</button>'
-    + '<div id="r-pbox" hidden style="display:flex;flex-direction:column;gap:8px"><label class="lab" for="r-paste">Texte de la recette</label><textarea class="field big" id="r-paste" placeholder="Colle ici la légende ou le commentaire avec la recette : ingrédients et étapes se rangent tout seuls."></textarea><button class="btn" type="button" data-a="paste">Ranger dans les cases</button></div>'
+    + '<div class="rimp" id="r-impbox"' + (id ? ' hidden' : '') + '>'
+    + '<button class="btn" type="button" data-a="clip">Coller un lien ou un texte</button>'
+    + '<p class="rimp-t">Copie le lien d\'une recette (site, Instagram…) ou le texte de sa légende, puis touche le bouton : tout se range tout seul.</p>'
+    + '<details class="rmore"><summary>Taper le lien à la main</summary><div style="display:flex;gap:8px;margin-top:8px"><input class="field" id="r-src" type="url" inputmode="url" value="' + esc(r.src || '') + '" placeholder="https://…" autocomplete="off" style="flex:1;min-width:0"><button class="chip" type="button" data-a="imp" style="height:48px;flex:none">Importer</button></div></details>'
+    + '</div>'
+    + (id ? '<button class="rlink" type="button" data-a="impshow" id="r-impshow">Réimporter depuis un lien ou un texte</button>' : '')
+    + '<div class="note" id="r-imst" style="margin:-2px 2px 0;min-height:0"></div><span id="r-pbtn" hidden></span>'
+    + '<div id="r-pbox" hidden style="display:flex;flex-direction:column;gap:8px"><label class="lab" for="r-paste">Texte de la recette</label><textarea class="field big" id="r-paste" placeholder="Colle ici la légende ou le message avec la recette."></textarea><button class="btn ghost" type="button" data-a="paste">Ranger dans les cases</button></div>'
+    + '<div class="rphed"><div id="r-prev" class="rph"' + (ph ? ' style="background-image:url(\'' + esc(ph) + '\')">' : '><span>Pas encore de photo</span>') + '</div>'
+    + '<div class="rphbar"><label class="chip">Choisir une photo<input type="file" id="r-f" accept="image/*" style="display:none"></label><button class="chip" type="button" data-a="ppaste">Coller une image</button></div><div class="note" id="r-phst" style="min-height:0"></div></div>'
     + '<label class="lab" for="r-n">Nom</label><input class="field" id="r-n" value="' + esc(r.name) + '" placeholder="ex. Potimarron rôti, sauce cacahuète" autocomplete="off">'
-    + '<div class="two"><div style="display:flex;flex-direction:column;gap:8px"><label class="lab" for="r-c">Catégorie</label><input class="field" id="r-c" list="r-cats" value="' + esc(r.cat || '') + '" placeholder="ex. Kids" autocomplete="off"><datalist id="r-cats">' + cats + '</datalist></div>'
+    + '<div class="two"><div style="display:flex;flex-direction:column;gap:8px"><label class="lab" for="r-c">Catégorie</label><input class="field" id="r-c" list="r-cats" value="' + esc(r.cat || '') + '" placeholder="ex. Plat" autocomplete="off"><datalist id="r-cats">' + cats + '</datalist></div>'
     + '<div style="display:flex;flex-direction:column;gap:8px"><label class="lab" for="r-p">Parts</label><input class="field" id="r-p" type="number" inputmode="numeric" min="1" max="30" value="' + recBase(r) + '"></div></div>'
-    + '<label class="lab" for="r-i">Ingrédients · un par ligne</label><textarea class="field big" id="r-i" placeholder="0,5 potimarron&#10;1 c. à soupe d\'huile d\'olive&#10;200 g de feta">' + esc(r.ing || '') + '</textarea>'
-    + '<label class="lab" for="r-s">Étapes · une par ligne</label><textarea class="field big" id="r-s" placeholder="Préchauffer le four à 200 °C.&#10;Couper le potimarron en tranches…">' + esc(r.st || '') + '</textarea>'
-    + '<label class="lab" for="r-img">Photo · lien de l\'image (rempli par l\'import)</label><input class="field" id="r-img" type="url" inputmode="url" value="' + esc(r.img || '') + '" placeholder="https://…" autocomplete="off">'
-    + '<div id="r-prev" class="rph" style="border-radius:16px;' + (safeImg(r.img) ? 'background-image:url(\'' + esc(safeImg(r.img)) + '\')' : 'display:none') + '"></div>'
-    + '<label class="lab" for="r-no">Note (facultatif)</label><textarea class="field" id="r-no" rows="2">' + esc(r.note || '') + '</textarea>'
+    + '<label class="lab" for="r-i">Ingrédients <span class="lab-h">un par ligne</span></label><textarea class="field big" id="r-i" placeholder="0,5 potimarron&#10;1 c. à soupe d\'huile d\'olive&#10;200 g de feta">' + esc(r.ing || '') + '</textarea>'
+    + '<label class="lab" for="r-s">Étapes <span class="lab-h">une par ligne</span></label><textarea class="field big" id="r-s" placeholder="Préchauffer le four à 200 °C.&#10;Couper le potimarron en tranches…">' + esc(r.st || '') + '</textarea>'
+    + '<label class="lab" for="r-no">Note <span class="lab-h">facultatif</span></label><textarea class="field" id="r-no" rows="2">' + esc(r.note || '') + '</textarea>'
+    + '<details class="rmore"' + (r.img && !r.pid ? ' open' : '') + '><summary>Lien de l\'image</summary><input class="field" id="r-img" type="url" inputmode="url" value="' + esc(r.img || '') + '" placeholder="https://…" autocomplete="off" style="margin-top:8px"></details>'
     + '<button class="btn" type="button" data-a="save">Enregistrer</button>'
     + (id ? '<button class="btn text" type="button" data-a="del" id="r-del" style="color:#b0442f">Supprimer la recette</button>' : '<button class="btn text" type="button" data-close>Annuler</button>'));
 }
 SH.recipe = (a, b) => {
   if (a === 'imp') { recImport(false); return; }
+  if (a === 'clip') { recClip(); return; }
+  if (a === 'impshow') { $('r-impbox').hidden = false; b.hidden = true; return; }
+  if (a === 'ppaste') { recClipImg().then(recSheetPhoto, (e) => { const st = $('r-phst'); if (st) st.textContent = recPhErr(e); }); return; }
   if (a === 'pasteopen') { recPasteOpen(); return; }
   if (a === 'paste') { recPaste(); return; }
   if (a === 'del') {
@@ -2329,12 +2359,65 @@ SH.recipe = (a, b) => {
       name: n.slice(0, 100), cat: $('r-c').value.trim().slice(0, 30), por: Math.min(30, Math.max(1, parseInt($('r-p').value, 10) || 4)),
       ing: $('r-i').value.slice(0, 3000), st: $('r-s').value.slice(0, 4000), img: safeImg(img), src: safeImg(src), note: $('r-no').value.slice(0, 1000)
     });
-    if (sh.id && items[sh.id] && items[sh.id].img !== o.img) { if (o.pid) photoDel(o.pid); delete o.pid; }
+    if (sh.newPid) { if (o.pid && o.pid !== sh.newPid) photoDel(o.pid); o.pid = sh.newPid; o.img = ''; }
+    else if (sh.id && items[sh.id] && items[sh.id].img !== o.img) { if (o.pid) photoDel(o.pid); delete o.pid; }
     const id = o.id; closeSheet(); delete recPor[id]; recView = id; putItem(o); window.scrollTo(0, 0); photoCopy(o);
   }
 };
 function recSt(t) { const el = $('r-imst'); if (el) el.textContent = t; }
-function recPrev() { const el = $('r-prev'), u = safeImg(($('r-img') || {}).value || ''); if (!el) return; el.style.display = u ? '' : 'none'; el.style.backgroundImage = u ? 'url(\'' + u + '\')' : ''; }
+function recPrev() { if (sh && sh.newPid) return; const el = $('r-prev'), u = safeImg(($('r-img') || {}).value || ''); if (!el || !u) return; el.style.backgroundImage = 'url(\'' + u + '\')'; el.textContent = ''; }
+// Coller : un lien -> import ; un texte -> rangé dans les cases.
+async function recClip() {
+  let t = '';
+  try { t = String(await navigator.clipboard.readText() || '').trim(); } catch (e) {}
+  if (!t) { const d = document.querySelector('#r-impbox details'); if (d) d.open = true; recPasteOpen(); recSt('Je n\'ai pas pu lire ce que tu as copié : colle le lien ou le texte ci-dessous.'); return; }
+  const m = t.match(/https:\/\/[^\s"'<>]+/);
+  if (m && t.length < 400) { $('r-src').value = m[0].replace(/[)\].,;!]+$/, ''); recImport(false); return; }
+  recPasteOpen(); $('r-paste').value = t; recPaste();
+}
+// Photo perso : réduite sur le téléphone, rangée dans le Drive du foyer.
+async function recPhotoUp(file) {
+  if (!token) throw new Error('off');
+  const data = await nResize(file);
+  const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ k: token, rphoto: { b64: data.split(',')[1], type: 'image/jpeg' } }) });
+  const j = await r.json(); if (!j.ok || !j.id) throw new Error(j.error || 'refus');
+  try { const c = await caches.open('nid-photos'); await c.put('/p/' + j.id, await fetch(data)); } catch (e) {}
+  PHOTOS[j.id] = data; return j.id;
+}
+async function recClipImg() {
+  if (!navigator.clipboard || !navigator.clipboard.read) throw new Error('nocb');
+  const its = await navigator.clipboard.read();
+  for (const it of its) { const t = it.types.find((x) => /^image\//.test(x)); if (t) return await it.getType(t); }
+  throw new Error('noimg');
+}
+function recPhErr(e) {
+  const m = String(e && e.message || e);
+  if (m === 'noimg') return 'Rien à coller : sur une photo, appui long puis « Copier », puis reviens ici.';
+  if (m === 'nocb' || /NotAllowed|denied/i.test(m)) return 'Coller une image ne marche pas ici : utilise « Choisir une photo ».';
+  if (m === 'size') return 'Photo trop lourde.';
+  if (m === 'off') return 'Pas de connexion au Nid : réessaie dans un instant.';
+  return 'La photo n\'est pas passée. Vérifie la connexion et réessaie.';
+}
+async function recSheetPhoto(file) {
+  const st = $('r-phst'); if (st) st.textContent = 'Envoi de la photo…';
+  try {
+    const pid = await recPhotoUp(file); if (!sh || sh.kind !== 'recipe') return;
+    if (sh.newPid && sh.newPid !== pid) photoDel(sh.newPid); sh.newPid = pid;
+    const el = $('r-prev'); if (el) { el.style.backgroundImage = 'url(\'' + PHOTOS[pid] + '\')'; el.textContent = ''; }
+    if (st) st.textContent = 'Photo prête. Pense à enregistrer.';
+  } catch (e) { if (st) st.textContent = recPhErr(e); }
+}
+async function recPhotoSet(id, file) {
+  if (!items[id]) return; recMsg = 'Envoi de la photo…'; renderAll();
+  try { const pid = await recPhotoUp(file); const cur = items[id]; if (cur.pid && cur.pid !== pid) photoDel(cur.pid); recMsg = ''; putItem(Object.assign({}, cur, { pid, img: '' })); }
+  catch (e) { recMsg = recPhErr(e); renderAll(); setTimeout(() => { recMsg = ''; if (tab === 'shop') renderAll(); }, 6000); }
+}
+document.addEventListener('change', (e) => {
+  const t = e.target; if (!t || !t.files || !t.files[0]) return;
+  if (t.id === 'r-f' && sh && sh.kind === 'recipe') recSheetPhoto(t.files[0]);
+  if (t.id === 'rv-f') recPhotoSet(t.dataset.id, t.files[0]);
+  t.value = '';
+});
 // Répartit un texte de recette collé (légende Instagram, commentaire, message) en nom / parts / ingrédients / étapes.
 function parseRecipeText(t) {
   const out = { name: '', por: 0, ing: [], st: [] };
@@ -3053,7 +3136,7 @@ function renderSet() {
     + srow('share', 'Installer sur un autre téléphone', 'Seules vos deux adresses e-mail peuvent se connecter')
     + srow('syncnow', 'Synchroniser maintenant', 'Envoie et récupère les dernières modifications')
     + '</section>';
-  h += '<p class="note" style="text-align:center">Le Nid · version du 17 déc. 2026 (4)</p>';
+  h += '<p class="note" style="text-align:center">Le Nid · version du 18 déc. 2026 (1)</p>';
   setHTML($('v-set'), h);
 }
 const calTried = {};
@@ -3643,7 +3726,7 @@ async function rimgFind(id) {
   photoOf(items[id] || r);
   await new Promise((res) => setTimeout(res, 3500));
   const u = photoOf(items[id] || r);
-  recMsg = u ? 'Photo trouvée.' : 'Pas de photo trouvée pour « ' + (r.name || '') + ' ». Wikipédia joignable : ' + net + (rimgLast ? ' · ' + rimgLast : '') + ' · version 17 déc. 2026 (4).';
+  recMsg = u ? 'Photo trouvée.' : 'Pas de photo trouvée pour « ' + (r.name || '') + ' ». Wikipédia joignable : ' + net + (rimgLast ? ' · ' + rimgLast : '') + ' · version 18 déc. 2026 (1).';
   renderAll();
 }
 
@@ -5528,6 +5611,7 @@ function featClick(c, b, id) {
   if (c === 'tdg') { todoToggle(v); return true; }
   if (c === 'duelplay') { arOpen(); arPlay(v); return true; }
   if (c === 'rphfind') { rimgFind(id); return true; }
+  if (c === 'rphpaste') { recClipImg().then((f) => recPhotoSet(id, f), (e) => { recMsg = recPhErr(e); renderAll(); setTimeout(() => { recMsg = ''; if (tab === 'shop') renderAll(); }, 6000); }); return true; }
   if (fxClick(c, b, id)) return true;
   if (c === 'night') { openNight(); return true; }
   if (c === 'snd') { openSnd(); return true; }
