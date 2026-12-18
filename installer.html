@@ -47,6 +47,9 @@ details{background:#fff;border:1px solid var(--line);border-radius:18px;padding:
 summary{font-weight:700;cursor:pointer}
 footer{margin-top:28px;text-align:center}
 @media(max-width:600px){.step{grid-template-columns:minmax(0,1fr)}.done.on{grid-template-columns:minmax(0,1fr)}h1{font-size:30px}}
+.manual{margin:18px 0 0;border:1px solid #e2dccd;border-radius:16px;padding:12px 16px;background:#fff}
+.manual>summary{font-weight:700;cursor:pointer}
+.manual h3{font-size:16px;margin:14px 0 6px}
 </style>
 </head>
 <body>
@@ -56,10 +59,10 @@ footer{margin-top:28px;text-align:center}
     <h1>Installer Le Nid</h1>
   </header>
   <p class="lead">L'app de votre famille : suivi des enfants, repas et courses, « Nous deux », à faire. Vos données restent sur <b>votre</b> compte Google : personne d'autre ne peut les lire.</p>
-  <ul class="facts"><li>Gratuit, sans abonnement</li><li>15 minutes, une seule fois</li><li>Sur un ordinateur</li><li>Un compte Google</li><li>Rien à remplir dans Google</li></ul>
+  <ul class="facts"><li>Gratuit, sans abonnement</li><li>5 minutes, une seule fois</li><li>Sur un ordinateur</li><li>Un compte Google</li><li>Rien à remplir dans Google</li></ul>
 
   <div class="warn" id="mobile" hidden>
-    Vous êtes sur un téléphone. Les étapes 1 à 4 se font sur un ordinateur : Google ne permet pas de publier un script depuis un téléphone. Ouvrez cette page sur votre ordinateur, par exemple avec WhatsApp Web.
+    Vous êtes sur un téléphone. Les étapes 1 et 2 se font sur un ordinateur (Google ne permet pas d'installer un script depuis un téléphone) ; vous scannerez ensuite le QR code avec ce téléphone. Ouvrez cette page sur votre ordinateur, par exemple avec WhatsApp Web.
     <div class="row"><a class="btn" id="mail" href="#">M'envoyer ce lien par e-mail</a><button class="btn ghost" type="button" id="copyp">Copier le lien</button></div>
   </div>
 
@@ -71,13 +74,26 @@ footer{margin-top:28px;text-align:center}
   </div></section>
 
   <section class="step"><div class="num">2</div><div>
-    <h2>Installez-la</h2>
-    <p>Dans votre copie, menu <span class="k">Le Nid</span> (dans la barre des menus, quelques secondes après l'ouverture) &gt; <span class="k">1. Installer</span>. Rien à remplir : les prénoms et le reste se règlent ensuite dans l'app.</p>
-    <p class="note">La première fois, Google demande une autorisation : <b>Continuer</b>, choisissez votre compte. S'il affiche « Google n'a pas validé cette application », cliquez sur <b>Paramètres avancés</b>, puis <b>Accéder à Le Nid (non sécurisé)</b>, puis <b>Autoriser</b>. C'est normal : c'est votre propre copie, que Google n'a pas examinée. Relancez ensuite <span class="k">1. Installer</span> si le message « C'est installé » ne s'est pas affiché.</p>
+    <h2>Installez : la copie vous guide</h2>
+    <p>Dans votre copie, menu <span class="k">Le Nid</span> (quelques secondes après l'ouverture) &gt; <span class="k">1. Installer</span>. Rien à remplir.</p>
+    <p class="note">Google demande une autorisation : <b>Continuer</b>, choisissez votre compte. S'il affiche « Google n'a pas validé cette application », cliquez sur <b>Paramètres avancés</b>, puis <b>Accéder à Le Nid (non sécurisé)</b>, puis <b>Autoriser</b>. C'est normal : c'est votre propre copie, que Google n'a pas examinée. Si rien ne s'affiche ensuite, relancez <span class="k">1. Installer</span>.</p>
+    <p>Une fenêtre s'ouvre et vous guide pour publier : <span class="k">Ouvrir le script</span>, puis <span class="k">Déployer</span> &gt; <span class="k">Nouveau déploiement</span> &gt; <span class="k">Déployer</span> (tout est déjà réglé). Copiez l'adresse qui finit par <b>/exec</b>, collez-la dans la fenêtre : <b>le QR code s'affiche</b>.</p>
   </div></section>
 
   <section class="step"><div class="num">3</div><div>
-    <h2>Publiez votre script</h2>
+    <h2>Scannez le QR code avec vos deux téléphones</h2>
+    <ul>
+      <li>Appareil photo sur le QR code, puis touchez le lien.</li>
+      <li><b>iPhone</b> : dans <b>Safari</b>, touchez <span class="k">Partager</span> puis <span class="k">Sur l'écran d'accueil</span>. <b>Android</b> : dans <b>Chrome</b>, menu ⋮ puis <span class="k">Installer l'application</span>.</li>
+      <li>Ouvrez Le Nid depuis l'écran d'accueil. <b>La première connexion se fait avec l'adresse du compte Google qui a installé le Nid</b> : un code à 6 chiffres arrive par e-mail.</li>
+      <li>L'app demande ensuite vos prénoms et l'adresse de votre conjoint, puis les enfants (« Aucun » si vous n'en avez pas), la ville et les onglets. Votre conjoint scanne le même QR code et se connecte avec son adresse.</li>
+    </ul>
+    <p class="note">Si l'app ne reconnaît pas votre adresse e-mail, touchez <b>J'ai un lien d'installation</b> sur l'écran de connexion et collez votre lien.</p>
+  </div></section>
+
+  <details class="manual"><summary>La fenêtre ne s'affiche pas ? Publier à la main</summary>
+  <div>
+    <h3>a. Publier le script</h3>
     <ol>
       <li>Menu <span class="k">Extensions</span> &gt; <span class="k">Apps Script</span> : un nouvel onglet s'ouvre.</li>
       <li>En haut à droite : <span class="k">Déployer</span> &gt; <span class="k">Nouveau déploiement</span>.</li>
@@ -86,10 +102,10 @@ footer{margin-top:28px;text-align:center}
       <li><span class="k">Déployer</span> (autorisez si Google le redemande), puis copiez l'<b>URL de l'application Web</b> : elle finit par <b>/exec</b>.</li>
     </ol>
     <p class="note">« Tout le monde » permet à vos téléphones de joindre le script. Sans le code reçu par e-mail, l'adresse ne donne accès à rien.</p>
-  </div></section>
+  </div>
 
-  <section class="step"><div class="num">4</div><div>
-    <h2>Collez l'adresse ici</h2>
+  <div>
+    <h3>b. Coller l'adresse ici</h3>
     <input class="field" id="exec" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false">
     <div class="err" id="err" hidden></div>
     <div class="done" id="done">
@@ -102,19 +118,9 @@ footer{margin-top:28px;text-align:center}
       </div>
       <div><div id="qr" aria-label="Code QR du lien"></div><p class="note" style="text-align:center;margin:6px 0 0">À scanner<br>avec le téléphone</p></div>
     </div>
-  </div></section>
+  </div>
 
-  <section class="step"><div class="num">5</div><div>
-    <h2>Sur vos deux téléphones</h2>
-    <ul>
-      <li><b>iPhone</b> : ouvrez le lien dans <b>Safari</b>, touchez <span class="k">Partager</span> puis <span class="k">Sur l'écran d'accueil</span>.</li>
-      <li><b>Android</b> : ouvrez le lien dans <b>Chrome</b>, menu ⋮ puis <span class="k">Installer l'application</span>.</li>
-      <li>Ouvrez Le Nid depuis l'écran d'accueil. <b>La première connexion se fait avec l'adresse du compte Google qui a installé le Nid</b> : vous recevez un code à 6 chiffres.</li>
-      <li>L'app demande ensuite vos prénoms et l'adresse e-mail de votre conjoint, puis les enfants, la ville et les onglets.</li>
-      <li>Votre conjoint peut alors installer l'app sur son téléphone avec le même lien et se connecter avec son adresse.</li>
-    </ul>
-    <p class="note">Si l'app ne reconnaît pas votre adresse e-mail, touchez <b>J'ai un lien d'installation</b> sur l'écran de connexion et collez votre lien.</p>
-  </div></section>
+  </details>
 
   <h2 style="margin:26px 0 4px">En cas de souci</h2>
   <details><summary>Le menu « Le Nid » n'apparaît pas</summary><p>Rechargez la page du classeur et attendez quelques secondes : le menu apparaît après le chargement.</p></details>
