@@ -724,6 +724,28 @@ html.night svg text[fill="#4a5aa8"]{fill:#aab4f2}
 .rphempty{border:1.5px dashed var(--line);border-radius:22px;padding:22px 14px 16px;margin:4px 0 14px;display:flex;flex-direction:column;align-items:center;color:var(--mut);font-weight:600;font-size:14px}
 .rhwrap{position:relative}
 .rhchg{position:absolute;right:12px;bottom:26px;background:rgba(20,26,22,.6);color:#fff;border-radius:16px;padding:7px 12px;font-size:13px;font-weight:700;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+
+/* À faire : gérer une liste (19 déc.) */
+.tlbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:-2px 2px 12px;font-size:13px;color:var(--mut);font-weight:600}
+.tselbar{position:sticky;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:5;display:flex;align-items:center;gap:6px;background:var(--green);color:#fff;border-radius:18px;padding:8px 8px 8px 14px;margin:0 0 12px;font-size:14px}
+.tselbar b{flex:1;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tselbar button{background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:14px;height:34px;padding:0 11px;font-size:13px;font-weight:700}
+.tselbar button.del{background:#b0442f}
+.tselbar button[aria-disabled=true]{opacity:.45}
+.trow.tsel .cbx.sel{border-radius:50%}
+.trow.tsel.on .cbx.sel{background:var(--green);border-color:var(--green)}
+.trow.tsel.on{background:rgba(31,77,58,.06)}
+#v-todo .trow{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.tlm{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;background:var(--soft);border:0;border-radius:16px;padding:12px 14px;color:var(--ink)}
+.tlm b{font-size:15px}.tlm small{font-size:13px;color:var(--mut);line-height:1.35}
+.tlm[aria-disabled=true]{opacity:.5}
+.tdtoast{position:fixed;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 92px);z-index:60;display:flex;align-items:center;justify-content:space-between;gap:12px;background:#1f2a24;color:#fff;border-radius:16px;padding:12px 14px;font-size:14px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.tdtoast button{background:none;border:0;color:#8fd3ad;font-weight:800;font-size:14px;padding:4px 2px}
+html.night .tselbar button.del{background:#9e3a28}
+html.night .trow.tsel.on{background:rgba(143,211,173,.08)}
+
+/* Fiches ouvertes depuis l'écran du matin : au-dessus de lui (20 déc.) */
+body:has(#matin:not([hidden])) #sheet{z-index:70}
 </style>
 </head>
 <body>
@@ -1987,7 +2009,73 @@ function tlists() {
 }
 const tlOf = (t) => t.tl || ('tl-' + (t.ph || 'A'));
 const tlPill = (id) => { const l = tlists().find((x) => x.id === id); if (!l) return ''; const c = /^tl-[ANP]$/.test(id) ? ' ph-' + id.slice(3) : ''; return '<span class="pill' + c + '"' + (c ? '' : ' style="background:#efece4;color:#3d4741"') + '>' + esc(l.name) + '</span>'; };
-let todoL = store.get('taskList', 'all'), todoWho = '';
+let todoL = store.get('taskList', 'all'), todoWho = '', tSel = null, tdLpEat = 0;
+// Plusieurs éléments d'un coup : une seule synchro, un seul rendu.
+function putItems(arr) {
+  if (!arr.length) return; const now = Date.now();
+  arr.forEach((o) => { o.u = Math.max(now, ((items[o.id] && items[o.id].u) || 0) + 1); items[o.id] = o; iq[o.id] = o; });
+  store.set('items', items); store.set('iq', iq);
+  renderAll(); showSync(); schedulePush();
+}
+// Bandeau bref avec « Annuler ».
+function tdToast(msg, undo) {
+  let t = $('tdtoast'); if (t) t.remove();
+  t = document.createElement('div'); t.id = 'tdtoast'; t.className = 'tdtoast'; t.setAttribute('role', 'status');
+  const sp = document.createElement('span'); sp.textContent = msg; t.appendChild(sp);
+  if (undo) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Annuler'; b.onclick = () => { t.remove(); undo(); }; t.appendChild(b); }
+  document.body.appendChild(t); clearTimeout(tdToast.tm); tdToast.tm = setTimeout(() => { if (t.parentNode) t.remove(); }, 6500);
+}
+const tdN = (n, a, b) => n + ' ' + (n > 1 ? b : a);
+function tdApply(list, patch, msg) {
+  const before = list.map((o) => Object.assign({}, o));
+  putItems(list.map((o) => Object.assign({}, o, patch)));
+  tdToast(msg, () => putItems(before.map((o) => Object.assign({}, o))));
+}
+function openTlMenu() {
+  const l = tlists().find((x) => x.id === todoL); if (!l) return;
+  const ts = alive('task').filter((t) => tlOf(t) === todoL), d = ts.filter((t) => t.done).length, off = d ? '' : ' aria-disabled="true"';
+  sh = { kind: 'tlmenu' };
+  openSheet('<div class="grip"></div><h3 id="sh-t">' + esc(l.name) + '</h3><p class="note" style="margin:-4px 0 4px">' + d + ' / ' + ts.length + ' faites</p>'
+    + '<button class="tlm" type="button" data-a="clear"' + off + '><b>Effacer les faites (' + d + ')</b><small>' + (d ? 'La liste reste' + (ts.length - d ? ', avec ' + tdN(ts.length - d, 'tâche', 'tâches') + ' à faire' : ', vide') : 'Aucune tâche faite pour l\'instant') + '</small></button>'
+    + '<button class="tlm" type="button" data-a="reset"' + off + '><b>Tout décocher (' + d + ')</b><small>Les tâches faites reviennent à faire : pratique pour une liste qui revient chaque année</small></button>'
+    + '<button class="tlm" type="button" data-a="sel"><b>Sélectionner…</b><small>Choisir quelles tâches supprimer ou déplacer. Raccourci : appui long sur une tâche</small></button>'
+    + '<button class="btn text" type="button" data-close>Fermer</button>');
+}
+SH.tlmenu = (a, b) => {
+  if (b && b.getAttribute('aria-disabled') === 'true') return;
+  const d = alive('task').filter((t) => tlOf(t) === todoL && t.done);
+  if (a === 'clear') { closeSheet(); tdApply(d, { del: 1 }, tdN(d.length, 'tâche effacée', 'tâches effacées')); return; }
+  if (a === 'reset') { closeSheet(); tdApply(d, { done: 0, doneBy: '', doneAt: 0 }, tdN(d.length, 'tâche remise', 'tâches remises') + ' à faire'); return; }
+  if (a === 'sel') { closeSheet(); tSel = new Set(); renderTodo(); }
+};
+function openTlMove() {
+  if (!tSel || !tSel.size) return;
+  sh = { kind: 'tlmove' };
+  openSheet('<div class="grip"></div><h3 id="sh-t">Déplacer ' + tdN(tSel.size, 'tâche', 'tâches') + ' vers…</h3><div class="chips">'
+    + tlists().map((l) => '<button class="chip" type="button" data-a="to" data-v="' + esc(l.id) + '">' + esc(l.name) + '</button>').join('') + '</div>'
+    + '<button class="btn text" type="button" data-close>Annuler</button>');
+}
+SH.tlmove = (a, b) => {
+  if (a !== 'to') return; const to = b.dataset.v, l = tlists().find((x) => x.id === to);
+  const list = [...tSel].map((id) => items[id]).filter((t) => t && !t.del && tlOf(t) !== to);
+  closeSheet(); tSel = null; tdApply(list, { tl: to }, tdN(list.length, 'tâche déplacée', 'tâches déplacées') + ' vers ' + (l ? l.name : 'la liste'));
+};
+// Appui long sur une tâche : mode sélection.
+(() => {
+  let lp = null, x0 = 0, y0 = 0;
+  document.addEventListener('pointerdown', (e) => {
+    tdLpEat = 0;
+    const r = e.target.closest && e.target.closest('#v-todo .trow'); if (!r || tSel) return;
+    const b = r.querySelector('[data-id]'); if (!b) return;
+    x0 = e.clientX; y0 = e.clientY; clearTimeout(lp);
+    lp = setTimeout(() => { lp = null; tSel = new Set([b.dataset.id]); tdLpEat = Date.now(); try { if (navigator.vibrate) navigator.vibrate(15); } catch (er) {} renderTodo(); }, 550);
+  });
+  document.addEventListener('pointermove', (e) => { if (lp && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) { clearTimeout(lp); lp = null; } }, { passive: true });
+  ['pointerup', 'pointercancel'].forEach((ev) => document.addEventListener(ev, () => { clearTimeout(lp); lp = null; }, true));
+  document.addEventListener('scroll', () => { clearTimeout(lp); lp = null; }, true);
+  document.addEventListener('click', (e) => { if (tdLpEat && Date.now() - tdLpEat < 2000) { tdLpEat = 0; e.stopPropagation(); e.preventDefault(); } }, true);
+  document.addEventListener('contextmenu', (e) => { if (e.target.closest && e.target.closest('#v-todo .trow')) e.preventDefault(); });
+})();
 const taskSort = (a, b) => (a.due || '9999') < (b.due || '9999') ? -1 : (a.due || '9999') > (b.due || '9999') ? 1 : (a.id < b.id ? -1 : 1);
 function taskRow(t) {
   const meta = [];
@@ -1996,24 +2084,27 @@ function taskRow(t) {
     if (t.due) meta.push('<span style="color:' + (t.due < todayK ? '#b0442f' : '#8a4a1c') + ';font-weight:700">' + (t.due < todayK ? 'en retard · ' : 'pour le ') + fmt(parse(t.due)) + (t.rem ? ' · rappel ' + esc(fam().cal) : '') + '</span>');
     if (t.note) meta.push(esc(t.note));
   }
+  if (tSel) { const on = tSel.has(t.id); return '<div class="trow tsel' + (t.done ? ' done' : '') + (on ? ' on' : '') + '"><button class="cbx sel" type="button" data-c="tsel" data-id="' + esc(t.id) + '" aria-pressed="' + on + '" aria-label="Sélectionner : ' + esc(t.title) + '">' + (on ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '') + '</button><button class="tx" type="button" data-c="tsel" data-id="' + esc(t.id) + '"><b>' + esc(t.title) + '</b></button>' + tlPill(tlOf(t)) + '</div>'; }
   return '<div class="trow' + (t.done ? ' done' : '') + '"><button class="cbx" type="button" data-c="tdone" data-id="' + esc(t.id) + '" aria-pressed="' + !!t.done + '" aria-label="' + (t.done ? 'Décocher' : 'Cocher') + ' : ' + esc(t.title) + '">' + (t.done ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '') + '</button>'
     + '<button class="tx" type="button" data-c="tedit" data-id="' + esc(t.id) + '"><b>' + esc(t.title) + '</b>' + (meta.length ? '<small>' + meta.join(' · ') + '</small>' : '') + '</button>'
     + (t.who ? '<span class="pill" style="background:#f0ebe0;color:#3d4741">' + esc(t.who === 'B' ? 'F+M' : t.who) + '</span>' : '') + tlPill(tlOf(t)) + '</div>';
 }
 function renderTodo() {
-  if (todoMode === 'pack') return renderPack();
-  const all = alive('task'), tls = tlists(), cnt = { all: all.length };
+  if (todoMode === 'pack') { tSel = null; return renderPack(); }
+  const all = alive('task'), tls = tlists(), cnt = { all: all.filter((t) => !t.done).length };
   if (todoL !== 'all' && !tls.some((l) => l.id === todoL)) todoL = 'all';
   tls.forEach((l) => { cnt[l.id] = 0; });
-  all.forEach((t) => { const k = tlOf(t); if (k in cnt) cnt[k]++; });
+  all.forEach((t) => { if (t.done) return; const k = tlOf(t); if (k in cnt) cnt[k]++; });
   const done = all.filter((t) => t.done).length;
   const vis = all.filter((t) => (todoL === 'all' || tlOf(t) === todoL) && (!todoWho || (todoWho === 'none' ? !t.who : t.who === todoWho || t.who === 'B')));
   let h = '<div class="hdr2"><div><h1>À faire</h1><div class="sub">' + done + ' / ' + all.length + ' faites</div></div><button class="plusb" type="button" data-c="tnew" aria-label="Ajouter une tâche"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>';
   h += segTodo();
   h += '<div class="chips" style="margin-bottom:8px">' + [['all', 'Tout']].concat(tls.map((l) => [l.id, esc(l.name)])).map((x) => '<button class="chip" type="button" data-c="tph" data-v="' + esc(x[0]) + '" aria-pressed="' + (todoL === x[0]) + '">' + x[1] + ' · ' + cnt[x[0]] + '</button>').join('') + '</div>';
   h += '<div class="chips" style="margin-bottom:12px">' + [['F', esc(fam().p1)], ['M', esc(fam().p2)], ['none', 'Pas attribuées']].map((x) => '<button class="chip s" type="button" data-c="twho" data-v="' + x[0] + '" aria-pressed="' + (todoWho === x[0]) + '">' + x[1] + '</button>').join('') + '</div>';
+  if (tSel) { [...tSel].forEach((id) => { if (!items[id] || items[id].del) tSel.delete(id); }); h += '<div class="tselbar"><b>' + (tSel.size ? tdN(tSel.size, 'tâche', 'tâches') : 'Aucune') + '</b><button type="button" data-c="tselall">Tout</button><button type="button" data-c="tselmv"' + (tSel.size ? '' : ' aria-disabled="true"') + '>Déplacer</button><button type="button" data-c="tseldel" class="del"' + (tSel.size ? '' : ' aria-disabled="true"') + '>Supprimer</button><button type="button" data-c="tselx" aria-label="Terminer la sélection">✕</button></div>'; }
+  else if (todoL !== 'all') { const lt = all.filter((t) => tlOf(t) === todoL), ld = lt.filter((t) => t.done).length; h += '<div class="tlbar"><span>' + ld + ' / ' + lt.length + ' faites dans cette liste</span><button class="chip s" type="button" data-c="tlmenu">Gérer la liste</button></div>'; }
   if (!all.length) h += '<div class="nonebox">La liste arrive à la première synchronisation.</div>';
-  h += todoNext(vis);
+  if (!tSel) h += todoNext(vis);
   const groups = CATS.map((c) => ({ c, ts: vis.filter((t) => (t.cat || 'autre') === c[0] || (c[0] === 'autre' && !CATS.some((x) => x[0] === t.cat))) })).filter((g) => g.ts.length), TO = todoOpen();
   groups.forEach((g) => {
     const c = g.c, ts = g.ts, isOpen = groups.length === 1 || !!TO[c[0]];
@@ -2993,12 +3084,14 @@ function openMot() {
     + '<textarea class="field big" id="mot-t" maxlength="200" placeholder="Quelques mots doux…">' + esc(o && o.day === todayK ? o.txt : '') + '</textarea>'
     + '<button class="btn" type="button" data-a="go">Laisser le mot</button><button class="btn text" type="button" data-close>Annuler</button>');
 }
-SH.mot = (a) => { if (a !== 'go') return; const t = $('mot-t').value.trim().slice(0, 200); if (!t) return; closeSheet(); putItem(Object.assign({}, items['mot' + me] || { id: 'mot' + me, t: 'nset', who: me }, { txt: t, day: todayK, del: 0 })); };
+SH.mot = (a) => { if (a !== 'go') return; const t = $('mot-t').value.trim().slice(0, 200); if (!t) return; closeSheet(); putItem(Object.assign({}, items['mot' + me] || { id: 'mot' + me, t: 'nset', who: me }, { txt: t, day: todayK, del: 0 })); matinRefresh(); };
 function openSince() {
   sh = { kind: 'since' };
   openSheet('<div class="grip"></div><h3 id="sh-t">Depuis quand êtes-vous ensemble ?</h3><input class="field" type="date" id="cs-d" max="' + todayK + '" value="' + esc(coupleSince()) + '"><button class="btn" type="button" data-a="go">Enregistrer</button><button class="btn text" type="button" data-close>Annuler</button>');
 }
-SH.since = (a) => { if (a !== 'go') return; const d = $('cs-d').value; if (!/^\d{4}-\d\d-\d\d$/.test(d) || d > todayK) return; closeSheet(); putItem(Object.assign({}, items.couple || { id: 'couple', t: 'nset' }, { since: d, del: 0 })); };
+SH.since = (a) => { if (a !== 'go') return; const d = $('cs-d').value; if (!/^\d{4}-\d\d-\d\d$/.test(d) || d > todayK) return; closeSheet(); putItem(Object.assign({}, items.couple || { id: 'couple', t: 'nset' }, { since: d, del: 0 })); matinRefresh(); };
+// Écran du matin ouvert : le redessiner après une saisie faite depuis une de ses cartes.
+function matinRefresh() { const el = $('matin'); if (el && !el.hidden) { setHTML(el, matinHTML()); try { matinFx(); } catch (e) {} } }
 $('matin').addEventListener('click', (e) => {
   const b = e.target.closest('[data-m]'); if (!b) return;
   if (b.dataset.m === 'go') { store.set('matinDay', todayK); $('matin').hidden = true; return; }
@@ -3136,7 +3229,7 @@ function renderSet() {
     + srow('share', 'Installer sur un autre téléphone', 'Seules vos deux adresses e-mail peuvent se connecter')
     + srow('syncnow', 'Synchroniser maintenant', 'Envoie et récupère les dernières modifications')
     + '</section>';
-  h += '<p class="note" style="text-align:center">Le Nid · version du 18 déc. 2026 (1)</p>';
+  h += '<p class="note" style="text-align:center">Le Nid · version du 20 déc. 2026 (1)</p>';
   setHTML($('v-set'), h);
 }
 const calTried = {};
@@ -3726,7 +3819,7 @@ async function rimgFind(id) {
   photoOf(items[id] || r);
   await new Promise((res) => setTimeout(res, 3500));
   const u = photoOf(items[id] || r);
-  recMsg = u ? 'Photo trouvée.' : 'Pas de photo trouvée pour « ' + (r.name || '') + ' ». Wikipédia joignable : ' + net + (rimgLast ? ' · ' + rimgLast : '') + ' · version 18 déc. 2026 (1).';
+  recMsg = u ? 'Photo trouvée.' : 'Pas de photo trouvée pour « ' + (r.name || '') + ' ». Wikipédia joignable : ' + net + (rimgLast ? ' · ' + rimgLast : '') + ' · version 20 déc. 2026 (1).';
   renderAll();
 }
 
@@ -5661,6 +5754,12 @@ function onC(e) {
   else if (c === 'cwnext') { cWeekStart = addDays(cWeekStart, 7); renderCWeek(); }
   else if (c === 'cper') { cPeriod = Number(b.dataset.p); renderCEvo(); }
   else if (c === 'tdone') toggleTask(id);
+  else if (c === 'tlmenu') openTlMenu();
+  else if (c === 'tsel') { if (!tSel) return; if (tSel.has(id)) tSel.delete(id); else tSel.add(id); renderTodo(); }
+  else if (c === 'tselx') { tSel = null; renderTodo(); }
+  else if (c === 'tselall') { const all = alive('task').filter((t) => (todoL === 'all' || tlOf(t) === todoL) && (!todoWho || (todoWho === 'none' ? !t.who : t.who === todoWho || t.who === 'B'))); const every = all.every((t) => tSel.has(t.id)); tSel = new Set(every ? [] : all.map((t) => t.id)); renderTodo(); }
+  else if (c === 'tselmv') { if (tSel && tSel.size) openTlMove(); }
+  else if (c === 'tseldel') { if (!tSel || !tSel.size) return; const list = [...tSel].map((x) => items[x]).filter((t) => t && !t.del); tSel = null; tdApply(list, { del: 1 }, tdN(list.length, 'tâche supprimée', 'tâches supprimées')); }
   else if (c === 'tedit') openTask(id);
   else if (c === 'tnew') openTask(null);
   else if (c === 'tph') { todoL = b.dataset.v; store.set('taskList', todoL); renderTodo(); }

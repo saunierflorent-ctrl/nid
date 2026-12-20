@@ -1,5 +1,5 @@
-// Garde l'app disponible hors connexion. Réseau d'abord : une mise à jour
-// des fichiers est visible dès la prochaine ouverture avec du réseau.
+// Garde l'app disponible hors connexion. Réseau d'abord, mais jamais plus de 0,8 s :
+// au-delà, la copie gardée s'affiche tout de suite et la nouvelle version sert à l'ouverture suivante.
 const CACHE = 'nid-v13';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
@@ -14,18 +14,22 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
-  e.respondWith(
-    // no-cache : le téléphone redemande toujours au serveur si la page a changé (sinon GitHub la laisse 10 min en cache).
-    fetch(req.mode === 'navigate' ? new Request(req.url, { cache: 'no-cache' }) : new Request(req, { cache: 'no-cache' }))
-      .then((res) => {
-        if (res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy));
-        }
-        return res;
-      })
-      .catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r || caches.match('./index.html')))
-  );
+  // no-cache : le téléphone redemande toujours au serveur si la page a changé (sinon GitHub la laisse 10 min en cache).
+  const net = fetch(req.mode === 'navigate' ? new Request(req.url, { cache: 'no-cache' }) : new Request(req, { cache: 'no-cache' }))
+    .then((res) => {
+      if (res.ok) { const copy = res.clone(); return caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {}).then(() => res); }
+      return res;
+    });
+  const cached = () => caches.match(req, { ignoreSearch: true }).then((r) => r || (req.mode === 'navigate' ? caches.match('./index.html') : undefined));
+  e.waitUntil(net.catch(() => {}));
+  // Réseau lent (réveil du téléphone, 4G faible) : après 0,8 s on affiche la version gardée, sans attendre.
+  // La version téléchargée remplace la copie en arrière-plan et sert à la prochaine ouverture.
+  e.respondWith(new Promise((resolve) => {
+    let done = false;
+    const fin = (r) => { if (!done && r) { done = true; resolve(r); } };
+    net.then(fin, () => cached().then((r) => fin(r || Response.error())));
+    setTimeout(() => { cached().then(fin); }, 800);
+  }));
 });
 
 // Notification de la veille (et notification de test), envoyée par le script Google.
