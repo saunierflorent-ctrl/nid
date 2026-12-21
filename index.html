@@ -2673,11 +2673,11 @@ const duelId = (wk, w) => 'gd' + wk.replace(/-/g, '') + w;
 const duelScore = (wk, w) => { const o = items[duelId(wk, w)]; return o && !o.del ? o.best || 0 : 0; };
 function duelWin(wk) { const f = duelScore(wk, 'F'), m = duelScore(wk, 'M'); if (!f && !m) return ''; return f === m ? 'FM' : f > m ? 'F' : 'M'; }
 // Appelé à la fin de chaque partie
-function duelRec(g, score) {
+function duelRec(g, score, quiet) {
   const wk = wkOf(today); if (!me || duelOf(wk) !== g || !(score > duelScore(wk, me))) return;
   const o = otherOf(me), before = duelWin(wk);
   putItem({ id: duelId(wk, me), t: 'game', g, w: me, wk, best: score, at: Date.now() });
-  if (before !== me && duelWin(wk) === me && duelScore(wk, o) > 0 && store.get('nv', -1) >= 24 && token)
+  if (!quiet && before !== me && duelWin(wk) === me && duelScore(wk, o) > 0 && store.get('nv', -1) >= 24 && token)
     fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ k: token, ping: { to: o, body: whoName(me) + ' prend la tête du duel ' + duelName(g) + ' : ' + ttFmt(score) + ' points' } }) }).catch(() => {});
 }
 // Duels terminés (semaines passées) : pour la cagnotte et les stats
@@ -3229,7 +3229,7 @@ function renderSet() {
     + srow('share', 'Installer sur un autre téléphone', 'Seules vos deux adresses e-mail peuvent se connecter')
     + srow('syncnow', 'Synchroniser maintenant', 'Envoie et récupère les dernières modifications')
     + '</section>';
-  h += '<p class="note" style="text-align:center">Le Nid · version du 21 déc. 2026 (1)</p>';
+  h += '<p class="note" style="text-align:center">Le Nid · version du 21 déc. 2026 (2)</p>';
   setHTML($('v-set'), h);
 }
 const calTried = {};
@@ -3819,7 +3819,7 @@ async function rimgFind(id) {
   photoOf(items[id] || r);
   await new Promise((res) => setTimeout(res, 3500));
   const u = photoOf(items[id] || r);
-  recMsg = u ? 'Photo trouvée.' : 'Pas de photo trouvée pour « ' + (r.name || '') + ' ». Wikipédia joignable : ' + net + (rimgLast ? ' · ' + rimgLast : '') + ' · version 21 déc. 2026 (1).';
+  recMsg = u ? 'Photo trouvée.' : 'Pas de photo trouvée pour « ' + (r.name || '') + ' ». Wikipédia joignable : ' + net + (rimgLast ? ' · ' + rimgLast : '') + ' · version 21 déc. 2026 (2).';
   renderAll();
 }
 
@@ -4388,7 +4388,7 @@ function ttEnd() {
   TT.run = false; TT.over = true; TT.cur = null; cancelAnimationFrame(TT.raf); ttDraw();
   const w = me || 'F', o = ttRec(w) || { id: 'gtb' + w, t: 'game', g: 'tetris', w, best: 0, n: 0 };
   TT.newBest = TT.score > (o.best || 0);
-  if (TT.score > 0) { const x = Object.assign({}, o, { n: (o.n || 0) + 1, at: Date.now() }); if (TT.newBest) { x.best = TT.score; x.lines = TT.lines; } putItem(x); duelRec('tetris', TT.score); }
+  if (TT.score > 0) { const pinged = arBeat('tetris', o.best || 0, TT.score); const x = Object.assign({}, o, { n: (o.n || 0) + 1, at: Date.now() }); if (TT.newBest) { x.best = TT.score; x.lines = TT.lines; } putItem(x); duelRec('tetris', TT.score, pinged); }
   const b = ttRec(otherOf(w));
   ttOv('<small>PARTIE TERMINÉE</small><b>' + ttFmt(TT.score) + '</b>' + (TT.newBest && TT.score > 0 ? '<em>Nouveau record !</em>' : '') + (b && TT.score > b.best ? '<em class="pk">Tu bats ' + esc(whoName(otherOf(w))) + ' !</em>' : '') + '<button class="ttbtn" type="button" data-tt="GO">Rejouer</button>');
   ttRecHud();
@@ -4458,10 +4458,19 @@ const AR_G = [['tetris', 'Tetris', 'Les lignes, encore et toujours'], ['snake', 
 const NC = { c: '#31d8ff', p: '#ff5ce1', y: '#ffe14d', g: '#4dff9a', r: '#ff4d6d', v: '#c86bff', o: '#ff9a3d', b: '#4d7bff' };
 const arRecId = (g, w) => (g === 'tetris' ? 'gtb' + w : 'ga' + g + w);
 const arRec = (g, w) => { const o = items[arRecId(g, w)]; return o && !o.del ? o : null; };
+// Record de l'autre battu (on était derrière ou à égalité, on passe devant) : notification sur son téléphone.
+function arBeat(g, before, score) {
+  if (!me || !token || store.get('nv', -1) < 24) return false;
+  const o = otherOf(me), r = g === 'tetris' ? ttRec(o) : arRec(g, o), ob = r ? r.best || 0 : 0;
+  if (!(ob > 0) || before > ob || !(score > ob)) return false;
+  fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ k: token, ping: { to: o, body: whoName(me) + ' a battu ton record à ' + duelName(g) + ' : ' + ttFmt(score) + ' points (toi : ' + ttFmt(ob) + ')' } }) }).catch(() => {});
+  return true;
+}
 function arSave(g, score) {
   if (!(score > 0)) return false;
   const w = me || 'F', id = arRecId(g, w), o = arRec(g, w) || { id, t: 'game', g, w, best: 0, n: 0 }, nb = score > (o.best || 0);
-  const x = Object.assign({}, o, { n: (o.n || 0) + 1, at: Date.now() }); if (nb) x.best = score; putItem(x); duelRec(g, score); return nb;
+  const pinged = arBeat(g, o.best || 0, score);
+  const x = Object.assign({}, o, { n: (o.n || 0) + 1, at: Date.now() }); if (nb) x.best = score; putItem(x); duelRec(g, score, pinged); return nb;
 }
 function arShell() { let el = $('tt-full'); if (!el) { el = document.createElement('div'); el.id = 'tt-full'; el.className = 'ttfull'; document.body.appendChild(el); document.documentElement.classList.add('ttlock'); } return el; }
 function arOpen() { if ($('tt-full')) return; arMenu(); }
