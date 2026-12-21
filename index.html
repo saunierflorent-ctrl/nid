@@ -3229,7 +3229,7 @@ function renderSet() {
     + srow('share', 'Installer sur un autre téléphone', 'Seules vos deux adresses e-mail peuvent se connecter')
     + srow('syncnow', 'Synchroniser maintenant', 'Envoie et récupère les dernières modifications')
     + '</section>';
-  h += '<p class="note" style="text-align:center">Le Nid · version du 20 déc. 2026 (1)</p>';
+  h += '<p class="note" style="text-align:center">Le Nid · version du 21 déc. 2026 (1)</p>';
   setHTML($('v-set'), h);
 }
 const calTried = {};
@@ -3819,7 +3819,7 @@ async function rimgFind(id) {
   photoOf(items[id] || r);
   await new Promise((res) => setTimeout(res, 3500));
   const u = photoOf(items[id] || r);
-  recMsg = u ? 'Photo trouvée.' : 'Pas de photo trouvée pour « ' + (r.name || '') + ' ». Wikipédia joignable : ' + net + (rimgLast ? ' · ' + rimgLast : '') + ' · version 20 déc. 2026 (1).';
+  recMsg = u ? 'Photo trouvée.' : 'Pas de photo trouvée pour « ' + (r.name || '') + ' ». Wikipédia joignable : ' + net + (rimgLast ? ' · ' + rimgLast : '') + ' · version 21 déc. 2026 (1).';
   renderAll();
 }
 
@@ -5313,8 +5313,10 @@ function renderFxKid() {
     + '<button type="button" class="fxl" data-c="fxsit"><b>Baby-sitter</b><small>Fiche à partager</small></button>'
     + '</div>';
   if (!ok) h += '<p class="note" style="margin:8px 0 0">Question de la semaine, jalons et aliments : il faut d\'abord mettre à jour le script Google du Nid (Réglages).</p>';
-  setHTML(el, h + '</section>' + '<h2 class="fxsec">Outils</h2>' + sndRow());
+  setHTML(el, h + '</section>' + (sndFor(k) ? '<h2 class="fxsec">Outils</h2>' + sndRow() : ''));
 }
+// Bruit blanc : pour un bébé, ou un enfant de moins de 18 mois.
+function sndFor(k) { if (kType(k) === 'bebe') return true; const b = kidObj(k).born; if (!b) return false; const [y, m] = ymd(new Date(dayStart(b)), today); return y * 12 + m < 18; }
 
 /* ---------- Écran plein (rapports imprimables, année) ---------- */
 function fxOv(html, cls) {
