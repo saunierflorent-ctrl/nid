@@ -3314,7 +3314,7 @@ function renderSet() {
     + srow('share', 'Installer sur un autre téléphone', 'Seules vos deux adresses e-mail peuvent se connecter')
     + srow('syncnow', 'Synchroniser maintenant', 'Envoie et récupère les dernières modifications')
     + '</section>';
-  h += '<p class="note" style="text-align:center">Le Nid · version du 22 déc. 2026 (2)</p>';
+  h += '<p class="note" style="text-align:center">Le Nid · version du 22 déc. 2026 (3)</p>';
   setHTML($('v-set'), h);
 }
 const calTried = {};
@@ -3904,7 +3904,7 @@ async function rimgFind(id) {
   photoOf(items[id] || r);
   await new Promise((res) => setTimeout(res, 3500));
   const u = photoOf(items[id] || r);
-  recMsg = u ? 'Photo trouvée.' : 'Pas de photo trouvée pour « ' + (r.name || '') + ' ». Wikipédia joignable : ' + net + (rimgLast ? ' · ' + rimgLast : '') + ' · version 22 déc. 2026 (2).';
+  recMsg = u ? 'Photo trouvée.' : 'Pas de photo trouvée pour « ' + (r.name || '') + ' ». Wikipédia joignable : ' + net + (rimgLast ? ' · ' + rimgLast : '') + ' · version 22 déc. 2026 (3).';
   renderAll();
 }
 
@@ -5401,6 +5401,71 @@ function renderFxKid() {
 // Bruit blanc : pour un bébé, ou un enfant de moins de 18 mois.
 function sndFor(k) { if (kType(k) === 'bebe') return true; const b = kidObj(k).born; if (!b) return false; const [y, m] = ymd(new Date(dayStart(b)), today); return y * 12 + m < 18; }
 
+/* ---------- PDF fait sur le téléphone, sans service externe ---------- */
+// window.print() est ignoré dans une app installée sur l'écran d'accueil de l'iPhone.
+const PDFW = ['278 278 355 556 556 889 667 191 333 333 389 584 278 333 278 278 556 556 556 556 556 556 556 556 556 556 278 278 584 584 584 556 1015 667 667 722 722 667 611 778 722 278 500 667 556 833 722 778 667 778 722 667 611 722 667 944 667 667 611 278 278 278 469 556 333 556 556 500 556 556 278 556 556 222 222 500 222 833 556 556 556 556 333 500 278 556 500 722 500 500 500 334 260 334 584',
+  '278 333 474 556 556 889 722 238 333 333 389 584 278 333 278 278 556 556 556 556 556 556 556 556 556 556 333 333 584 584 584 611 975 722 722 722 722 667 611 778 722 278 556 722 611 833 722 778 667 778 722 667 611 722 667 944 667 667 611 333 278 333 584 556 333 556 611 556 611 556 333 611 611 278 278 556 278 889 611 611 611 611 389 556 333 611 556 778 556 556 500 389 280 389 584'].map((x) => x.split(' ').map(Number));
+const PDFX = { '€': 128, '…': 133, 'Œ': 140, '‘': 145, '’': 146, '“': 147, '”': 148, '•': 149, '–': 150, '—': 151, '™': 153, 'œ': 156, 'Ÿ': 159 };
+const pdfClean = (t) => Array.from(String(t).normalize('NFC').replace(/[\u202f\u2009\u00a0]/g, ' ').replace(/[\u2011\u2212]/g, '-').replace(/≥/g, '>=').replace(/≤/g, '<=')).filter((c) => c === '\n' || PDFX[c] || (c >= ' ' && c <= '~') || (c >= '\u00a1' && c <= '\u00ff')).join('');
+const pdfCw = (c, b) => { const W = PDFW[b ? 1 : 0], x = c.charCodeAt(0); if (x < 127) return W[x - 32] || 0; if (c === '—' || c === '…' || c === 'Œ' || c === '™') return 1000; if (c === 'œ') return 944; if (c === '•') return 350; if ('‘’'.includes(c)) return 278; if ('“”'.includes(c)) return 500; const d = c.normalize('NFD').charCodeAt(0); return d < 127 ? W[d - 32] : c === '·' ? 278 : c === '°' ? 400 : c === 'æ' ? 889 : 584; };
+const pdfTw = (t, b, z) => { let n = 0; for (const c of t) n += pdfCw(c, b); return n * z / 1000; };
+const pdfHex = (t) => '<' + Array.from(t).map((c) => (PDFX[c] || c.charCodeAt(0)).toString(16).padStart(2, '0')).join('') + '>';
+function pdfRuns(el) { // texte avec ses passages en gras
+  const R = [], pre = el.classList.contains('fxpre') || el.id === 'fx-pedq';
+  const go = (n, b) => { if (n.nodeType === 3) R.push([pre ? n.data : n.data.replace(/\s+/g, ' '), b]); else if (n.nodeName === 'BR') R.push(['\n', b]); else { if (pre && n !== el && n.nodeName === 'DIV') R.push(['\n', b]); n.childNodes.forEach((x) => go(x, b || n.nodeName === 'B')); } };
+  go(el, false); return R;
+}
+function pdfDoc(doc) {
+  const W = 595, H = 842, M = 44, G = '0.12 0.30 0.23', K = '0.12 0.16 0.14', U = '0.36 0.40 0.38', pages = []; let o, y;
+  const page = () => { o = []; pages.push(o); y = H - M; }, need = (h) => { if (y - h < M + 14) page(); };
+  const txt = (x, yy, t, b, z, c) => { if (t) o.push('BT /F' + (b ? 2 : 1) + ' ' + z + ' Tf ' + c + ' rg ' + x.toFixed(2) + ' ' + yy.toFixed(2) + ' Td ' + pdfHex(t) + ' Tj ET'); };
+  const wrap = (runs, w, z) => { // lignes = suites de [texte, gras]
+    const L = [[]]; let n = 0;
+    runs.forEach(([t, b]) => pdfClean(t).split(/(\n| +)/).forEach((p) => {
+      if (!p) return; if (p === '\n') { L.push([]); n = 0; return; }
+      if (p[0] === ' ') { if (n) { L[L.length - 1].push([' ', b]); n += pdfTw(' ', b, z); } return; }
+      const parts = []; let q = ''; for (const c of p) { if (pdfTw(q + c, b, z) > w) { parts.push(q); q = c; } else q += c; } parts.push(q);
+      parts.forEach((a) => { const l = pdfTw(a, b, z); if (n && n + l > w) { L.push([]); n = 0; } L[L.length - 1].push([a, b]); n += l; });
+    })); return L;
+  };
+  const line = (l, x, yy, z, c) => { l.forEach(([t, b]) => { if (t !== ' ') txt(x, yy, t, b, z, c); x += pdfTw(t, b, z); }); };
+  const para = (runs, z, c, ind) => { wrap(runs, W - 2 * M - (ind || 0), z).forEach((l, i) => { need(z * 1.4); y -= z * 1.4; if (ind && !i) txt(M, y, '•', false, z, c); line(l, M + (ind || 0), y, z, c); }); };
+  const plain = (e) => pdfClean(e.textContent).trim(), pair = (e) => { const b = e.querySelector('b'), sm = [...e.querySelectorAll('small,em')].map(plain).filter(Boolean); return [b ? plain(b) : '', sm]; };
+  const table = (t) => {
+    y -= 8;
+    const rows = [...t.rows].map((r) => [...r.cells].map(plain)), n = rows[0].length, z = n > 7 ? 8 : 9.5, w = rows[0].map((_, i) => Math.max(...rows.map((r) => pdfTw(r[i] || '', true, z))) + 6), k = (W - 2 * M) / w.reduce((a, b) => a + b, 0);
+    rows.forEach((r, i) => { const C = r.map((c, j) => wrap([[c, !i || !j]], w[j] * k - 4, z)), h = Math.max(...C.map((c) => c.length)) * z * 1.25 + 6; need(h); let x = M;
+      C.forEach((c, j) => { c.forEach((l, q) => line(l, x, y - z - 2 - q * z * 1.25, z, i ? K : U)); x += w[j] * k; }); y -= h; o.push('0.86 0.84 0.78 RG 0.5 w ' + M + ' ' + y.toFixed(2) + ' m ' + (W - M) + ' ' + y.toFixed(2) + ' l S'); });
+  };
+  page();
+  const block = (e) => {
+    const n = e.nodeName;
+    if (n === 'HEADER') { [...e.children].forEach((c) => { if (c.nodeName === 'H1') { para([[plain(c), true]], 24, G); y -= 4; } else para(pdfRuns(c), c.nodeName === 'SMALL' ? 9.5 : 11, U); }); }
+    else if (n === 'H2') { need(64); y -= 14; o.push('0.86 0.84 0.78 RG 0.7 w ' + M + ' ' + y.toFixed(2) + ' m ' + (W - M) + ' ' + y.toFixed(2) + ' l S'); y -= 4; para([[plain(e), true]], 14, G); y -= 2; }
+    else if (e.classList.contains('fxurg')) [...e.children].forEach((a) => { const [b, m] = pair(a); para([[b, true], ['   ' + m.join(' '), false]], 13, K); });
+    else if (e.classList.contains('fxk')) [...e.children].forEach((a) => { const [b, m] = pair(a); para([[(m[0] || '') + ' : ', false], [b, true], [m[1] ? ' (' + m[1] + ')' : '', false]], 11, K); });
+    else if (n === 'UL') [...e.children].forEach((l) => para(pdfRuns(l), 11, K, 12));
+    else if (e.querySelector('table')) table(e.querySelector('table'));
+    else if (n === 'FOOTER') { y -= 12; para(pdfRuns(e), 9, U); }
+    else if (plain(e)) { para(pdfRuns(e), 11, K); y -= 3; }
+  };
+  [...doc.children].forEach(block);
+  const objs = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Count ' + pages.length + ' /Kids [' + pages.map((_, i) => (5 + i * 2) + ' 0 R').join(' ') + '] >>']
+    .concat(['Helvetica', 'Helvetica-Bold'].map((f) => '<< /Type /Font /Subtype /Type1 /BaseFont /' + f + ' /Encoding /WinAnsiEncoding >>'));
+  pages.forEach((p, i) => { if (pages.length > 1) { o = p; txt(W - M - 24, 28, (i + 1) + ' / ' + pages.length, false, 9, U); } const c = p.join('\n');
+    objs.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + W + ' ' + H + '] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ' + (6 + i * 2) + ' 0 R >>', '<< /Length ' + c.length + ' >>\nstream\n' + c + '\nendstream'); });
+  let out = '%PDF-1.4\n'; const at = objs.map((b, i) => { const p = out.length; out += (i + 1) + ' 0 obj\n' + b + '\nendobj\n'; return p; }), xr = out.length;
+  return out + 'xref\n0 ' + (objs.length + 1) + '\n0000000000 65535 f \n' + at.map((p) => String(p).padStart(10, '0') + ' 00000 n \n').join('') + 'trailer\n<< /Size ' + (objs.length + 1) + ' /Root 1 0 R >>\nstartxref\n' + xr + '\n%%EOF';
+}
+async function fxPrint(btn) {
+  const doc = document.querySelector('#fxov .fxdoc'), touch = matchMedia('(pointer: coarse)').matches;
+  if (!touch || !doc) { try { window.print(); } catch (e) {} return; }
+  const say = (t) => { btn.textContent = t; setTimeout(() => { btn.textContent = 'Imprimer ou PDF'; }, 3500); };
+  let f; try { const bar = document.querySelector('#fxov .fxbar span'); f = new File([pdfDoc(doc)], (bar ? bar.textContent : 'Le Nid') + '.pdf', { type: 'application/pdf' }); } catch (e) { say('PDF impossible'); return; }
+  if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  const u = URL.createObjectURL(f), a = document.createElement('a'); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); say('PDF créé');
+}
+
 /* ---------- Écran plein (rapports imprimables, année) ---------- */
 function fxOv(html, cls) {
   let el = $('fxov');
@@ -5412,7 +5477,7 @@ function fxOvClick(e) {
   const b = e.target.closest('[data-x]'); if (!b) { if (wrS && e.target.closest('.wr')) wrTap(e); return; }
   const x = b.dataset.x;
   if (x === 'close') fxOvClose();
-  else if (x === 'print') { try { window.print(); } catch (err) {} }
+  else if (x === 'print') fxPrint(b);
   else if (x === 'wrre') { wrS.i = 0; wrDraw(); }
   else if (x === 'sktemp' || x === 'skmed') { const k = fxSickK; fxOvClose(); if (x === 'sktemp') openTemp(k); else openMed(k); }
   else if (x === 'skend') { if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Toucher encore pour confirmer'; return; } const S = fxSickState(fxSickK); if (S && S.ev) putItem(Object.assign({}, S.ev, { end: Date.now() })); fxOvClose(); }
