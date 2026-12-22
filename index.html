@@ -770,6 +770,21 @@ body:has(#matin:not([hidden])) #sheet{z-index:70}
 html.night .slp.s-up,html.night .slp.s-nw{background:#3a2e1c;color:#f6dfbb}
 html.night .slp.s-nap{background:#2a3154;color:#dfe3f7}
 html.night .slpalt button,html.night .slr.live em{color:#8fd3ad}
+
+/* Règle commune (22 déc. 2) : vert plein = bouton ; pâle = information ou choix en cours */
+.greenb,.nhero{background:var(--sage);color:#17382b}
+.greenb small{color:#2f5a45}
+.nhero .nfl{background:#1f4d3a}
+.chip[aria-pressed=true],.fxages .chip[aria-pressed="true"]{background:var(--sage);border-color:var(--green);color:#17382b;box-shadow:inset 0 0 0 1px var(--green)}
+.fxages .chip[aria-pressed="true"] small{color:#2f5a45}
+html.night .greenb,html.night .nhero{background:#22382a;color:#e3efe2}
+html.night .greenb small{color:#b9d6bd}
+html.night .chip[aria-pressed=true],html.night .fxages .chip[aria-pressed="true"]{background:#22382a;border-color:#8fd3ad;color:#e3efe2;box-shadow:inset 0 0 0 1px #8fd3ad}
+html.night .fxages .chip[aria-pressed="true"] small{color:#b9d6bd}
+.rback{display:inline-flex!important;align-items:center;gap:6px;width:auto!important;height:auto!important;min-height:44px;margin:2px 0 12px!important;padding:0 18px 0 12px!important;border:1px solid var(--line)!important;border-radius:22px!important;background:#fff!important;color:var(--green)!important;font-size:15px;font-weight:700;box-shadow:0 1px 0 var(--soft)}
+html.night .rback{background:#22302a!important;border-color:#4b5f54!important;color:#8fd3ad!important}
+html.night .fxfn small{color:#c9c4e2!important}html.night .fxfn-l{color:#c3b2f5!important}
+.modots button{position:relative}.modots button::after{content:"";position:absolute;inset:-9px -3px}
 </style>
 </head>
 <body>
@@ -1275,7 +1290,7 @@ function slpState() {
   return { st: '?' };
 }
 // « Oui, toujours » fait taire la question pendant une heure.
-const napAsk = (S) => { const o = store.get('napok', null); return !(o && o.k === todayK + S.t && S.m - o.m < 60); };
+const napAsk = (S) => { const o = store.get('napok', null); return !(o && o.k === todayK + S.st + S.t && S.m - o.m < 60); };
 function renderSlp() {
   const el = $('slp'); if (sel !== todayK) { setHTML(el, ''); return; }
   const S = slpState(), nm = nowMin(), e = EF(ek), nom = esc(kidName(ek) || PR(ek)), x = fxNext();
@@ -1289,6 +1304,12 @@ function renderSlp() {
       cl = 'ask'; sup = 'Sieste commencée à ' + hm(S.t); t = 'Toujours en sieste ?'; d = 'Elle dure depuis ' + durS(S.m) + '. La fin a peut-être été oubliée.';
       main = ['napfix', 'Noter l\'heure de fin']; alt = [['napok', 'Oui, toujours'], ['nap', 'Terminer maintenant']];
     } else { hint('Fin probable', 'Fin habituelle'); main = ['nap', 'Terminer la sieste']; }
+  } else if (S.st === 'nw' && S.m >= 120 && napAsk(S)) {
+    cl = 'ask'; sup = 'Réveil de nuit commencé à ' + hm(S.t); t = 'Toujours réveillé' + e + ' ?'; d = 'Depuis ' + durS(S.m) + '. La fin a peut-être été oubliée.';
+    main = ['nwfix', 'Noter l\'heure de fin']; alt = [['napok', 'Oui, toujours'], ['nw', 'Terminer maintenant']];
+  } else if (S.st === 'up' && ((x && x.kind === 'bed' && nm > x.at + 60 && nm >= 1140) || nm >= 1320) && napAsk(S)) {
+    cl = 'ask'; ic = MOON; sup = 'Coucher pas encore noté'; t = nom + ' est au lit ?'; d = x && x.kind === 'bed' ? 'D\'habitude, son coucher est vers ' + hhmm(x.at) + '.' : 'Il est déjà ' + hhmm(nm) + '.';
+    main = ['bed', 'Noter le coucher']; alt = [['napok', 'Non, encore debout'], ['add', act.add]];
   } else if (S.st === 'nw') { t = nom + ' est réveillé' + e; sup = 'Cette nuit'; main = ['nw', 'Noter qu\'' + pr(ek) + ' s\'est rendormi' + e]; }
   else if (S.st === 'bed') {
     ic = MOON; t = nom + ' dort';
@@ -1334,7 +1355,8 @@ function slClick(e) {
   else if (a === 'wake' || a === 'bed') openTime(a);
   else if (a === 'add') openSlAdd();
   else if (a === 'napfix') { const S = slpState(); if (S.st === 'nap') openItem('nap', S.i); }
-  else if (a === 'napok') { const S = slpState(); store.set('napok', { k: todayK + S.t, m: S.m }); renderSlp(); }
+  else if (a === 'napok') { const S = slpState(); store.set('napok', { k: todayK + S.st + S.t, m: S.m }); renderSlp(); }
+  else if (a === 'nwfix') { const nk = liveNightKey(), i = get(nk).nw.findIndex((o) => o.d == null); if (i >= 0) openItem('nw', i, nk); }
 }
 function renderMeals() {
   const v = get(sel), past = sel < todayK;
@@ -1693,6 +1715,7 @@ function cRingSVG() {
   let l1 = '', l2 = '';
   if (rf) { l1 = 'Tétée en cours'; const a = runAcc(rf); l2 = durM((a.G + a.D) / 60000); }
   else if (cs) { l1 = PR() + ' dort depuis'; l2 = durM((now - cs.s) / 60000); }
+  else if (lastSleep && now - lastSleep.e > 432e5) { l1 = 'Pas de dodo noté'; l2 = 'depuis 12 h'; }
   else if (lastSleep) { l1 = 'Éveillé' + EF() + ' depuis'; l2 = durM((now - lastSleep.e) / 60000); }
   else { const lf = fs[fs.length - 1]; l1 = lf ? 'Dernière tétée' : 'Rien de noté'; l2 = lf ? 'il y a ' + ago(lf.s) : 'pour l\'instant'; }
   g += '<text x="110" y="90" text-anchor="middle" font-size="12" fill="#5b6660">' + l1 + '</text>';
@@ -1725,9 +1748,9 @@ function renderCToday() {
     h += '<div class="two" style="margin-bottom:8px"><button class="feedb run" type="button" data-c="run">Tétée en cours · ' + durM((a.G + a.D) / 60000) + '<small>' + (rf.run && rf.run.p ? 'en pause · ' : '') + SIDE[rf.run ? rf.run.cur : 'G'] + ' · toucher pour ouvrir</small></button></div>';
   } else {
     if (last) h += '<div class="hint"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="' + (ns === 'G' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7') + '"/></svg>Prochain sein conseillé : ' + (ns === 'G' ? 'gauche' : 'droit') + '</div>';
-    h += '<div class="two" style="margin-bottom:8px"><button class="feedb ' + (ns === 'G' ? 'g' : 'd') + '" type="button" data-c="start" data-side="G">Gauche<small>lancer le chrono</small></button><button class="feedb ' + (ns === 'D' ? 'g' : 'd') + '" type="button" data-c="start" data-side="D">Droit<small>lancer le chrono</small></button></div>';
+    h += '<div class="two" style="margin-bottom:8px"><button class="feedb ' + (ns === 'G' ? 'g' : 'd') + '" type="button" data-c="start" data-side="G">Gauche<small>commencer la tétée</small></button><button class="feedb ' + (ns === 'D' ? 'g' : 'd') + '" type="button" data-c="start" data-side="D">Droit<small>commencer la tétée</small></button></div>';
   }
-  h += '<div class="two" style="margin-bottom:10px"><button class="lb ghost" type="button" data-c="addfeed" data-mode="B" style="color:#22524e">Biberon</button><button class="lb ghost" type="button" data-c="addfeed">Ajouter un oubli</button></div>';
+  h += '<div class="two" style="margin-bottom:10px"><button class="lb ghost" type="button" data-c="addfeed" data-mode="B" style="color:#22524e">Noter un biberon</button><button class="lb ghost" type="button" data-c="addfeed">Ajouter un oubli</button></div>';
   const todayF = fs.filter((f) => f.s >= dayStart(now) && f.e != null).reverse();
   h += todayF.length ? '<div class="lab" style="margin:2px 0 8px;color:var(--mut);font-size:12px">Depuis minuit</div>' + todayF.map((f) => '<button class="lrow" type="button" data-c="editfeed" data-id="' + esc(f.id) + '"><span class="bdg ' + f.side + '">' + (f.side === 'B' ? 'B' : f.side === 'GD' ? '' : f.side) + '</span><b>' + clock(f.s) + '</b><span>' + esc(feedTxt(f)) + '</span></button>').join('')
     : '<div class="nonebox">Pas encore de tétée depuis minuit</div>';
@@ -1737,7 +1760,7 @@ function renderCToday() {
   const lastEnd = sleeps().filter((x) => x.e != null).pop();
   h += '<section class="card"><div class="ch"><h2>Dodos</h2><span class="tot" style="color:#4a5aa8">' + (longest ? 'Plus longue plage : ' + durM(longest) : '') + '</span></div>';
   h += cs ? '<div class="box" style="background:#eef0fa"><b style="font-size:18px">' + PR() + ' dort depuis ' + clock(cs.s) + '</b><small>' + durM((now - cs.s) / 60000) + ' pour l\'instant</small></div>'
-    : '<div class="box" style="background:#faf8f2"><b style="font-size:18px">' + (lastEnd ? 'Éveillé' + EF() + ' depuis ' + clock(lastEnd.e) : 'Pas de dodo noté') + '</b>' + (lastEnd ? '<small>' + durM((now - lastEnd.e) / 60000) + '</small>' : '') + '</div>';
+    : '<div class="box" style="background:#faf8f2"><b style="font-size:18px">' + (lastEnd && now - lastEnd.e <= 432e5 ? 'Éveillé' + EF() + ' depuis ' + clock(lastEnd.e) : lastEnd ? 'Aucun dodo noté depuis 12 h' : 'Pas de dodo noté') + '</b>' + (lastEnd && now - lastEnd.e <= 432e5 ? '<small>' + durM((now - lastEnd.e) / 60000) + '</small>' : '') + '</div>';
   h += '<div class="two" style="margin-bottom:10px">' + (cs ? '<button class="lb stop" type="button" data-c="wake" style="background:#2f3a78!important">' + 'Terminer le dodo</button>' : '<button class="lb n" type="button" data-c="sleep">Commencer un dodo</button>') + '<button class="lb ghost" type="button" data-c="addsleep">Ajouter un oubli</button></div>';
   h += s24.length ? '<div class="lab" style="margin:2px 0 4px;color:var(--mut);font-size:12px">Dernières 24 h</div>' + s24.slice().reverse().map((x) => '<button class="srow" type="button" data-c="editsleep" data-id="' + esc(x.id) + '"><span>' + clock(x.s) + ' → ' + (x.e == null ? '…' : clock(x.e)) + '</span><b' + (x.e == null ? ' style="color:#4a5aa8"' : '') + '>' + (x.e == null ? 'en cours' : durM((x.e - x.s) / 60000)) + '</b></button>').join('') : '';
   h += '</section>';
@@ -2456,7 +2479,7 @@ function renderRecipe(r) {
   photoCopy(r);
   const ings = recIngs(r), sts = stepLines(r), n = recPor[r.id] || recBase(r);
   const src = safeImg(r.src); let dom = ''; try { dom = src ? new URL(src).hostname.replace(/^www\./, '') : ''; } catch (e) {}
-  let h = '<button type="button" class="rback" data-c="rback">‹ Recettes</button>' + (photoOf(r) ? '<div class="rhwrap">' + recPh(r, 'rhero') + '<label class="rhchg">Changer la photo<input type="file" id="rv-f" data-id="' + esc(r.id) + '" accept="image/*" style="display:none"></label></div>'
+  let h = '<button type="button" class="rback" data-c="rback"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Retour aux recettes</button>' + (photoOf(r) ? '<div class="rhwrap">' + recPh(r, 'rhero') + '<label class="rhchg">Changer la photo<input type="file" id="rv-f" data-id="' + esc(r.id) + '" accept="image/*" style="display:none"></label></div>'
     : '<div class="rphempty"><span>Pas encore de photo</span><div class="rphbar"><label class="chip">Choisir une photo<input type="file" id="rv-f" data-id="' + esc(r.id) + '" accept="image/*" style="display:none"></label><button class="chip" type="button" data-c="rphpaste" data-id="' + esc(r.id) + '">Coller une image</button></div></div>');
   h += '<h1 class="rtitle">' + esc(r.name) + '</h1><div class="rmeta">' + [recPlan(r) ? '<span style="color:var(--green)">Prévu ' + esc(dayLong(recPlan(r)).toLowerCase()) + '</span>' : '', r.cat ? esc(r.cat) : '', dom ? '<a href="' + esc(src) + '" target="_blank" rel="noopener">' + esc(dom) + '</a>' : ''].filter(Boolean).join(' · ') + '</div>';
   if (recMsg) h += '<div class="pushl" style="margin-bottom:12px"><span>' + esc(recMsg) + '</span></div>';
@@ -2807,7 +2830,7 @@ function renderNous() {
   const defsH = '<section class="card"><div class="row2" style="margin-bottom:2px"><h2>Défis de la semaine</h2><span class="nmut">' + done + '/3</span></div>'
     + defs.map((i) => { const by = ndefBy(wk, i); return '<button type="button" class="nch" data-c="ndef" data-i="' + i + '"><i class="nck' + (by ? ' on' : '') + '"></i><span>' + esc(N_DEF[i]) + '</span>' + (by ? nAvs(by) : '<em>+' + N_PTS.def + '</em>') + '</button>'; }).join('')
     + duelRow(wk) + duelLast()
-    + '<p class="note" style="margin:6px 0 0">Touchez un défi quand vous l\'avez fait. Nouveaux défis chaque lundi' + (duelOf(wk) ? ' ; le duel se joue dans l\'arcade.' : '.') + '</p></section>';
+    + '<p class="note" style="margin:6px 0 0">Touche un défi quand vous l\'avez fait. Nouveaux défis chaque lundi' + (duelOf(wk) ? ' ; le duel se joue dans l\'arcade.' : '.') + '</p></section>';
   const qH = '<button type="button" class="nq' + (qSpicy(todayK) ? ' hot' : '') + '" data-c="nview" data-v="quiz"><small>' + qLabel(todayK) + ' · TU ME CONNAIS ?</small><b>' + esc(qText(todayK)) + '</b><span class="nqs ' + qs.c + '">' + esc(qs.t) + ' ›</span></button>';
   const mineJ = me ? njour(todayK, me) : null, othJ = me ? njour(todayK, otherOf(me)) : null, wkd = today.getDay() >= 1 && today.getDay() <= 5;
   let statsH = ''; { const Q = nQStats(), T = nPtsStats(); if (Q.n || T.total) statsH = '<button type="button" class="card ncard" data-c="nview" data-v="stats"><div class="row2"><h2>Nos stats</h2><span class="nmut">Voir ›</span></div><small class="nmut" style="display:block;margin-top:4px">' + [Q.n ? 'Vu juste ' + Q.pct + ' % (' + Q.ok + '/' + Q.n + ')' : '', T.total ? T.total + ' points gagnés' : ''].filter(Boolean).join(' · ') + '</small></button>'; }
@@ -2825,7 +2848,7 @@ function renderNous() {
   setHTML($('v-nous'), h);
 }
 function nPhStyle(o) { if (!o) return ''; if (nHidden(o)) return ' style="background:linear-gradient(135deg,#e9dcc4,#d8c7a6)"'; if (o.gone) return ' style="background:#e7dfcd"'; const u = o.pid ? photoOf({ pid: o.pid, img: '' }) : ''; return u ? ' style="background-image:url(\'' + esc(u) + '\')"' : ' style="background:#d8cfbd"'; }
-const nBack = '<button type="button" class="rback" data-c="nview" data-v="home">‹ Nous deux</button>';
+const nBack = '<button type="button" class="rback" data-c="nview" data-v="home"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Retour à Nous deux</button>';
 function renderNQuiz() {
   const k = todayK, o = nq(k) || {}, s = qSubj(k), qs = nQState(k), mine = me === s ? 'a' : 'g';
   let h = nBack + '<h1 class="rtitle">Tu me connais ?</h1><p class="sub" style="margin:-2px 0 14px">Une question par jour. ' + esc(whoName(s)) + ' répond pour ' + (isF(s) ? 'elle' : 'lui') + ', ' + esc(whoName(otherOf(s))) + ' devine.</p>';
@@ -3113,7 +3136,7 @@ function matinHTML() {
     h += '<div class="mt-card mt-cs"><div class="mt-cs2"><div class="yes"><small>OUI</small>' + li(Y) + '</div><div class="no"><small>NON</small>' + li(N) + '</div></div></div>'; }
   matinExtras().forEach((x) => {
     if (x === 'mot') { const m = motOf(oth); h += '<div class="mt-card mot"><small>UN MOT DE ' + esc(whoName(oth).toUpperCase()) + '</small><div>« ' + esc(m.txt) + ' »</div></div>'; }
-    if (x === 'since') { const s = coupleSince(); if (s) { const [y, mo, d] = ymd(parse(s), today), an = s.slice(5) === todayK.slice(5); h += '<div class="mt-card"><small>' + (an ? 'JOYEUX ANNIVERSAIRE' : 'VOUS DEUX') + '</small><div>' + (an ? 'Cela fait ' + plur(y, 'an') + ' aujourd\'hui ♥' : 'Ensemble depuis ' + [y ? plur(y, 'an') : '', mo ? mo + ' mois' : '', d ? plur(d, 'jour') : ''].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' et $1') + '.') + '</div></div>'; } else h += '<button type="button" class="mt-card" data-m="since"><small>VOUS DEUX</small><div>Depuis quand êtes-vous ensemble ? Touchez pour noter la date.</div></button>'; }
+    if (x === 'since') { const s = coupleSince(); if (s) { const [y, mo, d] = ymd(parse(s), today), an = s.slice(5) === todayK.slice(5); h += '<div class="mt-card"><small>' + (an ? 'JOYEUX ANNIVERSAIRE' : 'VOUS DEUX') + '</small><div>' + (an ? 'Cela fait ' + plur(y, 'an') + ' aujourd\'hui ♥' : 'Ensemble depuis ' + [y ? plur(y, 'an') : '', mo ? mo + ' mois' : '', d ? plur(d, 'jour') : ''].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' et $1') + '.') + '</div></div>'; } else h += '<button type="button" class="mt-card" data-m="since"><small>VOUS DEUX</small><div>Depuis quand êtes-vous ensemble ? Touche pour noter la date.</div></button>'; }
     if (x === 'geste') h += '<div class="mt-card"><small>POUR ' + esc(whoName(oth).toUpperCase()) + ' AUJOURD\'HUI</small><div>' + esc(geste(n, oth, me)) + '</div></div>';
     if (x === 'pot') { const P = nPoints(), wk = wkOf(today), left = nDefs(wk).filter((i) => !ndefDone(wk, i)).length; h += '<div class="mt-card"><small>NOTRE CAGNOTTE</small><div>' + (P.p >= N_GOAL ? 'Le palier est atteint : vos récompenses vous attendent.' : 'Encore ' + (N_GOAL - P.p) + ' points avant vos récompenses') + (left ? ' · ' + plur(left, 'défi') + ' cette semaine' : '') + '.</div></div>'; }
     if (x === 'bebe') { const c = kidObj('cocci'), d = Math.round((parse(c.due) - parse(todayK)) / 864e5); h += '<div class="mt-card"><small>EN ATTENDANT</small><div>' + esc(kidName('cocci')) + (d <= 0 ? ' peut arriver d\'un jour à l\'autre.' : ' arrive dans ' + plur(d, 'jour') + '.') + '</div></div>'; }
@@ -3291,7 +3314,7 @@ function renderSet() {
     + srow('share', 'Installer sur un autre téléphone', 'Seules vos deux adresses e-mail peuvent se connecter')
     + srow('syncnow', 'Synchroniser maintenant', 'Envoie et récupère les dernières modifications')
     + '</section>';
-  h += '<p class="note" style="text-align:center">Le Nid · version du 22 déc. 2026 (1)</p>';
+  h += '<p class="note" style="text-align:center">Le Nid · version du 22 déc. 2026 (2)</p>';
   setHTML($('v-set'), h);
 }
 const calTried = {};
@@ -3680,9 +3703,9 @@ function openContr() {
 }
 function contrShow() {
   const r = contrRun(), st = contrStats(), iv = contrIv(), last = st.all[st.all.length - 1];
-  let h = '<div class="grip"></div><h3 id="sh-t">Contractions</h3><p class="note" style="margin:-4px 0 0">Touchez au début, puis à la fin de chaque contraction. Les deux téléphones voient la même liste.</p>';
+  let h = '<div class="grip"></div><h3 id="sh-t">Contractions</h3><p class="note" style="margin:-4px 0 0">Touche au début, puis à la fin de chaque contraction. Les deux téléphones voient la même liste.</p>';
   h += r ? '<button class="ctbig on" type="button" data-a="end">Fin de la contraction<b id="ct-run">' + mmss(Date.now() - r.s) + '</b></button>'
-    : '<button class="ctbig" type="button" data-a="start">Début d\'une contraction<small id="ct-last">' + (last ? 'Dernière il y a ' + mmss(Date.now() - last.s) : 'Touchez dès qu\'elle commence') + '</small></button>';
+    : '<button class="ctbig" type="button" data-a="start">Début d\'une contraction<small id="ct-last">' + (last ? 'Dernière il y a ' + mmss(Date.now() - last.s) : 'Touche dès qu\'elle commence') + '</small></button>';
   h += '<div class="two" style="margin-top:2px"><div class="box" style="background:#faf3f1"><small style="color:#5b6660">Écart moyen · 1 h</small><b>' + (st.aIv ? mmss(st.aIv * 60000).replace(':', ' min ') + ' s' : '–') + '</b></div><div class="box" style="background:#faf3f1"><small style="color:#5b6660">Durée moyenne · 1 h</small><b>' + (st.aD ? Math.round(st.aD) + ' s' : '–') + '</b></div></div>'
     + '<p class="note" style="margin:0">' + st.n + ' contraction' + (st.n > 1 ? 's' : '') + ' dans la dernière heure.</p>';
   if (st.rule) h += '<div class="box" style="background:#fdecea"><b style="color:#9e352e">Rythme ' + iv + '-1-1 atteint</b><small>Toutes les ' + iv + ' minutes ou moins, environ 1 minute chacune, depuis une heure. Suivez la consigne de votre maternité ou de votre sage-femme.</small></div>';
@@ -3726,14 +3749,14 @@ function renderMenu() {
     const r = items[menuIdea.id];
     h += '<div class="box" style="background:#fdf3e7;margin:6px 0 10px"><small style="color:#8a4a1c">ET SI ON MANGEAIT…</small><b style="font-size:19px">' + esc(r.name) + '</b>' + (r.cat ? '<small>' + esc(r.cat) + '</small>' : '') + '</div>'
       + '<div class="two"><button class="lb ghost" type="button" data-c="midea">Une autre idée</button><button class="lb" type="button" data-c="mideaok" style="background:var(--green)">Oui, ce soir</button></div>';
-  } else h += recipes().length ? '<button class="btn" type="button" data-c="midea" style="margin-top:6px">Qu\'est-ce qu\'on mange ce soir ?</button><p class="note" style="margin:6px 0 0">Une de vos recettes, pas mangée ces deux dernières semaines, de préférence avec ce qui est déjà dans la liste.</p>' : '<p class="note">Ajoutez des recettes pour avoir des idées.</p>';
+  } else h += recipes().length ? '<button class="btn" type="button" data-c="midea" style="margin-top:6px">Qu\'est-ce qu\'on mange ce soir ?</button><p class="note" style="margin:6px 0 0">Une de vos recettes, pas mangée ces deux dernières semaines, de préférence avec ce qui est déjà dans la liste.</p>' : '<p class="note">Ajoute des recettes pour avoir des idées.</p>';
   h += '</section>';
   h += '<div class="nwk"><button type="button" data-c="mwk" data-v="-1" aria-label="Semaine précédente"' + (menuWk <= -1 ? ' disabled' : '') + '>‹</button><b>' + (menuWk === 0 ? 'Cette semaine' : menuWk === 1 ? 'La semaine prochaine' : 'Semaine du ' + fmt(ws)) + '</b><button type="button" data-c="mwk" data-v="1" aria-label="Semaine suivante"' + (menuWk >= 3 ? ' disabled' : '') + '>›</button></div>';
   h += '<section class="card" style="padding:6px 14px">' + days.map((d) => { const m = menuOf(d), past = d < todayK; return '<button type="button" class="srow" data-c="mday" data-v="' + d + '" style="width:100%;background:none;border:0;font:inherit;text-align:left;' + (past ? 'opacity:.55' : '') + '"><span><small class="nmut" style="display:inline-block;width:62px;font-weight:700' + (d === todayK ? ';color:var(--green)' : '') + '">' + esc(J3[parse(d).getDay()]) + '. ' + parse(d).getDate() + '</small>' + (m ? '<b>' + esc(menuName(m)) + '</b>' : '<span class="nmut">+ Choisir</span>') + '</span></button>'; }).join('') + '</section>';
   const nr = days.filter((d) => d >= todayK && menuRec(menuOf(d))).length;
   if (nr) h += '<button class="btn ghost" type="button" data-c="mshop" style="margin-bottom:8px">Ajouter les ingrédients aux courses (' + nr + ' recette' + (nr > 1 ? 's' : '') + ')</button>';
   if (menuMsg) h += '<div class="pushl" style="margin-bottom:12px"><span>' + esc(menuMsg) + '</span></div>';
-  h += '<p class="note">Touchez un jour pour choisir une recette ou noter « restes », « resto »…</p>';
+  h += '<p class="note">Touche un jour pour choisir une recette ou noter « restes », « resto »…</p>';
   setHTML($('v-shop'), h);
 }
 function openMday(k) { sh = { kind: 'mday', k, q: '' }; mdayShow(); }
@@ -3881,7 +3904,7 @@ async function rimgFind(id) {
   photoOf(items[id] || r);
   await new Promise((res) => setTimeout(res, 3500));
   const u = photoOf(items[id] || r);
-  recMsg = u ? 'Photo trouvée.' : 'Pas de photo trouvée pour « ' + (r.name || '') + ' ». Wikipédia joignable : ' + net + (rimgLast ? ' · ' + rimgLast : '') + ' · version 22 déc. 2026 (1).';
+  recMsg = u ? 'Photo trouvée.' : 'Pas de photo trouvée pour « ' + (r.name || '') + ' ». Wikipédia joignable : ' + net + (rimgLast ? ' · ' + rimgLast : '') + ' · version 22 déc. 2026 (2).';
   renderAll();
 }
 
@@ -4021,7 +4044,7 @@ function renderPack() {
 function tripCard(t) { const ls = pkLines(t.id), ok = ls.filter((l) => l.ok).length; return '<button class="linkrow" type="button" data-c="pkopen" data-id="' + esc(t.id) + '"><span><b>' + esc(t.name) + '</b><small>' + (t.day ? esc(dayLong(t.day)) + ' ' + esc(MOIS3[parse(t.day).getMonth()]) + ' · ' : '') + ok + ' / ' + ls.length + ' prêts</small></span><em>' + (ls.length ? Math.round(ok / ls.length * 100) : 0) + ' %</em></button>'; }
 function renderTrip(t) {
   const ls = pkLines(t.id), ok = ls.filter((l) => l.ok).length, who = (t.who || '').split(',').filter(Boolean);
-  let h = '<button type="button" class="rback" data-c="pkback">‹ Valises</button><h1 class="rtitle">' + esc(t.name) + '</h1><p class="sub" style="margin:-2px 0 10px">' + (t.day ? esc(dayLong(t.day)) + ' ' + esc(MOIS3[parse(t.day).getMonth()]) + ' · ' : '') + ok + ' / ' + ls.length + ' prêts</p>';
+  let h = '<button type="button" class="rback" data-c="pkback"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Retour aux valises</button><h1 class="rtitle">' + esc(t.name) + '</h1><p class="sub" style="margin:-2px 0 10px">' + (t.day ? esc(dayLong(t.day)) + ' ' + esc(MOIS3[parse(t.day).getMonth()]) + ' · ' : '') + ok + ' / ' + ls.length + ' prêts</p>';
   h += '<div class="prog" style="margin-bottom:12px"><i style="width:' + (ls.length ? Math.round(ok / ls.length * 100) : 0) + '%"></i></div>';
   [''].concat(who).forEach((w) => {
     const xs = ls.filter((l) => (l.w || '') === w).sort((a, b) => (a.ok - b.ok) || a.tx.localeCompare(b.tx, 'fr'));
@@ -4236,7 +4259,7 @@ function moodCard() {
   const w = me || 'F', o = otherOf(w), a = moOf(w), b = moOf(o);
   const col = (x, r, ed) => '<div class="mocol"><div class="ngl" style="margin:0">' + nAv(x) + '<span>' + (x === me ? 'Toi' : esc(whoName(x))) + '</span></div>'
     + (r || ed ? ['e', 'm'].map((f) => '<div class="morow"><small>' + (f === 'e' ? 'Énergie' : 'Humeur') + '</small>' + moDots(f, r ? r[f] || 0 : 0, ed) + '<b>' + (r && r[f] ? moLab(x, f, r[f]) : ed ? 'Touche un rond' : '—') + '</b></div>').join('') : '<p class="nmut" style="margin:10px 0 0">Pas encore noté aujourd\'hui</p>') + '</div>';
-  let h = '<section class="card"><div class="row2"><h2>Comment ça va ?</h2><button class="btn text" type="button" data-c="nview" data-v="mood" style="width:auto;height:30px;color:var(--green);font-weight:700;padding:0 4px">14 jours</button></div><div class="mocols">' + col(w, a, true) + col(o, b, false) + '</div>';
+  let h = '<section class="card"><div class="row2"><h2>Comment ça va ?</h2><button class="btn text" type="button" data-c="nview" data-v="mood" style="width:auto;height:30px;color:var(--green);font-weight:700;padding:0 4px">Voir 14 jours</button></div><div class="mocols">' + col(w, a, true) + col(o, b, false) + '</div>';
   if (b && ((b.e && b.e <= 2) || (b.m && b.m <= 2))) h += '<div class="pushl" style="margin:12px 0 0"><span>' + esc(whoName(o)) + ' ' + (b.e && b.e <= 2 ? 'est ' + moLab(o, 'e', b.e).toLowerCase() : 'a une journée difficile') + ' aujourd\'hui' + (b.note ? ' (« ' + esc(b.note) + ' »)' : '') + '. Un petit geste ?</span></div>';
   else if (b && b.note) h += '<small class="nmut" style="display:block;margin-top:10px">' + esc(whoName(o)) + ' : « ' + esc(b.note) + ' »</small>';
   return h + '</section>';
@@ -4287,7 +4310,7 @@ function renderNProj() {
 function renderNPj() {
   const p = items[pjSel]; if (!p || p.del) { nousView = 'proj'; return renderNProj(); }
   const c = pjCat(p.cat), g = pjProg(p.id), st = pjSteps(p.id), pc = p.done ? 100 : g.n ? Math.round(g.d / g.n * 100) : 0;
-  let h = '<button type="button" class="rback" data-c="nview" data-v="proj">‹ Nos projets</button><div><span class="pjtag" style="background:' + c[3] + ';color:' + c[2] + '">' + c[1] + '</span></div><h1 class="rtitle" style="margin-top:8px">' + esc(p.n) + '</h1>'
+  let h = '<button type="button" class="rback" data-c="nview" data-v="proj"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Retour aux projets</button><div><span class="pjtag" style="background:' + c[3] + ';color:' + c[2] + '">' + c[1] + '</span></div><h1 class="rtitle" style="margin-top:8px">' + esc(p.n) + '</h1>'
     + '<p class="sub" style="margin:-2px 0 14px">' + (p.done ? 'Réalisé le ' + fmt(new Date(p.done)) + ' ' + new Date(p.done).getFullYear() : p.due ? 'Pour le ' + fmt(parse(p.due)) + ' ' + parse(p.due).getFullYear() : 'Sans date') + (p.by ? ' · lancé par ' + esc(whoName(p.by)) : '') + '</p>';
   if (p.done) h += '<div class="nmatch">♥ Projet réalisé, bravo à vous deux !</div>';
   else if (g.n && g.d === g.n) h += '<div class="pushl"><span>Toutes les étapes sont faites. C\'est réalisé ?</span></div>';
@@ -5597,7 +5620,7 @@ const wrYear = () => (today.getMonth() === 0 && today.getDate() <= 15) ? today.g
 function wrSlides() {
   const Y = wrYear(), y0 = new Date(Y, 0, 1).getTime(), y1 = new Date(Y + 1, 0, 1).getTime(), inY = (k) => k && k.slice(0, 4) === String(Y), S = [];
   const P1 = fam().p1, P2 = fam().p2;
-  S.push({ c: 'a', big: String(Y), t: 'Votre année au Nid', s: 'Ce que vous avez noté, en quelques chiffres. Touchez à droite pour avancer.' });
+  S.push({ c: 'a', big: String(Y), t: 'Votre année au Nid', s: 'Ce que vous avez noté, en quelques chiffres. Touche à droite pour avancer.' });
   if (kidsOn() && kType('k1') === 'enfant') {
     const ek0 = ek; ek = 'k1';
     try {
