@@ -746,6 +746,30 @@ html.night .trow.tsel.on{background:rgba(143,211,173,.08)}
 
 /* Fiches ouvertes depuis l'écran du matin : au-dessus de lui (20 déc.) */
 body:has(#matin:not([hidden])) #sheet{z-index:70}
+
+/* Sommeil : état / actions / journal (22 déc.) */
+.slp{border-radius:22px;padding:16px;background:#fbe9cf;color:#4a2f0c}
+.slp small{display:block;font-size:13px;font-weight:600}
+.slp b{display:flex;align-items:center;gap:8px;font-size:21px;line-height:1.25;margin:3px 0}
+.slp p{margin:0;font-size:14px;line-height:1.45}
+.slp svg{flex:none}
+.slp.s-nap{background:#dfe3f7;color:#242c63}
+.slp.s-bed{background:#2f3873;color:#fff}
+.slp.s-bed svg,.slp.s-nap svg{stroke:currentColor}
+.slp.s-ask{background:var(--soft);color:var(--ink)}
+.btn.slpgo{width:100%;margin:10px 0 0}
+.slpalt{display:flex;gap:8px;margin-top:8px}
+.slpalt button{flex:1;min-width:0;min-height:44px;border-radius:22px;border:1px solid var(--line);background:transparent;color:var(--green);font-size:13px;font-weight:700;padding:6px 8px}
+#slp:not(:empty){margin-bottom:14px}
+.slr{display:flex;align-items:center;gap:8px;width:100%;min-height:46px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font-size:15px;text-align:left;padding:8px 0}
+.slr:last-child{border-bottom:0}
+.slr span{flex:1;font-weight:600}
+.slr em{font-style:normal;color:var(--mut);font-size:14px}
+.slr i{font-style:normal;color:var(--mut)}
+.slr.live em{color:var(--green);font-weight:700}
+html.night .slp.s-up,html.night .slp.s-nw{background:#3a2e1c;color:#f6dfbb}
+html.night .slp.s-nap{background:#2a3154;color:#dfe3f7}
+html.night .slpalt button,html.night .slr.live em{color:#8fd3ad}
 </style>
 </head>
 <body>
@@ -763,12 +787,8 @@ body:has(#matin:not([hidden])) #sheet{z-index:70}
     <div class="strip" id="strip" role="group" aria-label="Choisir le jour"></div>
     <div id="mesrem"></div>
     <div id="fx-next"></div>
-    <div class="quick">
-      <button class="qb" id="q-wake" type="button"></button>
-      <button class="qb main" id="q-bed" type="button"></button>
-    </div>
-    <section class="card nwc" id="nwcard" aria-label="Réveils nocturnes"></section>
-    <section class="card napc" id="napcard" aria-label="Siestes"></section>
+    <div id="slp"></div>
+    <section class="card" id="slog" aria-label="Sommeil"></section>
     <section class="card meals" id="meals" aria-label="Repas"></section>
     <section class="card ringc closed" id="ringc">
       <button class="ch ringt" id="ringt" type="button" aria-expanded="false" aria-controls="ringb"><h2>Rythme du jour</h2><span>Voir l'horloge</span></button>
@@ -1242,15 +1262,79 @@ function ringSVG(k) {
   if (l4) g += '<text x="110" y="' + (y0 + 62) + '" text-anchor="middle" font-size="11" font-weight="600" fill="#b0642a">' + l4 + '</text>';
   return '<svg viewBox="0 0 220 220" role="img" aria-label="Horloge de 24 heures du ' + dayLabel(k) + '" font-family="DM Sans, system-ui, sans-serif">' + g + '</svg>';
 }
-function renderQuick() {
-  const v = get(sel), isT = sel === todayK;
-  $('q-bed').innerHTML = v.bed ? '<b>' + MOON + 'Coucher ' + hm(v.bed) + '</b><small>Noté · toucher pour ajuster</small>'
-    : '<b>' + MOON + 'Il dort</b><small>' + (isT ? 'Coucher maintenant' : 'Noter le coucher') + '</small>';
-  $('q-wake').innerHTML = v.wake ? '<b>' + SUN + 'Réveil ' + hm(v.wake) + '</b><small>Noté · toucher pour ajuster</small>'
-    : '<b>' + SUN + 'Il se réveille</b><small>' + (isT ? 'Réveil maintenant' : 'Noter le réveil') + '</small>';
-  $('q-bed').className = 'qb' + (v.bed ? '' : ' main');
-  $('q-wake').className = 'qb' + (!v.wake && isT && nowMin() < 720 ? ' main' : '');
-  if (!v.wake && isT && nowMin() < 720) $('q-bed').className = 'qb';
+// État du sommeil maintenant, déduit de ce qui est noté.
+function slpState() {
+  const v = get(todayK), y = get(shiftK(todayK, -1)), nm = nowMin(), nk = liveNightKey();
+  const since = (t) => ((nm - mins(t)) % 1440 + 1440) % 1440;
+  const nap = v.naps.find((o) => o.d == null), nw = get(nk).nw.find((o) => o.d == null);
+  if (nap) return { st: 'nap', t: nap.t, m: since(nap.t), i: v.naps.indexOf(nap) };
+  if (nw && (nk === todayK || !v.wake)) return { st: 'nw', t: nw.t, m: since(nw.t) };
+  if (v.bed && nm >= mins(v.bed) && (mins(v.bed) >= 720 || !v.wake)) return { st: 'bed', t: v.bed, m: since(v.bed), eve: mins(v.bed) >= 720 };
+  if (v.wake && nm >= mins(v.wake)) return { st: 'up', t: v.wake, m: since(v.wake) };
+  if (!v.wake && nm < 720 && y.bed) return { st: 'bed', t: y.bed, m: since(y.bed) };
+  return { st: '?' };
+}
+// « Oui, toujours » fait taire la question pendant une heure.
+const napAsk = (S) => { const o = store.get('napok', null); return !(o && o.k === todayK + S.t && S.m - o.m < 60); };
+function renderSlp() {
+  const el = $('slp'); if (sel !== todayK) { setHTML(el, ''); return; }
+  const S = slpState(), nm = nowMin(), e = EF(ek), nom = esc(kidName(ek) || PR(ek)), x = fxNext();
+  const act = { nap: 'Commencer la sieste', bed: 'Noter le coucher', wake: 'Noter le lever du matin', nw: 'Noter un réveil', add: 'Ajouter un oubli' };
+  let ic = SUN, t = '', d = '', sup = 'En ce moment', main = [], alt = [], cl = S.st;
+  if (S.st !== '?') d = 'Depuis ' + hm(S.t) + ' (' + durS(S.m) + ')';
+  const hint = (lab, late) => { if (x && x.at != null) d += '<br>' + (x.at <= nm + 5 ? late + ' : ' + hhmm(x.at) : lab + ' vers ' + hhmm(x.at) + ' (sur ' + x.R.n + ' jours)'); };
+  if (S.st === 'nap') {
+    ic = MOON; t = nom + ' fait la sieste';
+    if (S.m >= 180 && napAsk(S)) {
+      cl = 'ask'; sup = 'Sieste commencée à ' + hm(S.t); t = 'Toujours en sieste ?'; d = 'Elle dure depuis ' + durS(S.m) + '. La fin a peut-être été oubliée.';
+      main = ['napfix', 'Noter l\'heure de fin']; alt = [['napok', 'Oui, toujours'], ['nap', 'Terminer maintenant']];
+    } else { hint('Fin probable', 'Fin habituelle'); main = ['nap', 'Terminer la sieste']; }
+  } else if (S.st === 'nw') { t = nom + ' est réveillé' + e; sup = 'Cette nuit'; main = ['nw', 'Noter qu\'' + pr(ek) + ' s\'est rendormi' + e]; }
+  else if (S.st === 'bed') {
+    ic = MOON; t = nom + ' dort';
+    if (S.eve) { main = ['nw', act.nw]; alt = [['add', act.add]]; }
+    else if (nm >= 300) { main = ['wake', act.wake]; alt = [['nw', act.nw], ['add', act.add]]; }
+    else { main = ['nw', act.nw]; alt = [['wake', act.wake], ['add', act.add]]; }
+  } else if (S.st === 'up') {
+    t = nom + ' est réveillé' + e;
+    const last = get(todayK).naps.slice(-1)[0];
+    if (last && last.d != null && mins(last.t) >= mins(S.t)) { const f = mins(last.t) + last.d; d = 'Depuis ' + hhmm(f) + ' (' + durS(Math.max(0, nm - f)) + ')'; }
+    const k = x && x.kind === 'nap' && nm < 1080 ? 'nap' : x && x.kind === 'bed' ? (nm < x.at - 180 ? 'nap' : 'bed') : nm >= 1020 ? 'bed' : 'nap', o = k === 'nap' ? 'bed' : 'nap';
+    hint(x && x.kind === 'bed' ? 'Coucher probable' : 'Sieste probable', x && x.kind === 'bed' ? 'Coucher habituel' : 'Sieste habituelle');
+    main = [k, act[k]]; alt = [[o, act[o]], ['add', act.add]];
+  } else { cl = 'ask'; t = 'Lever pas encore noté'; d = 'Note-le pour suivre sa journée.'; main = ['wake', act.wake]; alt = [['nap', act.nap], ['bed', act.bed]]; }
+  setHTML(el, '<section class="slp s-' + (cl === '?' ? 'ask' : cl) + '"><small>' + sup + '</small><b>' + ic + t + '</b><p>' + d + '</p></section>'
+    + '<button class="btn slpgo" type="button" data-sl="' + main[0] + '">' + main[1] + '</button>'
+    + (alt.length ? '<div class="slpalt">' + alt.map((a) => '<button type="button" data-sl="' + a[0] + '">' + a[1] + '</button>').join('') + '</div>' : ''));
+}
+// Journal du sommeil : tout ce qui est noté pour ce jour, dans l'ordre ; toucher une ligne pour la corriger.
+function renderSlog() {
+  const v = get(sel), pk = shiftK(sel, -1), isT = sel === todayK, S = isT ? slpState() : {}, e = EF(ek), L = [];
+  const row = (at, txt, val, on) => L.push('<button type="button" class="slr' + (on ? ' live' : '') + '" ' + at + '><span>' + txt + '</span><em>' + val + '</em><i aria-hidden="true">›</i></button>');
+  const nws = (nk) => get(nk).nw.forEach((o, i) => { const on = isT && o.d == null && S.st === 'nw' && nk === liveNightKey(); row('data-kind="nw" data-nk="' + nk + '" data-i="' + i + '"', 'Réveil de nuit', hm(o.t) + (o.d != null ? ', ' + durS(o.d) : on ? ', en cours' : ', fin pas notée'), on); });
+  nws(pk);
+  if (v.wake) row('data-f="wake"', 'Lever du matin', hm(v.wake)); else if (!isT) row('data-f="wake"', 'Lever du matin', 'pas noté');
+  v.naps.forEach((o, i) => { const on = isT && o.d == null; row('data-kind="nap" data-i="' + i + '"', 'Sieste', hm(o.t) + (o.d != null ? ' – ' + endT(o) + ', ' + durS(o.d) : on ? ', en cours' : ', fin pas notée'), on); });
+  if (v.bed) row('data-f="bed"', 'Coucher', hm(v.bed)); else if (!isT) row('data-f="bed"', 'Coucher', 'pas noté');
+  if (isT && v.bed) nws(todayK);
+  setHTML($('slog'), '<div class="ch"><h2>Sommeil</h2></div>' + (L.length ? '<div class="slrs">' + L.join('') + '</div><p class="note" style="margin:8px 0 0">Touche une ligne pour la corriger.</p>' : '<div class="nonebox">Rien de noté pour l\'instant</div>')
+    + (isT ? '' : '<button class="lb ghost" type="button" data-sl="add" style="width:100%;margin-top:10px">Ajouter un oubli</button>'));
+}
+function openSlAdd() {
+  const v = get(sel); sh = { kind: 'sladd' };
+  const b = (a, t, d) => '<button class="tlm" type="button" data-a="' + a + '"><b>' + t + '</b><small>' + d + '</small></button>';
+  openSheet('<div class="grip"></div><h3 id="sh-t">Ajouter un oubli</h3>' + (v.wake ? '' : b('wake', 'Lever du matin', 'L\'heure se règle juste après')) + b('nap', 'Sieste', 'Heure de début et durée') + b('nw', 'Réveil de nuit', 'Nuit du ' + fmt(parse(cardNightKey(sel))) + ' au ' + fmt(parse(shiftK(cardNightKey(sel), 1)))) + (v.bed ? '' : b('bed', 'Coucher', 'L\'heure se règle juste après'))
+    + '<button class="btn text" type="button" data-close>Annuler</button>');
+}
+function slClick(e) {
+  const r = e.target.closest('.slr');
+  if (r) { if (r.dataset.f) openTime(r.dataset.f); else openItem(r.dataset.kind, Number(r.dataset.i), r.dataset.nk); return; }
+  const b = e.target.closest('[data-sl]'); if (!b) return; const a = b.dataset.sl;
+  if (a === 'nap' || a === 'nw') liveToggle(a);
+  else if (a === 'wake' || a === 'bed') openTime(a);
+  else if (a === 'add') openSlAdd();
+  else if (a === 'napfix') { const S = slpState(); if (S.st === 'nap') openItem('nap', S.i); }
+  else if (a === 'napok') { const S = slpState(); store.set('napok', { k: todayK + S.t, m: S.m }); renderSlp(); }
 }
 function renderMeals() {
   const v = get(sel), past = sel < todayK;
@@ -1264,41 +1348,19 @@ function renderMeals() {
 
 /* ---------- Réveils nocturnes et siestes ---------- */
 const endT = (o) => hm(toTm(mins(o.t) + (o.d || 0)));
-function renderNw() {
-  const nk = cardNightKey(sel), a = get(nk).nw, isT = sel === todayK;
-  const title = isT ? 'Réveils cette nuit' : 'Réveils de la nuit';
-  const sub = 'nuit du ' + J3[parse(nk).getDay()].toLowerCase() + '. ' + fmt(parse(nk)) + ' au ' + J3[parse(shiftK(nk, 1)).getDay()].toLowerCase() + '. ' + fmt(parse(shiftK(nk, 1)));
-  const on = ongoing(a), done = a.filter((o) => o.d != null);
-  const live = isT && nk === liveNightKey();
-  let h = '<div class="ch" style="margin-bottom:2px"><h2>' + title + '</h2><span class="tot">' + (a.length ? a.length + ' · ' + durS(sumD(done)) : '') + '</span></div><div class="sub" style="font-size:12px;margin-bottom:10px">' + sub + '</div>';
-  h += a.length ? '<div class="items">' + a.map((o, i) => '<button class="item' + (o.d == null ? ' live' : '') + '" type="button" data-kind="nw" data-i="' + i + '"><span class="n">' + (i + 1) + '</span><span class="x"><b>' + hm(o.t) + '</b><small>' + (o.d == null ? 'réveillé' + EF() + ' en ce moment' : 'réveillé' + EF() + ' ' + durS(o.d) + ' · rendormi' + EF() + ' à ' + endT(o)) + '</small></span><span class="e">Modifier</span></button>').join('') + '</div>'
-    : '<div class="nonebox" style="margin-bottom:10px">Aucun réveil noté</div>';
-  h += '<div class="two' + (live ? '' : ' one') + '">' + (live ? (on >= 0 ? '<button class="lb stop" type="button" id="nw-live">Rendormi' + EF() + ' maintenant</button>' : '<button class="lb" type="button" id="nw-live">Réveillé' + EF() + ' maintenant</button>') : '')
-    + '<button class="lb ghost" type="button" id="nw-add">+ ' + (live ? 'Après coup' : 'Ajouter un réveil') + '</button></div>';
-  $('nwcard').innerHTML = h;
-}
-function renderNaps() {
-  const a = get(sel).naps, isT = sel === todayK, on = ongoing(a), done = a.filter((o) => o.d != null);
-  const yest = isT ? sumD(get(shiftK(todayK, -1)).naps) : 0;
-  let h = '<div class="ch"><h2>Siestes</h2><span class="tot">' + (a.length ? durS(sumD(done)) : (yest ? '<span style="color:var(--mut);font-weight:600">Hier : ' + durS(yest) + '</span>' : '')) + '</span></div>';
-  h += a.length ? '<div class="items">' + a.map((o, i) => '<button class="item' + (o.d == null ? ' live' : '') + '" type="button" data-kind="nap" data-i="' + i + '"><span class="n">' + (i + 1) + '</span><span class="x"><b>' + hm(o.t) + (o.d != null ? ' – ' + endT(o) : '') + '</b><small>' + (o.d == null ? 'sieste en cours' : durS(o.d)) + '</small></span><span class="e">Modifier</span></button>').join('') + '</div>'
-    : '<div class="nonebox" style="margin-bottom:10px">' + (isT ? 'Pas encore de sieste aujourd\'hui' : 'Pas de sieste notée') + '</div>';
-  h += '<div class="two' + (isT ? '' : ' one') + '">' + (isT ? (on >= 0 ? '<button class="lb stop" type="button" id="nap-live">Il est réveillé</button>' : '<button class="lb" type="button" id="nap-live">Il fait la sieste</button>') : '')
-    + '<button class="lb ghost" type="button" id="nap-add">+ ' + (isT ? 'Après coup' : 'Ajouter une sieste') + '</button></div>';
-  $('napcard').innerHTML = h;
-}
 function liveToggle(kind) {
   const k = kind === 'nap' ? todayK : liveNightKey(), field = kind === 'nap' ? 'naps' : 'nw';
-  const a = get(k)[field].map((o) => Object.assign({}, o)), i = ongoing(a), nm = nowMin();
+  const old = get(k)[field].map((o) => Object.assign({}, o)), a = old.map((o) => Object.assign({}, o)), i = ongoing(a), nm = nowMin();
   if (i >= 0) a[i].d = Math.max(1, ((nm - mins(a[i].t)) % 1440 + 1440) % 1440);
   else a.push({ t: toTm(nm), d: null });
   save(k, { [field]: a });
+  tdToast((kind === 'nap' ? (i >= 0 ? 'Fin de sieste notée' : 'Début de sieste noté') : (i >= 0 ? 'Rendormi' + EF(ek) + ', noté' : 'Réveil noté')) + ' à ' + hhmm(nm), () => save(k, { [field]: old }));
 }
 /* feuille d'un réveil nocturne ou d'une sieste */
 let is = null;
 const DURS = { nw: [5, 10, 15, 20, 30, 45, 60], nap: [20, 30, 45, 60, 90, 120, 150] };
-function openItem(kind, i) {
-  const k = kind === 'nap' ? sel : cardNightKey(sel), a = get(k)[kind === 'nap' ? 'naps' : 'nw'];
+function openItem(kind, i, nk) {
+  const k = kind === 'nap' ? sel : nk || cardNightKey(sel), a = get(k)[kind === 'nap' ? 'naps' : 'nw'];
   const o = i >= 0 ? a[i] : null;
   const def = kind === 'nap' ? { t: '13:30', d: 60 } : { t: '02:00', d: 15 };
   is = { kind: kind, k: k, i: i, t: o ? o.t : def.t, d: o ? (o.d == null ? Math.max(1, ((nowMin() - mins(o.t)) % 1440 + 1440) % 1440) : o.d) : def.d, other: false };
@@ -1665,7 +1727,7 @@ function renderCToday() {
     if (last) h += '<div class="hint"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="' + (ns === 'G' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7') + '"/></svg>Prochain sein conseillé : ' + (ns === 'G' ? 'gauche' : 'droit') + '</div>';
     h += '<div class="two" style="margin-bottom:8px"><button class="feedb ' + (ns === 'G' ? 'g' : 'd') + '" type="button" data-c="start" data-side="G">Gauche<small>lancer le chrono</small></button><button class="feedb ' + (ns === 'D' ? 'g' : 'd') + '" type="button" data-c="start" data-side="D">Droit<small>lancer le chrono</small></button></div>';
   }
-  h += '<div class="two" style="margin-bottom:10px"><button class="lb ghost" type="button" data-c="addfeed" data-mode="B" style="color:#22524e">Biberon</button><button class="lb ghost" type="button" data-c="addfeed">+ Après coup</button></div>';
+  h += '<div class="two" style="margin-bottom:10px"><button class="lb ghost" type="button" data-c="addfeed" data-mode="B" style="color:#22524e">Biberon</button><button class="lb ghost" type="button" data-c="addfeed">Ajouter un oubli</button></div>';
   const todayF = fs.filter((f) => f.s >= dayStart(now) && f.e != null).reverse();
   h += todayF.length ? '<div class="lab" style="margin:2px 0 8px;color:var(--mut);font-size:12px">Depuis minuit</div>' + todayF.map((f) => '<button class="lrow" type="button" data-c="editfeed" data-id="' + esc(f.id) + '"><span class="bdg ' + f.side + '">' + (f.side === 'B' ? 'B' : f.side === 'GD' ? '' : f.side) + '</span><b>' + clock(f.s) + '</b><span>' + esc(feedTxt(f)) + '</span></button>').join('')
     : '<div class="nonebox">Pas encore de tétée depuis minuit</div>';
@@ -1676,7 +1738,7 @@ function renderCToday() {
   h += '<section class="card"><div class="ch"><h2>Dodos</h2><span class="tot" style="color:#4a5aa8">' + (longest ? 'Plus longue plage : ' + durM(longest) : '') + '</span></div>';
   h += cs ? '<div class="box" style="background:#eef0fa"><b style="font-size:18px">' + PR() + ' dort depuis ' + clock(cs.s) + '</b><small>' + durM((now - cs.s) / 60000) + ' pour l\'instant</small></div>'
     : '<div class="box" style="background:#faf8f2"><b style="font-size:18px">' + (lastEnd ? 'Éveillé' + EF() + ' depuis ' + clock(lastEnd.e) : 'Pas de dodo noté') + '</b>' + (lastEnd ? '<small>' + durM((now - lastEnd.e) / 60000) + '</small>' : '') + '</div>';
-  h += '<div class="two" style="margin-bottom:10px">' + (cs ? '<button class="lb stop" type="button" data-c="wake" style="background:#2f3a78!important">' + PR() + ' est réveillé' + EF() + '</button>' : '<button class="lb n" type="button" data-c="sleep">' + PR() + ' dort</button>') + '<button class="lb ghost" type="button" data-c="addsleep">+ Après coup</button></div>';
+  h += '<div class="two" style="margin-bottom:10px">' + (cs ? '<button class="lb stop" type="button" data-c="wake" style="background:#2f3a78!important">' + 'Terminer le dodo</button>' : '<button class="lb n" type="button" data-c="sleep">Commencer un dodo</button>') + '<button class="lb ghost" type="button" data-c="addsleep">Ajouter un oubli</button></div>';
   h += s24.length ? '<div class="lab" style="margin:2px 0 4px;color:var(--mut);font-size:12px">Dernières 24 h</div>' + s24.slice().reverse().map((x) => '<button class="srow" type="button" data-c="editsleep" data-id="' + esc(x.id) + '"><span>' + clock(x.s) + ' → ' + (x.e == null ? '…' : clock(x.e)) + '</span><b' + (x.e == null ? ' style="color:#4a5aa8"' : '') + '>' + (x.e == null ? 'en cours' : durM((x.e - x.s) / 60000)) + '</b></button>').join('') : '';
   h += '</section>';
   { const b = bk().born; if (b && (Date.now() - b) / 864e5 >= 150) h += '<button class="linkrow" type="button" data-c="kfiche" data-id="' + bkid + '"><span><b>' + esc(bname()) + ' mange des repas ?</b><small>Passer au suivi Enfant : repas, coucher, siestes</small></span><em>Changer ›</em></button>'; }
@@ -3229,7 +3291,7 @@ function renderSet() {
     + srow('share', 'Installer sur un autre téléphone', 'Seules vos deux adresses e-mail peuvent se connecter')
     + srow('syncnow', 'Synchroniser maintenant', 'Envoie et récupère les dernières modifications')
     + '</section>';
-  h += '<p class="note" style="text-align:center">Le Nid · version du 21 déc. 2026 (2)</p>';
+  h += '<p class="note" style="text-align:center">Le Nid · version du 22 déc. 2026 (1)</p>';
   setHTML($('v-set'), h);
 }
 const calTried = {};
@@ -3819,7 +3881,7 @@ async function rimgFind(id) {
   photoOf(items[id] || r);
   await new Promise((res) => setTimeout(res, 3500));
   const u = photoOf(items[id] || r);
-  recMsg = u ? 'Photo trouvée.' : 'Pas de photo trouvée pour « ' + (r.name || '') + ' ». Wikipédia joignable : ' + net + (rimgLast ? ' · ' + rimgLast : '') + ' · version 21 déc. 2026 (2).';
+  recMsg = u ? 'Photo trouvée.' : 'Pas de photo trouvée pour « ' + (r.name || '') + ' ». Wikipédia joignable : ' + net + (rimgLast ? ' · ' + rimgLast : '') + ' · version 22 déc. 2026 (1).';
   renderAll();
 }
 
@@ -5149,18 +5211,7 @@ function fxNext() {
 }
 function renderFxNext() {
   const el = $('fx-next'); if (!el) return;
-  const x = kidsOn() ? fxNext() : null, sb = kidsOn() ? fxSickBanner(ek) : '';
-  if (!x) { setHTML(el, sb); return; }
-  const nmK = esc(kidName(ek));
-  let h = '<section class="card fxnext"><div class="fxn-i" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></div><div class="fxn-t">';
-  if (x.few) h += '<small>Prochain dodo</small><b class="fxn-s">Bientôt</b><p>Il faut 5 journées complètes (lever, coucher) sur les 14 derniers jours pour estimer son rythme. Pour l\'instant : ' + x.R.n + '.</p>';
-  else if (x.nowake) h += '<small>Prochain dodo</small><b class="fxn-s">Note son lever</b><p>L\'heure de la sieste se calcule à partir du lever d\'aujourd\'hui.</p>';
-  else {
-    const R = x.R, lab = { nap: 'Sieste vers', napend: 'Réveil de sieste vers', bed: 'Coucher vers' }[x.kind], late = x.at <= nowMin() + 5;
-    h += '<small>Prochain dodo</small><b>' + lab + ' ' + hhmm(x.at) + '</b>' + (late ? '<em>C\'est l\'heure habituelle</em>' : '<em>dans ' + durM(x.at - nowMin()) + '</em>')
-      + '<p>D\'après les ' + R.n + ' derniers jours de ' + nmK + ' : ' + [R.w1 != null && R.nn >= 0.5 ? 'éveil avant la sieste ' + durS(Math.round(R.w1)) : '', R.nd != null && R.nn >= 0.5 ? 'sieste ' + durS(Math.round(R.nd)) : '', R.bed != null ? 'coucher ' + hhmm(R.bed) : ''].filter(Boolean).join(' · ') + ' (médianes).</p>';
-  }
-  setHTML(el, sb + h + '</div></section>');
+  setHTML(el, kidsOn() ? fxSickBanner(ek) : '');
 }
 
 /* ---------- 5. Question de la semaine (texte seulement) ---------- */
@@ -5864,7 +5915,7 @@ function renderAll() {
       $('hello').textContent = kidName(ek);
       const sd = parse(sel), short = J3[sd.getDay()].toLowerCase() + '. ' + fmt(sd), ag = fxAge(ek);
       $('sub').textContent = (ag ? ag + ' · ' : '') + (sel === todayK ? 'aujourd\'hui, ' : sel === shiftK(todayK, -1) ? 'hier, ' : '') + short;
-      renderStrip(); renderMesRem(); $('ring').innerHTML = ringSVG(sel); renderQuick(); renderNw(); renderNaps(); renderMeals(); renderSanteE();
+      renderStrip(); renderMesRem(); $('ring').innerHTML = ringSVG(sel); renderSlp(); renderSlog(); renderMeals(); renderSanteE();
     } else if (sub === 'week') renderWeek();
     else { renderEvo(); renderGrowth(); }
   } else if (tab === 'kids') {
@@ -6085,17 +6136,8 @@ $('meals').addEventListener('click', (e) => {
   const m = b.dataset.m, l = Number(b.dataset.l);
   save(sel, { [m]: get(sel)[m] === l ? null : l });
 });
-['nw', 'nap'].forEach((kind) => {
-  $(kind === 'nw' ? 'nwcard' : 'napcard').addEventListener('click', (e) => {
-    const it = e.target.closest('.item');
-    if (it) { openItem(kind, Number(it.dataset.i)); return; }
-    const b = e.target.closest('button'); if (!b) return;
-    if (b.id === kind + '-live') liveToggle(kind);
-    if (b.id === kind + '-add') openItem(kind, -1);
-  });
-});
-$('q-bed').addEventListener('click', () => openTime('bed'));
-$('q-wake').addEventListener('click', () => openTime('wake'));
+['slp', 'slog'].forEach((id) => $(id).addEventListener('click', slClick));
+SH.sladd = (a) => { closeSheet(); if (a === 'wake' || a === 'bed') openTime(a); else openItem(a, -1); };
 $('wprev').addEventListener('click', () => { weekStart = addDays(weekStart, -7); renderWeek(); });
 $('wnext').addEventListener('click', () => { weekStart = addDays(weekStart, 7); renderWeek(); });
 $('wrows').addEventListener('click', (e) => { const b = e.target.closest('.frow'); if (b && !b.disabled) { sel = b.dataset.k; setSub('today'); } });
