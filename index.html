@@ -785,6 +785,14 @@ html.night .fxages .chip[aria-pressed="true"] small{color:#b9d6bd}
 html.night .rback{background:#22302a!important;border-color:#4b5f54!important;color:#8fd3ad!important}
 html.night .fxfn small{color:#c9c4e2!important}html.night .fxfn-l{color:#c3b2f5!important}
 .modots button{position:relative}.modots button::after{content:"";position:absolute;inset:-9px -3px}
+
+.slpalt button[data-sl=napadd]{background:#4a5aa8;border-color:#4a5aa8;color:#fff}
+.slpalt button[data-sl=bed]{background:#2f3873;border-color:#2f3873;color:#fff}
+.slpalt button[data-sl=add]{background:#fff}
+html.night .slpalt button[data-sl=napadd]{background:#4f5fb0;border-color:#4f5fb0;color:#fff}
+html.night .slpalt button[data-sl=bed]{background:#36407f;border-color:#6673bf;color:#fff}
+html.night .slpalt button[data-sl=add]{background:#1b2320}
+.slpalt.s3 button{flex:1 1 auto;padding:6px 4px;font-size:12.5px;letter-spacing:-.01em}
 </style>
 </head>
 <body>
@@ -1294,7 +1302,7 @@ const napAsk = (S) => { const o = store.get('napok', null); return !(o && o.k ==
 function renderSlp() {
   const el = $('slp'); if (sel !== todayK) { setHTML(el, ''); return; }
   const S = slpState(), nm = nowMin(), e = EF(ek), nom = esc(kidName(ek) || PR(ek)), x = fxNext();
-  const act = { nap: 'Commencer la sieste', bed: 'Noter le coucher', wake: 'Noter le lever du matin', nw: 'Noter un réveil', add: 'Ajouter un oubli' };
+  const act = { nap: 'Noter la sieste', bed: 'Noter le coucher', wake: 'Noter le lever du matin', nw: 'Noter un réveil', add: 'Ajouter un oubli' };
   let ic = SUN, t = '', d = '', sup = 'En ce moment', main = [], alt = [], cl = S.st;
   if (S.st !== '?') d = 'Depuis ' + hm(S.t) + ' (' + durS(S.m) + ')';
   const hint = (lab, late) => { if (x && x.at != null) d += '<br>' + (x.at <= nm + 5 ? late + ' : ' + hhmm(x.at) : lab + ' vers ' + hhmm(x.at) + ' (sur ' + x.R.n + ' jours)'); };
@@ -1320,13 +1328,12 @@ function renderSlp() {
     t = nom + ' est réveillé' + e;
     const last = get(todayK).naps.slice(-1)[0];
     if (last && last.d != null && mins(last.t) >= mins(S.t)) { const f = mins(last.t) + last.d; d = 'Depuis ' + hhmm(f) + ' (' + durS(Math.max(0, nm - f)) + ')'; }
-    const k = x && x.kind === 'nap' && nm < 1080 ? 'nap' : x && x.kind === 'bed' ? (nm < x.at - 180 ? 'nap' : 'bed') : nm >= 1020 ? 'bed' : 'nap', o = k === 'nap' ? 'bed' : 'nap';
     hint(x && x.kind === 'bed' ? 'Coucher probable' : 'Sieste probable', x && x.kind === 'bed' ? 'Coucher habituel' : 'Sieste habituelle');
-    main = [k, act[k]]; alt = [[o, act[o]], ['add', act.add]];
-  } else { cl = 'ask'; t = 'Lever pas encore noté'; d = 'Note-le pour suivre sa journée.'; main = ['wake', act.wake]; alt = [['nap', act.nap], ['bed', act.bed]]; }
+    alt = [['napadd', act.nap], ['bed', act.bed], ['add', act.add]];
+  } else { cl = 'ask'; t = 'Lever pas encore noté'; d = 'Note-le pour suivre sa journée.'; main = ['wake', act.wake]; alt = [['napadd', act.nap], ['bed', act.bed]]; }
   setHTML(el, '<section class="slp s-' + (cl === '?' ? 'ask' : cl) + '"><small>' + sup + '</small><b>' + ic + t + '</b><p>' + d + '</p></section>'
-    + '<button class="btn slpgo" type="button" data-sl="' + main[0] + '">' + main[1] + '</button>'
-    + (alt.length ? '<div class="slpalt">' + alt.map((a) => '<button type="button" data-sl="' + a[0] + '">' + a[1] + '</button>').join('') + '</div>' : ''));
+    + (main.length ? '<button class="btn slpgo" type="button" data-sl="' + main[0] + '">' + main[1] + '</button>' : '')
+    + (alt.length ? '<div class="slpalt' + (alt.length > 2 ? ' s3' : '') + '">' + alt.map((a) => '<button type="button" data-sl="' + a[0] + '">' + a[1] + '</button>').join('') + '</div>' : ''));
 }
 // Journal du sommeil : tout ce qui est noté pour ce jour, dans l'ordre ; toucher une ligne pour la corriger.
 function renderSlog() {
@@ -1354,6 +1361,7 @@ function slClick(e) {
   if (a === 'nap' || a === 'nw') liveToggle(a);
   else if (a === 'wake' || a === 'bed') openTime(a);
   else if (a === 'add') openSlAdd();
+  else if (a === 'napadd') openItem('nap', -1);
   else if (a === 'napfix') { const S = slpState(); if (S.st === 'nap') openItem('nap', S.i); }
   else if (a === 'napok') { const S = slpState(); store.set('napok', { k: todayK + S.st + S.t, m: S.m }); renderSlp(); }
   else if (a === 'nwfix') { const nk = liveNightKey(), i = get(nk).nw.findIndex((o) => o.d == null); if (i >= 0) openItem('nw', i, nk); }
@@ -1386,8 +1394,19 @@ function openItem(kind, i, nk) {
   const o = i >= 0 ? a[i] : null;
   const def = kind === 'nap' ? { t: '13:30', d: 60 } : { t: '02:00', d: 15 };
   is = { kind: kind, k: k, i: i, t: o ? o.t : def.t, d: o ? (o.d == null ? Math.max(1, ((nowMin() - mins(o.t)) % 1440 + 1440) % 1440) : o.d) : def.d, other: false };
+  if (kind === 'nap' && !o && a.every((x) => x.d != null)) napDef(k, a);
   if (is.d && DURS[kind].indexOf(is.d) < 0) is.other = true;
   renderItem();
+}
+// Nouvelle sieste : heures habituelles, sans dépasser l'heure qu'il est.
+function napDef(k, a) {
+  const S = [], N = [], r5 = (n) => Math.round(n / 5) * 5, nm = nowMin(), T = k === todayK, l = a[a.length - 1];
+  for (let j = 1; j <= 14; j++) { const n = get(shiftK(todayK, -j)).naps.filter((x) => x.d > 0); if (n.length) { const b = n.reduce((p, q) => q.d > p.d ? q : p); S.push(mins(b.t)); N.push(b.d); } }
+  let t = S.length > 2 ? r5(fxMed(S)) : 750, d = N.length > 2 ? fxMed(N) : 90;
+  if (l) { t = Math.max(mins(l.t) + l.d, T ? r5(nm - 60) : 0); d = 60; }
+  if (T && t > nm) t = Math.max(0, Math.floor(nm / 5) * 5);
+  if (T && nm - t >= 20) d = Math.min(d, nm - t);
+  is.t = toTm(t); is.d = DURS.nap.reduce((p, q) => Math.abs(q - d) < Math.abs(p - d) ? q : p);
 }
 function renderItem() {
   const nw = is.kind === 'nw', col = nw ? '#b0642a' : '#4a5aa8';
@@ -1402,6 +1421,7 @@ function renderItem() {
     + (is.other ? '<input class="field" id="it-d" type="number" inputmode="numeric" min="1" max="600" value="' + (is.d || '') + '" placeholder="Durée en minutes" aria-label="Durée en minutes">' : '')
     + '<div class="sub" style="font-size:13px">' + (nw ? 'Rendormi' + EF() + ' vers ' : 'Réveillé' + EF() + ' vers ') + hm(toTm(mins(is.t) + (is.d || 0))) + '</div>'
     + '<button class="btn" type="button" id="it-ok">Enregistrer</button>'
+    + (!nw && is.i < 0 && is.k === todayK && ongoing(get(is.k).naps) < 0 ? '<button class="btn ghost" type="button" id="it-now" style="margin-top:8px">' + PR() + ' s\'endort maintenant</button>' : '')
     + (is.i >= 0 ? '<button class="btn text" type="button" id="it-del" style="color:#b0442f">' + (nw ? 'Supprimer ce réveil' : 'Supprimer cette sieste') + '</button>' : '<button class="btn text" type="button" data-close>Annuler</button>'));
 }
 function saveItem() {
@@ -3314,7 +3334,7 @@ function renderSet() {
     + srow('share', 'Installer sur un autre téléphone', 'Seules vos deux adresses e-mail peuvent se connecter')
     + srow('syncnow', 'Synchroniser maintenant', 'Envoie et récupère les dernières modifications')
     + '</section>';
-  h += '<p class="note" style="text-align:center">Le Nid · version du 22 déc. 2026 (3)</p>';
+  h += '<p class="note" style="text-align:center">Le Nid · version du 23 déc. 2026 (1)</p>';
   setHTML($('v-set'), h);
 }
 const calTried = {};
@@ -3904,7 +3924,7 @@ async function rimgFind(id) {
   photoOf(items[id] || r);
   await new Promise((res) => setTimeout(res, 3500));
   const u = photoOf(items[id] || r);
-  recMsg = u ? 'Photo trouvée.' : 'Pas de photo trouvée pour « ' + (r.name || '') + ' ». Wikipédia joignable : ' + net + (rimgLast ? ' · ' + rimgLast : '') + ' · version 22 déc. 2026 (3).';
+  recMsg = u ? 'Photo trouvée.' : 'Pas de photo trouvée pour « ' + (r.name || '') + ' ». Wikipédia joignable : ' + net + (rimgLast ? ' · ' + rimgLast : '') + ' · version 23 déc. 2026 (1).';
   renderAll();
 }
 
@@ -5229,8 +5249,7 @@ function fxNext() {
   if (run) return { R, kind: 'napend', at: mins(run.t) + Math.round(R.nd || 90) };
   const exp = Math.round(R.nn || 0), last = naps[naps.length - 1];
   if (naps.length < exp && R.w1 != null) return { R, kind: 'nap', at: (last ? mins(last.t) + last.d : wake) + Math.round(R.w1) };
-  let at = last ? mins(last.t) + last.d + Math.round(R.w2 != null ? R.w2 : 240) : (R.aw != null ? wake + Math.round(R.aw) : R.bed);
-  return { R, kind: 'bed', at };
+  return { R, kind: 'bed', at: Math.round(R.bed) };
 }
 function renderFxNext() {
   const el = $('fx-next'); if (!el) return;
@@ -6192,6 +6211,7 @@ $('sheet').addEventListener('click', async (e) => {
     const b = t.closest('button'); if (!b) return;
     if (b.id === 'it-m5' || b.id === 'it-p5') { is.t = toTm(mins(is.t) + (b.id === 'it-m5' ? -5 : 5)); renderItem(); }
     if (b.dataset.d) { if (b.dataset.d === 'o') is.other = true; else { is.other = false; is.d = Number(b.dataset.d); } renderItem(); if (is.other) { const f = $('it-d'); if (f) f.focus(); } }
+    if (b.id === 'it-now') { closeSheet(); liveToggle('nap'); return; }
     if (b.id === 'it-ok') saveItem();
     if (b.id === 'it-del') deleteItem();
     return;
